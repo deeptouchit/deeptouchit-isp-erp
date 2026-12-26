@@ -3,16 +3,7 @@
 @section('title', __('হোম') . ' - ' . $brandName)
 
 @section('content')
-<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80" style="background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 48%, #ffffff 100%);">
-    {{-- Subtle Network Dot Pattern --}}
-    <svg class="pointer-events-none absolute inset-0 w-full h-full opacity-35" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <line x1="6%" y1="18%" x2="18%" y2="42%" stroke="#f59e0b" stroke-width="0.8" stroke-opacity="0.35"/>
-        <line x1="18%" y1="42%" x2="10%" y2="78%" stroke="#f59e0b" stroke-width="0.8" stroke-opacity="0.35"/>
-        <circle cx="18%" cy="42%" r="2.5" fill="#f59e0b" fill-opacity="0.45"/>
-        <circle cx="52%" cy="14%" r="3" fill="#94a3b8" fill-opacity="0.35"/>
-        <line x1="82%" y1="12%" x2="90%" y2="68%" stroke="#94a3b8" stroke-width="0.8" stroke-opacity="0.25"/>
-        <circle cx="90%" cy="68%" r="2.5" fill="#94a3b8" fill-opacity="0.35"/>
-    </svg>
+<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80" style="background-image: url('{{ asset('images/tenant-portal/hero-bg.png') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
 
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 lg:py-16">
         <div class="relative overflow-hidden">
