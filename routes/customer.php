@@ -11,7 +11,7 @@ use App\Models\Tenant;
 use Illuminate\Support\Facades\Route;
 
 // Canonical customer-facing URL: /{tenant-slug}/login
-Route::prefix('{tenant:slug}')->where(['tenant' => '^(?!about$|packages$|services$|new-connection$|contact$|payment$).*'])->name('customer.portal.clean.')->group(function () {
+Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function () {
     Route::get('/manifest.webmanifest', function (Tenant $tenant) {
         return response()->json([
             'name' => ($tenant->company_name ?? $tenant->name) . ' Customer Portal',
