@@ -168,8 +168,8 @@
         </p>
     </div>
     <div class="relative">
-        <button type="button" id="pkg-prev" aria-label="Previous packages" class="hidden sm:flex absolute -left-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer">‹</button>
-        <button type="button" id="pkg-next" aria-label="Next packages" class="hidden sm:flex absolute -right-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer">›</button>
+        <button type="button" id="pkg-prev" aria-label="Previous packages" class="hidden sm:flex absolute z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="left: -14px; top: 50%; transform: translateY(-50%);">‹</button>
+        <button type="button" id="pkg-next" aria-label="Next packages" class="hidden sm:flex absolute z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="right: -14px; top: 50%; transform: translateY(-50%);">›</button>
 
         <div id="packages-scroll-track" class="flex gap-5 overflow-x-auto scroll-smooth pb-4 pt-4 px-1" style="scrollbar-width: none;">
             @foreach($packages as $idx => $pkg)
