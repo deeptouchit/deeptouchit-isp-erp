@@ -743,6 +743,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::get('/btrc', 'index')->middleware('permission:reports.btrc_access,reports.btrc')->name('btrc');
             Route::get('/btrc/export', 'exportCsv')->middleware('permission:reports.export,reports.btrc_access,reports.btrc')->name('btrc.export');
             Route::get('/btrc/print', 'printReport')->middleware('permission:reports.export,reports.btrc_access,reports.btrc')->name('btrc.print');
+            Route::post('/btrc/nat-logs/bulk-delete', 'bulkDeleteNatLogs')->middleware('permission:reports.btrc_access,reports.btrc')->name('btrc.nat-logs.bulk-delete');
         });
 
         Route::controller(TenantInventoryReportController::class)->group(function () {

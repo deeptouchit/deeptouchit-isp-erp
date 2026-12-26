@@ -154,6 +154,7 @@ class TenantBtrcReportController extends Controller
                 $natQuery->where('logged_at', '<=', Carbon::parse($dateTo, 'Asia/Dhaka')->endOfDay()->utc());
             }
             $natLogs = $natQuery->orderByDesc('logged_at')->paginate($perPage)->withQueryString()->through(fn (IpConnectionLog $log) => [
+                'id' => $log->id,
                 'timestamp' => $log->logged_at ? $log->logged_at->timezone('Asia/Dhaka')->format('d-m-Y H:i:s') : '-',
                 'username' => $log->pppoe_username,
                 'private_source' => $log->private_ip . ':' . $log->private_port,
@@ -285,6 +286,71 @@ class TenantBtrcReportController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $tenant = $this->getTenant();
+        if ($request->get('tab') === 'nat_logs') {
+            $filename = 'btrc_nat_logs_' . date('Y_m_d_His') . '.csv';
+            $search = trim((string) $request->get('search', ''));
+            $protocolFilter = strtoupper(trim((string) $request->get('protocol', 'all')));
+            $dateFrom = trim((string) $request->get('date_from', ''));
+            $dateTo = trim((string) $request->get('date_to', ''));
+
+            $natQuery = IpConnectionLog::where('tenant_id', $tenant->id);
+            if ($search !== '') {
+                $natQuery->where(function ($q) use ($search) {
+                    $q->where('pppoe_username', 'like', "%{$search}%")
+                        ->orWhere('private_ip', 'like', "%{$search}%")
+                        ->orWhere('public_ip', 'like', "%{$search}%")
+                        ->orWhere('dst_ip', 'like', "%{$search}%")
+                        ->orWhere('dst_port', 'like', "%{$search}%");
+                });
+            }
+            if (in_array($protocolFilter, ['TCP', 'UDP'], true)) {
+                $natQuery->where('protocol', $protocolFilter);
+            }
+            if ($dateFrom !== '') {
+                $natQuery->where('logged_at', '>=', Carbon::parse($dateFrom, 'Asia/Dhaka')->startOfDay()->utc());
+            }
+            if ($dateTo !== '') {
+                $natQuery->where('logged_at', '<=', Carbon::parse($dateTo, 'Asia/Dhaka')->endOfDay()->utc());
+            }
+
+            $headers = [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+                'Pragma' => 'no-cache',
+                'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+                'Expires' => '0',
+            ];
+
+            return response()->stream(function () use ($natQuery, $tenant) {
+                $handle = fopen('php://output', 'w');
+                fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+                fputcsv($handle, [__('BANGLADESH TELECOMMUNICATION REGULATORY COMMISSION (BTRC)')]);
+                fputcsv($handle, [__('PPPoE CGNAT CONNECTION LOG REPORT')]);
+                fputcsv($handle, [__('Operator Name'), $tenant->company_name ?? $tenant->name]);
+                fputcsv($handle, [__('Report Generation Date'), Carbon::now('Asia/Dhaka')->format('d-m-Y H:i:s')]);
+                fputcsv($handle, []);
+                fputcsv($handle, ['Timestamp', 'PPPoE Username', 'Protocol', 'Private IP', 'Private Port', 'Public IP', 'Public Port', 'Destination IP', 'Destination Port']);
+
+                $natQuery->orderByDesc('logged_at')->chunk(1000, function ($rows) use ($handle) {
+                    foreach ($rows as $row) {
+                        fputcsv($handle, [
+                            $row->logged_at ? $row->logged_at->timezone('Asia/Dhaka')->format('d-m-Y H:i:s') : '',
+                            $row->pppoe_username,
+                            $row->protocol,
+                            $row->private_ip,
+                            $row->private_port,
+                            $row->public_ip,
+                            $row->public_port,
+                            $row->dst_ip,
+                            $row->dst_port,
+                        ]);
+                    }
+                });
+
+                fclose($handle);
+            }, 200, $headers);
+        }
+
         $filename = 'btrc_subscriber_registry_' . date('Y_m_d_His') . '.csv';
 
         $subscribers = TenantCustomer::where('tenant_id', $tenant->id)
@@ -369,4 +435,18 @@ class TenantBtrcReportController extends Controller
         }, 200, $headers);
     }
 
+    public function bulkDeleteNatLogs(Request $request)
+    {
+        $tenant = $this->getTenant();
+        $ids = array_values(array_filter(array_map('intval', (array) $request->input('ids', []))));
+        if ($ids === []) {
+            return back()->with('error', __('Please select at least one log entry to delete.'));
+        }
+
+        $deleted = IpConnectionLog::where('tenant_id', $tenant->id)
+            ->whereIn('id', $ids)
+            ->delete();
+
+        return back()->with('success', __(':count NAT log entries deleted.', ['count' => $deleted]));
+    }
 }

@@ -34,8 +34,8 @@
             {{-- Export CSV Stream Button --}}
             <a href="{{ route('tenant.reports.btrc.export', request()->all()) }}" 
                class="h-[32px] sm:h-[34px] bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-[11px] sm:text-xs px-2.5 sm:px-3.5 py-0 rounded-lg shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-file-csv text-[11px]"></i>
-                <span class="truncate">{{ __('Export CSV') }}</span>
+                <i class="fas fa-file-excel text-[11px]"></i>
+                <span class="truncate">{{ __('Export Excel') }}</span>
             </a>
         </div>
     </div>
@@ -304,6 +304,7 @@
                     </tbody>
                 </table>
             </div>
+            </form>
 
             @if($subscribers->hasPages())
                 <div class="px-3.5 py-2.5 border-t border-slate-200 bg-slate-50/50">
@@ -314,10 +315,26 @@
 
         {{-- TAB CONTENT 2: NAT IP TRANSLATION & SESSION LOGS --}}
         @if($activeTab === 'nat_logs')
+            <form id="nat-logs-bulk-delete-form" action="{{ route('tenant.reports.btrc.nat-logs.bulk-delete') }}" method="POST" x-data="{ selectedIds: [], toggleAll(e) { this.selectedIds = e.target.checked ? @js(collect($natLogs->items())->pluck('id')->values()) : []; } }">
+                @csrf
+                <div x-show="selectedIds.length > 0" x-cloak class="px-3 py-2 bg-rose-50 border-b border-rose-200 flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-rose-700">
+                        <span x-text="selectedIds.length"></span> {{ __('selected') }}
+                    </span>
+                    <button type="button"
+                            @click="Swal.fire({ title: '{{ __('Delete selected NAT logs?') }}', text: '{{ __('This action cannot be undone.') }}', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: '{{ __('Yes, Delete') }}' }).then((r) => { if (r.isConfirmed) $el.closest('form').submit(); })"
+                            class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition flex items-center gap-1">
+                        <i class="fas fa-trash-alt text-[10px]"></i>
+                        <span>{{ __('Bulk Delete') }}</span>
+                    </button>
+                </div>
             <div class="m-[3px] overflow-x-auto">
                 <table class="saas-table">
                     <thead>
                         <tr>
+                            <th class="w-8 text-center no-sort">
+                                <input type="checkbox" @change="toggleAll($event)" class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                            </th>
                             <th class="w-36 text-center font-semibold">{{ __('Timestamp') }}</th>
                             <th class="text-center font-semibold">{{ __('PPPoE Username') }}</th>
                             <th class="text-center font-semibold">{{ __('Private Source (IP:Port)') }}</th>
@@ -331,6 +348,9 @@
                     <tbody>
                         @forelse($natLogs as $nat)
                             <tr>
+                                <td class="text-center">
+                                    <input type="checkbox" name="ids[]" value="{{ $nat['id'] }}" x-model="selectedIds" class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                                </td>
                                 <td class="text-center font-mono text-slate-600 text-[11px]">{{ $nat['timestamp'] }}</td>
                                 <td class="text-left font-bold text-slate-800 font-mono">{{ $nat['username'] }}</td>
                                 <td class="text-center font-mono text-slate-700">{{ $nat['private_source'] }}</td>
@@ -344,7 +364,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center py-10">
+                                <td colspan="9" class="text-center py-10">
                                     <div class="max-w-xs mx-auto text-center space-y-2">
                                         <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
                                             <i class="fas fa-database text-base"></i>
@@ -358,6 +378,7 @@
                     </tbody>
                 </table>
             </div>
+            </form>
 
             @if($natLogs instanceof \Illuminate\Pagination\AbstractPaginator && $natLogs->hasPages())
                 <div class="px-3.5 py-2.5 border-t border-slate-200 bg-slate-50/50">
