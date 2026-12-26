@@ -297,8 +297,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (pkgTrack) {
         if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
         if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
-    }
-});
     if (slider) {
         slider.addEventListener('mouseenter', () => clearInterval(timer));
         slider.addEventListener('mouseleave', resetTimer);
@@ -325,14 +323,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 vy: (Math.random() - 0.5) * 0.45,
                 r: Math.random() * 2 + 1.2,
                 amber: i % 3 === 0
-                const pkgTrack = document.getElementById('packages-scroll-track');
-    const pkgPrev = document.getElementById('pkg-prev');
-    const pkgNext = document.getElementById('pkg-next');
-    if (pkgTrack) {
-        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
-        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
-    }
-});
+            });
         }
 
         function drawNetwork() {
