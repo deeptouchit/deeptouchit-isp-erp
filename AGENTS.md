@@ -6,10 +6,9 @@
 
 - সব user-facing communication বাংলায় হবে; source code, class, method, variable ও route name ইংরেজিতে থাকবে।
 - কাজ শুরুর আগে project structure, বিদ্যমান architecture, route, controller, view ও relevant documentation বিশ্লেষণ করতে হবে।
-- পরিবর্তনের আগে target file-এর নাম ও intended change বাংলায় জানাতে হবে। বিদ্যমান file edit করার আগে Windows VS Code window-তে `code --reuse-window --goto "ABSOLUTE_PATH:LINE"` চালাতে হবে; নতুন file তৈরি হলে সঙ্গে সঙ্গে `code --reuse-window "ABSOLUTE_PATH"` চালাতে হবে। ব্যর্থ হলে তা স্পষ্টভাবে জানাতে হবে।
+- পরিবর্তনের আগে target file-এর নাম ও intended change বাংলায় জানাতে হবে। বিদ্যমান file edit করার আগে Antigravity IDE window-তে `"C:\Users\SABU\AppData\Local\Programs\Antigravity IDE\bin\antigravity-ide.cmd" --reuse-window --goto "ABSOLUTE_PATH:LINE"` চালাতে হবে; নতুন file তৈরি হলে সঙ্গে সঙ্গে `"C:\Users\SABU\AppData\Local\Programs\Antigravity IDE\bin\antigravity-ide.cmd" --reuse-window "ABSOLUTE_PATH"` চালাতে হবে। ব্যর্থ হলে তা স্পষ্টভাবে জানাতে হবে।
 - ছোট, reviewable `apply_patch` ব্যবহার করতে হবে। unrelated file বা user change নষ্ট করা যাবে না।
 - edit শেষে focused diff, পরিবর্তিত location এবং বাস্তব test result জানাতে হবে।
-- credential, private key, token বা secret কোনো diff, log, temporary file বা response-এ প্রকাশ করা যাবে না।
 
 ## 2. নিরাপত্তা ও data safety
 
@@ -113,7 +112,8 @@
 - test চালানো সম্ভব না হলে কারণ, সীমা ও সম্ভাব্য ঝুঁকি রিপোর্ট করতে হবে; test না করে কাজ complete বলা যাবে না।
 - source change সম্পন্ন হলে focused files review করে descriptive commit করতে হবে; unrelated deleted/untracked file stage করা যাবে না।
 - user-এর push/deploy workflow অনুমোদিত থাকলে verified commit `main`-এ push করে configured webhook/deploy runner-এর ফল যাচাই করতে হবে; একই পরিবর্তনে দ্বিতীয় SSH deployment চালানো যাবে না যদি webhook deployment সক্রিয় থাকে।
-- deployment শেষে deployed commit, build/cache result, migration status এবং relevant HTTP smoke check যাচাই করতে হবে।
+- লোকালে শুধু কোডের আপডেট হবে; `main`-এ push করলে GitHub webhook-এর মাধ্যমে live server-এ deploy হবে।
+- deployment শেষে `ssh tithidigital-live` ব্যবহার করে live server-এ deployed commit, build/cache result, migration status এবং relevant HTTP smoke check (`https://tithidigital.com/`) যাচাই করে রিপোর্ট দিতে হবে।
 
 ## 12. Completion report
 
