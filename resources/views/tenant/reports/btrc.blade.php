@@ -358,6 +358,12 @@
                     </tbody>
                 </table>
             </div>
+
+            @if($natLogs instanceof \Illuminate\Pagination\AbstractPaginator && $natLogs->hasPages())
+                <div class="px-3.5 py-2.5 border-t border-slate-200 bg-slate-50/50">
+                    {{ $natLogs->links() }}
+                </div>
+            @endif
         @endif
     </div>
 

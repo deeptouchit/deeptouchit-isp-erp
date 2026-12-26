@@ -153,7 +153,7 @@ class TenantBtrcReportController extends Controller
             if ($dateTo !== '') {
                 $natQuery->where('logged_at', '<=', Carbon::parse($dateTo, 'Asia/Dhaka')->endOfDay()->utc());
             }
-            $natLogs = $natQuery->orderByDesc('logged_at')->limit($perPage)->get()->map(fn (IpConnectionLog $log) => [
+            $natLogs = $natQuery->orderByDesc('logged_at')->paginate($perPage)->withQueryString()->through(fn (IpConnectionLog $log) => [
                 'timestamp' => $log->logged_at ? $log->logged_at->timezone('Asia/Dhaka')->format('d-m-Y H:i:s') : '-',
                 'username' => $log->pppoe_username,
                 'private_source' => $log->private_ip . ':' . $log->private_port,
@@ -166,7 +166,7 @@ class TenantBtrcReportController extends Controller
                     default => 'Port ' . $log->dst_port,
                 },
                 'protocol' => $log->protocol,
-            ])->values()->all();
+            ]);
         } else {
             $natLogs = collect();
         }
