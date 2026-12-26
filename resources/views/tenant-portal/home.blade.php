@@ -368,6 +368,5 @@ document.addEventListener('DOMContentLoaded', function () {
         if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
         if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
     }
-});
 </script>
 @endpush
