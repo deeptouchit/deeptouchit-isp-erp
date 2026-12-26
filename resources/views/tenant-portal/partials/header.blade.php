@@ -24,7 +24,7 @@
             <button type="button" data-open-modal="contact-modal" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition cursor-pointer">
                 {{ __('কভারেজ') }}
             </button>
-            <a href="#bill-pay-section" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition">
+            <a href="{{ url('/payment/online') }}" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition">
                 {{ __('বিল পেমেন্ট') }}
             </a>
             <button type="button" data-open-modal="contact-modal" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition cursor-pointer">
@@ -60,7 +60,7 @@
         <button type="button" data-open-modal="packages-modal" class="block w-full text-left py-1.5">{{ __('হোম ইন্টারনেট') }}</button>
         <button type="button" data-open-modal="contact-modal" class="block w-full text-left py-1.5">{{ __('কর্পোরেট') }}</button>
         <button type="button" data-open-modal="contact-modal" class="block w-full text-left py-1.5">{{ __('কভারেজ') }}</button>
-        <a href="#bill-pay-section" class="block py-1.5 text-[#084ca1]">{{ __('বিল পেমেন্ট') }}</a>
+        <a href="{{ url('/payment/online') }}" class="block py-1.5 text-[#084ca1]">{{ __('বিল পেমেন্ট') }}</a>
         <button type="button" data-open-modal="contact-modal" class="block w-full text-left py-1.5">{{ __('ক্যারিয়ার') }}</button>
         <button type="button" data-open-modal="contact-modal" class="block w-full text-left py-1.5">{{ __('নতুন সংযোগ') }}</button>
         <div class="pt-2 flex flex-wrap items-center gap-2">
