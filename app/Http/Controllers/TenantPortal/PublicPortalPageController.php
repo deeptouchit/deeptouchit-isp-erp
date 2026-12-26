@@ -73,7 +73,7 @@ class PublicPortalPageController extends Controller
             return $tenant;
         }
 
-        return Tenant::where('is_active', true)->firstOrFail();
+        return Tenant::query()->firstOrFail();
     }
 
     private function activePackages(Tenant $tenant)
