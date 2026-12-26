@@ -331,7 +331,7 @@
 
         {{-- TAB CONTENT 2: NAT IP TRANSLATION & SESSION LOGS --}}
         @if($activeTab === 'nat_logs')
-            <form id="nat-logs-bulk-delete-form" action="{{ route('tenant.reports.btrc.nat-logs.bulk-delete') }}" method="POST" x-data="{ selectedIds: [], toggleAll(e) { this.selectedIds = e.target.checked ? @js(collect($natLogs->items())->pluck('id')->values()) : []; } }">
+            <form id="nat-logs-bulk-delete-form" action="{{ route('tenant.reports.btrc.nat-logs.bulk-delete') }}" method="POST" x-data="{ selectedIds: [], toggleAll(e) { this.selectedIds = e.target.checked ? @js(collect($natLogs instanceof \Illuminate\Pagination\AbstractPaginator ? $natLogs->items() : $natLogs)->pluck('id')->values()) : []; } }">
                 @csrf
                 <div x-show="selectedIds.length > 0" x-cloak class="px-3 py-2 bg-rose-50 border-b border-rose-200 flex items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-rose-700">
