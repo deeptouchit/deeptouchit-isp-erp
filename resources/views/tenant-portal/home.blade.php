@@ -3,9 +3,9 @@
 @section('title', __('হোম') . ' - ' . $brandName)
 
 @section('content')
-<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 pt-8 sm:pt-12 min-h-[480px] lg:min-h-[580px] flex items-center" style="background-image: url('{{ asset('images/tenant-portal/hero-bg.png') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
+<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 py-10 sm:py-14 lg:py-16" style="background-image: url('{{ asset('images/tenant-portal/hero-bg.png') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
 
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 lg:py-16">
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6">
         <div class="relative overflow-hidden">
             <div id="hero-slides-track" class="flex transition-transform duration-500 ease-out">
                 {{-- Slide 1: Refer & Earn --}}
@@ -55,9 +55,26 @@
                             {{ __('আপনার বাড়ির জন্য উচ্চ-গতির ফাইবার ইন্টারনেট উপভোগ করুন। ঝামেলাহীন ব্রাউজিং, বাফারলেস ভিডিও স্ট্রিমিং এবং অনলাইন ক্লাসের জন্য উপযুক্ত।') }}
                         </p>
                         <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                            <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #fdbc23, #f97316);">
+                            <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #9333ea, #ec4899);">
                                 {{ __('প্যাকেজসমূহ দেখুন') }} →
                             </a>
+                        </div>
+                        <div class="mt-7 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0">
+                            <div>
+                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">&lt; ১০ms</div>
+                                <div class="text-xs font-bold text-slate-700">{{ __('গেমিং পিং') }}</div>
+                                <div class="text-[11px] font-bold text-purple-600">{{ __('অপ্টিমাইজড রাউটিং') }}</div>
+                            </div>
+                            <div>
+                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">{{ __('কম') }}</div>
+                                <div class="text-xs font-bold text-slate-700">{{ __('প্যাকেট লস') }}</div>
+                                <div class="text-[11px] font-bold text-purple-600">{{ __('SLA গ্যারান্টিড') }}</div>
+                            </div>
+                            <div>
+                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">BDIX</div>
+                                <div class="text-xs font-bold text-slate-700">{{ __('ডাইরেক্ট পিয়ারিং') }}</div>
+                                <div class="text-[11px] font-bold text-purple-600">{{ __('সুপার ফাস্ট BDIX') }}</div>
+                            </div>
                         </div>
                     </div>
                     <div class="lg:col-span-6 flex justify-center">
@@ -85,9 +102,26 @@
                             {{ __('গেম সার্ভারগুলোতে আল্ট্রা-লো পিং, জিরো প্যাকেট লস এবং অত্যন্ত দ্রুত কানেকশন পান। কোনো ল্যাগ বা বিঘ্ন ছাড়াই গেমিং উপভোগ করুন।') }}
                         </p>
                         <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                            <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #fdbc23, #f97316);">
+                            <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #9333ea, #ec4899);">
                                 {{ __('প্যাকেজসমূহ দেখুন') }} →
                             </a>
+                        </div>
+                        <div class="mt-7 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0">
+                            <div>
+                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">&lt; ১০ms</div>
+                                <div class="text-xs font-bold text-slate-700">{{ __('গেমিং পিং') }}</div>
+                                <div class="text-[11px] font-bold text-purple-600">{{ __('অপ্টিমাইজড রাউটিং') }}</div>
+                            </div>
+                            <div>
+                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">{{ __('কম') }}</div>
+                                <div class="text-xs font-bold text-slate-700">{{ __('প্যাকেট লস') }}</div>
+                                <div class="text-[11px] font-bold text-purple-600">{{ __('SLA গ্যারান্টিড') }}</div>
+                            </div>
+                            <div>
+                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">BDIX</div>
+                                <div class="text-xs font-bold text-slate-700">{{ __('ডাইরেক্ট পিয়ারিং') }}</div>
+                                <div class="text-[11px] font-bold text-purple-600">{{ __('সুপার ফাস্ট BDIX') }}</div>
+                            </div>
                         </div>
                     </div>
                     <div class="lg:col-span-6 flex justify-center">
