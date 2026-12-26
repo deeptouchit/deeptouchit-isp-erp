@@ -3,75 +3,125 @@
 @section('title', __('হোম') . ' - ' . $brandName)
 
 @section('content')
-<section class="relative overflow-hidden bg-gradient-to-br from-white via-[#fffdf5] to-[#fef3c7]/50 text-slate-900 pt-10 pb-14 sm:pt-14 sm:pb-20 border-b border-amber-100/80">
-    <div class="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#fdbc23]/15 blur-3xl"></div>
-    <div class="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-amber-200/20 blur-3xl"></div>
+<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80" style="background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 48%, #ffffff 100%);">
+    {{-- Subtle Network Dot Pattern --}}
+    <svg class="pointer-events-none absolute inset-0 w-full h-full opacity-35" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <line x1="6%" y1="18%" x2="18%" y2="42%" stroke="#f59e0b" stroke-width="0.8" stroke-opacity="0.35"/>
+        <line x1="18%" y1="42%" x2="10%" y2="78%" stroke="#f59e0b" stroke-width="0.8" stroke-opacity="0.35"/>
+        <circle cx="18%" cy="42%" r="2.5" fill="#f59e0b" fill-opacity="0.45"/>
+        <circle cx="52%" cy="14%" r="3" fill="#94a3b8" fill-opacity="0.35"/>
+        <line x1="82%" y1="12%" x2="90%" y2="68%" stroke="#94a3b8" stroke-width="0.8" stroke-opacity="0.25"/>
+        <circle cx="90%" cy="68%" r="2.5" fill="#94a3b8" fill-opacity="0.35"/>
+    </svg>
 
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-6 text-center lg:text-left">
-            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-4">
-                {{ __('হোম ইন্টারনেট') }}
-            </span>
-            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-slate-900">
-                {{ __('অত্যন্ত দ্রুত এবং') }}<br>
-                {{ __('নির্ভরযোগ্য') }}<br>
-                <span class="text-[#f59e0b]">{{ __('হোম ইন্টারনেট') }}</span>
-            </h1>
-            <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
-                {{ __('আপনার বাড়ির জন্য উচ্চ-গতির ফাইবার ইন্টারনেট উপভোগ করুন। ঝামেলাহীন ব্রাউজিং, বাফারলেস ভিডিও স্ট্রিমিং এবং অনলাইন ক্লাসের জন্য উপযুক্ত।') }}
-            </p>
-            <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl bg-gradient-to-r from-[#fdbc23] to-[#f97316] hover:opacity-95 text-white text-sm font-bold shadow-[0_6px_18px_rgba(249,115,22,0.3)] transition">
-                    {{ __('প্যাকেজসমূহ দেখুন') }} →
-                </a>
-                <a href="{{ route('tenant.portal.new-connection') }}" class="px-6 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold shadow-sm transition">
-                    {{ __('নতুন সংযোগ নিন') }}
-                </a>
-            </div>
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 lg:py-16">
+        <div class="relative overflow-hidden">
+            <div id="hero-slides-track" class="flex transition-transform duration-500 ease-out">
+                {{-- Slide 1: Refer & Earn --}}
+                <div class="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-6 text-center lg:text-left">
+                        <span class="inline-flex items-center px-3.5 py-1 rounded-full bg-amber-100/80 border border-amber-200 text-amber-800 text-xs font-bold mb-4">
+                            {{ __('রেফারেল অফার') }}
+                        </span>
+                        <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-tight text-slate-900">
+                            {{ __('বন্ধুদের রেফার করুন') }}<br>
+                            <span style="color:#f59e0b;">{{ __('২০০ টাকা ক্যাশ পান') }}</span>
+                        </h1>
+                        <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
+                            {{ __('আপনার বন্ধুদের') }} {{ $brandName }}-{{ __('এ আমন্ত্রণ জানান। আপনার রেফার করা বন্ধু যুক্ত হলে আপনি পাবেন ২০০ টাকা ক্যাশ রিওয়ার্ড!') }}
+                        </p>
+                        <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                            <a href="{{ route('tenant.portal.new-connection') }}" class="px-5 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #fdbc23, #f97316);">
+                                {{ __('বন্ধুকে রেফার করুন') }} →
+                            </a>
+                            <a href="{{ route('tenant.portal.about') }}" class="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold shadow-sm transition">
+                                {{ __('কীভাবে কাজ করে') }}
+                            </a>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-6 flex justify-center">
+                        <div class="w-full max-w-md rounded-3xl bg-white/90 border border-amber-100 p-6 sm:p-8 shadow-lg text-center">
+                            <div class="mx-auto w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+                                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            </div>
+                            <div class="text-2xl font-extrabold text-slate-900">৳২০০ {{ __('ক্যাশ রিওয়ার্ড') }}</div>
+                            <p class="mt-2 text-xs sm:text-sm text-slate-500 font-medium">{{ __('প্রতিটি সফল রেফারেলে সাথে সাথে বোনাস বুঝে নিন') }}</p>
+                        </div>
+                    </div>
+                </div>
 
-            <div class="mt-8 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0 pt-2">
-                <div>
-                    <div class="text-xl sm:text-2xl font-extrabold text-slate-900">১০০M+</div>
-                    <div class="text-xs font-bold text-slate-700">{{ __('সর্বোচ্চ গতিসীমা') }}</div>
-                    <div class="text-[11px] font-bold text-[#f59e0b]">{{ __('বাফারলেস') }}</div>
+                {{-- Slide 2: Home Internet --}}
+                <div class="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-6 text-center lg:text-left">
+                        <span class="inline-flex items-center px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-4">
+                            {{ __('হোম ইন্টারনেট') }}
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-tight text-slate-900">
+                            {{ __('অত্যন্ত দ্রুত এবং নির্ভরযোগ্য') }}<br>
+                            <span style="color:#f59e0b;">{{ __('হোম ইন্টারনেট') }}</span>
+                        </h2>
+                        <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
+                            {{ __('আপনার বাড়ির জন্য উচ্চ-গতির ফাইবার ইন্টারনেট উপভোগ করুন। ঝামেলাহীন ব্রাউজিং, বাফারলেস ভিডিও স্ট্রিমিং এবং অনলাইন ক্লাসের জন্য উপযুক্ত।') }}
+                        </p>
+                        <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                            <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #fdbc23, #f97316);">
+                                {{ __('প্যাকেজসমূহ দেখুন') }} →
+                            </a>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-6 flex justify-center">
+                        <div class="w-full max-w-md rounded-3xl bg-white/90 border border-amber-100 p-6 sm:p-8 shadow-lg text-center">
+                            <div class="mx-auto w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
+                                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+                            </div>
+                            <div class="text-2xl font-extrabold text-slate-900">{{ __('বাফারলেস ফাইবার স্পিড') }}</div>
+                            <p class="mt-2 text-xs sm:text-sm text-slate-500 font-medium">{{ __('স্ট্রিমিং, অনলাইন ক্লাস ও স্মার্ট হোমের জন্য সেরা') }}</p>
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <div class="text-xl sm:text-2xl font-extrabold text-slate-900">২৪/৭</div>
-                    <div class="text-xs font-bold text-slate-700">{{ __('কাস্টমার সাপোর্ট') }}</div>
-                    <div class="text-[11px] font-bold text-[#f59e0b]">{{ __('সবসময় অনলাইন') }}</div>
-                </div>
-                <div>
-                    <div class="text-xl sm:text-2xl font-extrabold text-slate-900">{{ __('ফ্রি') }}</div>
-                    <div class="text-xs font-bold text-slate-700">{{ __('সংযোগ চার্জ') }}</div>
-                    <div class="text-[11px] font-bold text-[#f59e0b]">{{ __('নির্দিষ্ট প্ল্যানে') }}</div>
+
+                {{-- Slide 3: Gaming Internet --}}
+                <div class="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-6 text-center lg:text-left">
+                        <span class="inline-flex items-center px-3.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold mb-4">
+                            {{ __('গেমিং ইন্টারনেট') }}
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-tight text-slate-900">
+                            {{ __('ল্যাগ ছাড়াই গেম খেলুন') }}<br>
+                            <span style="color:#f59e0b;">{{ __('গেমিং ইন্টারনেট') }}</span>
+                        </h2>
+                        <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
+                            {{ __('গেম সার্ভারগুলোতে আল্ট্রা-লো পিং, জিরো প্যাকেট লস এবং অত্যন্ত দ্রুত কানেকশন পান। কোনো ল্যাগ বা বিঘ্ন ছাড়াই গেমিং উপভোগ করুন।') }}
+                        </p>
+                        <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                            <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #fdbc23, #f97316);">
+                                {{ __('প্যাকেজসমূহ দেখুন') }} →
+                            </a>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-6 flex justify-center">
+                        <div class="w-full max-w-md rounded-3xl bg-white/90 border border-amber-100 p-6 sm:p-8 shadow-lg text-center">
+                            <div class="mx-auto w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-4">
+                                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+                            </div>
+                            <div class="text-2xl font-extrabold text-slate-900">{{ __('আল্ট্রা-লো পিং') }}</div>
+                            <p class="mt-2 text-xs sm:text-sm text-slate-500 font-medium">{{ __('জিরো প্যাকেট লস ও ডেডিকেটেড গেমিং রাউটিং') }}</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="lg:col-span-6 flex justify-center">
-            <div class="w-full max-w-lg rounded-3xl bg-white/80 border border-amber-100 p-6 sm:p-8 shadow-[0_20px_50px_rgba(245,158,11,0.12)] backdrop-blur-sm">
-                <div class="flex items-center justify-between mb-6">
-                    <div class="flex items-center gap-3">
-                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
-                        </div>
-                        <div>
-                            <div class="text-sm font-extrabold text-slate-900">{{ $brandName }}</div>
-                            <div class="text-xs text-slate-500 font-semibold">{{ __('ফাইবার অপটিক ব্রডব্যান্ড') }}</div>
-                        </div>
-                    </div>
-                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">{{ __('সক্রিয় নেটওয়ার্ক') }}</span>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <a href="{{ url('/payment/online') }}" class="rounded-2xl bg-amber-50/70 border border-amber-200/70 p-4 hover:bg-amber-100/60 transition">
-                        <div class="text-sm font-extrabold text-slate-900">{{ __('বিল পেমেন্ট') }}</div>
-                        <div class="mt-1 text-xs text-slate-600">{{ __('দ্রুত অনলাইন পেমেন্ট') }}</div>
-                    </a>
-                    <a href="{{ route('tenant.portal.services') }}" class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 hover:bg-slate-100 transition">
-                        <div class="text-sm font-extrabold text-slate-900">{{ __('সার্ভিসসমূহ') }}</div>
-                        <div class="mt-1 text-xs text-slate-600">{{ __('হোম ও কর্পোরেট') }}</div>
-                    </a>
-                </div>
+        {{-- Slider Controls --}}
+        <div class="mt-8 flex items-center justify-between">
+            <div class="flex items-center gap-2" id="hero-slider-dots">
+                <button type="button" data-slide="0" aria-label="Slide 1" class="w-7 h-2.5 rounded-full bg-[#f59e0b] transition-all cursor-pointer"></button>
+                <button type="button" data-slide="1" aria-label="Slide 2" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
+                <button type="button" data-slide="2" aria-label="Slide 3" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="hero-prev" aria-label="Previous slide" class="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-amber-50 text-slate-700 flex items-center justify-center shadow-sm cursor-pointer">‹</button>
+                <button type="button" id="hero-next" aria-label="Next slide" class="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-amber-50 text-slate-700 flex items-center justify-center shadow-sm cursor-pointer">›</button>
             </div>
         </div>
     </div>
@@ -100,3 +150,44 @@
 </section>
 @endif
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const track = document.getElementById('hero-slides-track');
+    const dots = Array.from(document.querySelectorAll('#hero-slider-dots button'));
+    const prevBtn = document.getElementById('hero-prev');
+    const nextBtn = document.getElementById('hero-next');
+    const slider = document.getElementById('hero-slider');
+    if (!track || dots.length === 0) return;
+
+    let current = 0;
+    const total = dots.length;
+
+    function goTo(index) {
+        current = (index + total) % total;
+        track.style.transform = `translateX(-${current * 100}%)`;
+        dots.forEach((dot, i) => {
+            dot.classList.toggle('w-7', i === current);
+            dot.classList.toggle('bg-[#f59e0b]', i === current);
+            dot.classList.toggle('w-2.5', i !== current);
+            dot.classList.toggle('bg-slate-300', i !== current);
+        });
+    }
+
+    let timer = setInterval(() => goTo(current + 1), 5000);
+    function resetTimer() {
+        clearInterval(timer);
+        timer = setInterval(() => goTo(current + 1), 5000);
+    }
+
+    dots.forEach((dot, i) => dot.addEventListener('click', () => { goTo(i); resetTimer(); }));
+    if (prevBtn) prevBtn.addEventListener('click', () => { goTo(current - 1); resetTimer(); });
+    if (nextBtn) nextBtn.addEventListener('click', () => { goTo(current + 1); resetTimer(); });
+    if (slider) {
+        slider.addEventListener('mouseenter', () => clearInterval(timer));
+        slider.addEventListener('mouseleave', resetTimer);
+    }
+});
+</script>
+@endpush
