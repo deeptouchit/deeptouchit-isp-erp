@@ -167,19 +167,65 @@
             {{ __('তিথি ডিজিটাল কমিউনিকেশন হলো দেশব্যাপী ফাইবার হোম ইন্টারনেট প্রদানকারী একটি নির্ভরযোগ্য ইন্টারনেট সেবাদাতা (ISP)। কোনো অতিরিক্ত চার্জ ছাড়া আপনার জন্য উপযুক্ত প্যাকেজটি বেছে নিন। সেবা প্রাপ্যতা টেকনিক্যাল সম্ভাব্যতা যাচাইয়ের ওপর নির্ভরশীল।') }}
         </p>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        @foreach($packages->take(4) as $pkg)
-            <div class="rounded-xl bg-white border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
-                <div>
-                    <h3 class="text-base font-extrabold text-slate-900">{{ $pkg->package_name ?: $pkg->name }}</h3>
-                    <p class="mt-1 text-xs font-semibold text-slate-500">{{ $pkg->download_speed ?? '-' }} Mbps</p>
+    <div class="relative">
+        <button type="button" id="pkg-prev" aria-label="Previous packages" class="hidden sm:flex absolute -left-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer">‹</button>
+        <button type="button" id="pkg-next" aria-label="Next packages" class="hidden sm:flex absolute -right-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer">›</button>
+
+        <div id="packages-scroll-track" class="flex gap-5 overflow-x-auto scroll-smooth pb-4 pt-4 px-1" style="scrollbar-width: none;">
+            @foreach($packages as $idx => $pkg)
+                @php $isFeatured = $idx === 0 || $idx === 3; @endphp
+                <div class="relative shrink-0 w-[270px] sm:w-[285px] rounded-2xl p-6 flex flex-col justify-between transition hover:-translate-y-1"
+                     style="{{ $isFeatured ? 'background: linear-gradient(180deg, #fffdf2 0%, #ffffff 100%); border: 2px solid #fdbc1f; box-shadow: 0 12px 30px rgba(253,188,31,0.14);' : 'background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 8px 24px rgba(15,23,42,0.05);' }}">
+                    {{-- Top Floating Badge --}}
+                    <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm"
+                          style="{{ $isFeatured ? 'background: #fdbc1f; color: #1a1a1a;' : 'background: #ffffff; border: 1px solid #e2e8f0; color: #475569;' }}">
+                        {{ $isFeatured ? '🔥 ' . __('সবচেয়ে জনপ্রিয়') : '⚡ ' . __('ফাইবার প্যাকেজ') }}
+                    </span>
+
+                    <div>
+                        <div class="mt-2 flex items-baseline gap-1.5">
+                            <span class="text-3xl font-extrabold text-slate-900">{{ $pkg->download_speed ?? '-' }}</span>
+                            <span class="text-base font-extrabold" style="color: #f59e0b;">Mbps ⚡</span>
+                        </div>
+                        <div class="mt-2 h-1 w-full rounded-full bg-slate-100 overflow-hidden">
+                            <div class="h-full rounded-full" style="width: {{ $isFeatured ? '85%' : '55%' }}; background: {{ $isFeatured ? '#f59e0b' : '#cbd5e1' }};"></div>
+                        </div>
+
+                        <p class="mt-3 text-xs font-bold text-slate-600 truncate">{{ $pkg->package_name ?: $pkg->name }}</p>
+
+                        <div class="mt-3 flex items-baseline gap-1">
+                            <span class="text-2xl font-extrabold text-slate-900">@currency($pkg->price)</span>
+                            <span class="text-xs font-semibold text-slate-500">/{{ __('মাস') }}</span>
+                        </div>
+
+                        <ul class="mt-4 space-y-2 text-xs text-slate-600 font-medium">
+                            <li class="flex items-center gap-2">
+                                <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-[10px] font-bold">✓</span>
+                                <span>{{ __('ডাউনলোড') }}: {{ $pkg->download_speed ?? '-' }} Mbps</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-[10px] font-bold">✓</span>
+                                <span>{{ __('আপলোড') }}: {{ $pkg->upload_speed ?? '-' }} Mbps</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-[10px] font-bold">✓</span>
+                                <span>{{ __('বাফারলেস ইউটিউব ও ফেসবুক') }}</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <span class="w-4 h-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-[10px] font-bold">✓</span>
+                                <span>{{ __('২৪/৭ কাস্টমার সাপোর্ট') }}</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <a href="{{ route('tenant.portal.new-connection') }}"
+                       class="mt-6 w-full py-2.5 rounded-xl text-center text-xs font-bold transition block"
+                       style="{{ $isFeatured ? 'background: #fdbc1f; color: #1a1a1a;' : 'background: #0f172a; color: #ffffff;' }}">
+                        {{ $isFeatured ? __('বেছে নিন') : __('সংযোগ নিন') }} →
+                    </a>
                 </div>
-                <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <span class="text-lg font-extrabold text-slate-900">@currency($pkg->price)</span>
-                    <a href="{{ route('tenant.portal.new-connection') }}" class="px-3 py-1.5 rounded-lg bg-[#fdbc23] hover:bg-[#f5b012] text-slate-900 text-xs font-bold">{{ __('সংযোগ নিন') }}</a>
-                </div>
-            </div>
-        @endforeach
+            @endforeach
+        </div>
     </div>
 </section>
 @endif
@@ -206,7 +252,14 @@ document.addEventListener('DOMContentLoaded', function () {
             dot.classList.toggle('bg-[#f59e0b]', i === current);
             dot.classList.toggle('w-2.5', i !== current);
             dot.classList.toggle('bg-slate-300', i !== current);
-        });
+            const pkgTrack = document.getElementById('packages-scroll-track');
+    const pkgPrev = document.getElementById('pkg-prev');
+    const pkgNext = document.getElementById('pkg-next');
+    if (pkgTrack) {
+        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
+        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
+    }
+});
     }
 
     let timer = setInterval(() => goTo(current + 1), 5000);
@@ -216,8 +269,22 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     dots.forEach((dot, i) => dot.addEventListener('click', () => { goTo(i); resetTimer(); }));
-    if (prevBtn) prevBtn.addEventListener('click', () => { goTo(current - 1); resetTimer(); });
-    if (nextBtn) nextBtn.addEventListener('click', () => { goTo(current + 1); resetTimer(); });
+    if (prevBtn) prevBtn.addEventListener('click', () => { goTo(current - 1); resetTimer();     const pkgTrack = document.getElementById('packages-scroll-track');
+    const pkgPrev = document.getElementById('pkg-prev');
+    const pkgNext = document.getElementById('pkg-next');
+    if (pkgTrack) {
+        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
+        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
+    }
+});
+    if (nextBtn) nextBtn.addEventListener('click', () => { goTo(current + 1); resetTimer();     const pkgTrack = document.getElementById('packages-scroll-track');
+    const pkgPrev = document.getElementById('pkg-prev');
+    const pkgNext = document.getElementById('pkg-next');
+    if (pkgTrack) {
+        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
+        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
+    }
+});
     if (slider) {
         slider.addEventListener('mouseenter', () => clearInterval(timer));
         slider.addEventListener('mouseleave', resetTimer);
@@ -244,7 +311,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 vy: (Math.random() - 0.5) * 0.45,
                 r: Math.random() * 2 + 1.2,
                 amber: i % 3 === 0
-            });
+                const pkgTrack = document.getElementById('packages-scroll-track');
+    const pkgPrev = document.getElementById('pkg-prev');
+    const pkgNext = document.getElementById('pkg-next');
+    if (pkgTrack) {
+        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
+        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
+    }
+});
         }
 
         function drawNetwork() {
@@ -281,6 +355,13 @@ document.addEventListener('DOMContentLoaded', function () {
             requestAnimationFrame(drawNetwork);
         }
         drawNetwork();
+    }
+    const pkgTrack = document.getElementById('packages-scroll-track');
+    const pkgPrev = document.getElementById('pkg-prev');
+    const pkgNext = document.getElementById('pkg-next');
+    if (pkgTrack) {
+        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
+        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
     }
 });
 </script>
