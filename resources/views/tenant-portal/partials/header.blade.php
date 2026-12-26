@@ -1,13 +1,9 @@
 {{-- Top Navigation Bar --}}
 <header class="pp-header sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 h-[65px] flex items-center justify-between gap-2 sm:gap-3">
-        {{-- Brand Logo (Dynamic) --}}
+        {{-- Brand Logo (Static) --}}
         <a href="{{ $homeUrl }}" class="flex items-center min-w-0 shrink-0">
-            @if($logoUrl)
-                <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="h-9 sm:h-11 w-auto max-w-[150px] sm:max-w-[180px] object-contain flex-shrink-0">
-            @else
-                <span class="text-sm sm:text-base font-extrabold text-[#0b3b78] leading-tight truncate">{{ $brandName }}</span>
-            @endif
+            <img src="{{ asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $brandName }}" class="h-9 sm:h-11 w-auto max-w-[160px] sm:max-w-[200px] object-contain flex-shrink-0">
         </a>
 
         {{-- Desktop Navigation (Pill Container) --}}
