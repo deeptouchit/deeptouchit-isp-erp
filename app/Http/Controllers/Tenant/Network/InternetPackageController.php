@@ -312,7 +312,6 @@ class InternetPackageController extends Controller
     {
         $tenant = $this->getTenant();
         $package = TenantInternetPackage::where('tenant_id', $tenant->id)->findOrFail($id);
-        $previousPoolId = $package->ip_pool_id;
         $routers = TenantRouter::where('tenant_id', $tenant->id)->where('is_active', true)->get(['id', 'name', 'ip_address', 'is_active']);
         $ipPools = TenantIpPool::where('tenant_id', $tenant->id)->where('status', '!=', 'disabled')->get(['id', 'tenant_id', 'router_id', 'name', 'range_start', 'range_end', 'pool_type']);
 
@@ -361,6 +360,7 @@ class InternetPackageController extends Controller
         ]);
 
         $packageName = trim($validated['package_name']);
+        $previousPoolId = $package->ip_pool_id;
         $previousPackageState = $package->only([
             'code', 'service_type', 'router_id', 'ip_pool_id', 'name', 'local_address',
             'remote_address', 'only_one', 'comment', 'package_name', 'price',
