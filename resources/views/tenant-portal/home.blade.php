@@ -3,9 +3,9 @@
 @section('title', __('হোম') . ' - ' . $brandName)
 
 @section('content')
-<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 py-10 sm:py-14 lg:py-16" style="background-image: url('{{ asset('images/tenant-portal/hero-bg.png') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
-
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6">
+<section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 py-10 sm:py-14 lg:py-16" style="background: linear-gradient(135deg, #fffdf8 0%, #fff8e7 50%, #ffffff 100%);">
+    <canvas id="hero-network-canvas" class="absolute inset-0 z-0 pointer-events-none w-full h-full"></canvas>
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div class="relative overflow-hidden">
             <div id="hero-slides-track" class="flex transition-transform duration-500 ease-out">
                 {{-- Slide 1: Refer & Earn --}}
@@ -212,6 +212,66 @@ document.addEventListener('DOMContentLoaded', function () {
     if (slider) {
         slider.addEventListener('mouseenter', () => clearInterval(timer));
         slider.addEventListener('mouseleave', resetTimer);
+    }
+
+    const canvas = document.getElementById('hero-network-canvas');
+    if (canvas && canvas.getContext) {
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const count = 42;
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth || window.innerWidth;
+            canvas.height = canvas.offsetHeight || 520;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 0.45,
+                vy: (Math.random() - 0.5) * 0.45,
+                r: Math.random() * 2 + 1.2,
+                amber: i % 3 === 0
+            });
+        }
+
+        function drawNetwork() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = p.amber ? 'rgba(245, 158, 11, 0.35)' : 'rgba(148, 163, 184, 0.3)';
+                ctx.fill();
+
+                for (let j = i + 1; j < particles.length; j++) {
+                    const q = particles[j];
+                    const dx = p.x - q.x;
+                    const dy = p.y - q.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 140) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(q.x, q.y);
+                        ctx.strokeStyle = p.amber
+                            ? `rgba(245, 158, 11, ${0.18 * (1 - dist / 140)})`
+                            : `rgba(148, 163, 184, ${0.16 * (1 - dist / 140)})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(drawNetwork);
+        }
+        drawNetwork();
     }
 });
 </script>
