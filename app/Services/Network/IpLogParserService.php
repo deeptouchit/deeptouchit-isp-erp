@@ -9,7 +9,7 @@ use Carbon\Carbon;
 
 class IpLogParserService
 {
-    private const PATTERN = '/^(?:<\d+>)?(\S+)\s+(\S+)\s+\S+:\s+in:<pppoe-([^>]+)>.*?(?:connection-state:([a-zA-Z0-9,_-]+)\s+)?proto\s+(TCP|UDP|ICMP)\b.*?NAT\s+\(([0-9.]+):(\d+)->([0-9.]+):(\d+)\)->([0-9.]+):(\d+)/i';
+    private const PATTERN = '/^(?:<\d+>)?(?:(\d{4}-\d{2}-\d{2}\S+)\s+)?(?:firewall,\S+\s+)?([^:\s]+):\s+(?:\S+\s+)?\S+:\s+in:<pppoe-([^>]+)>.*?(?:connection-state:([a-zA-Z0-9,_-]+)\s+)?proto\s+(TCP|UDP|ICMP)\b.*?NAT\s+\(([0-9.]+):(\d+)->([0-9.]+):(\d+)\)->([0-9.]+):(\d+)/i';
 
     /**
      * Parse a raw MikroTik NAT/firewall syslog line into structured fields.
@@ -22,7 +22,7 @@ class IpLogParserService
         }
 
         try {
-            $loggedAt = Carbon::parse($m[1])->utc();
+            $loggedAt = $m[1] !== '' ? Carbon::parse($m[1])->utc() : now()->utc();
         } catch (\Throwable) {
             $loggedAt = now()->utc();
         }
