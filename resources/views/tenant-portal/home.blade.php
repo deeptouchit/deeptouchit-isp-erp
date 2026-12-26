@@ -55,6 +55,9 @@
 @endpush
 
 @section('content')
+@php
+    $displayBrandBn = str_contains(strtolower($brandName), 'tithi') ? 'তিথি ডিজিটাল কমিউনিকেশন' : $brandName;
+@endphp
 <section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 pt-8 pb-6 sm:pt-10 sm:pb-8" style="background: linear-gradient(135deg, #fffdf8 0%, #fff8e7 50%, #ffffff 100%);">
     <canvas id="hero-network-canvas" class="absolute inset-0 z-0 pointer-events-none w-full h-full"></canvas>
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
@@ -71,7 +74,7 @@
                             <span style="color:#f59e0b;">{{ __('২০০ টাকা ক্যাশ পান') }}</span>
                         </h1>
                         <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
-                            {{ __('আপনার বন্ধুদের') }} {{ $brandName }}-{{ __('এ আমন্ত্রণ জানান। আপনার রেফার করা বন্ধু যুক্ত হলে আপনি পাবেন ২০০ টাকা ক্যাশ রিওয়ার্ড!') }}
+                            {{ __('আপনার বন্ধুদের') }} {{ $displayBrandBn }}-{{ __('এ আমন্ত্রণ জানান। আপনার রেফার করা বন্ধু যুক্ত হলে আপনি পাবেন ২০০ টাকা ক্যাশ রিওয়ার্ড!') }}
                         </p>
                         <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
                             <a href="{{ route('tenant.portal.new-connection') }}" class="px-5 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #fdbc23, #f97316);">
@@ -294,7 +297,7 @@
             </span>
             <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
                 {{ __('কেন') }}
-                <span style="background: linear-gradient(90deg, #fdbc23, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">{{ $brandName }}</span>
+                <span style="background: linear-gradient(90deg, #fdbc23, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">{{ $displayBrandBn }}</span>
                 {{ __('বেছে নেবেন?') }}
             </h2>
             <p class="mt-3 text-sm sm:text-base text-slate-600 font-medium">
@@ -357,7 +360,7 @@
 {{-- CTA Section --}}
 <section class="border-t border-amber-100 py-14 sm:py-16" style="background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 100%);">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $brandName }}-{{ __('এ সংযুক্ত হতে প্রস্তুত?') }}</h2>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $displayBrandBn }}-{{ __('এ সংযুক্ত হতে প্রস্তুত?') }}</h2>
         <p class="mt-3 text-sm sm:text-base text-slate-600">{{ __('আজই আপনার পছন্দের ইন্টারনেট প্যাকেজটি বেছে নিন অথবা নতুন সংযোগের জন্য যোগাযোগ করুন।') }}</p>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
             <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-slate-900 text-sm font-bold shadow-md transition" style="background: #fdbc1f;">
