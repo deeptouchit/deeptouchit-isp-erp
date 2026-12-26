@@ -507,6 +507,20 @@ class OwnerTenantController extends Controller
             : "SMS service disabled for '{$tenant->name}'.");
     }
 
+    public function toggleIpLog(Tenant $tenant)
+    {
+        $previous = (bool) $tenant->ip_log_enabled;
+        $tenant->update(['ip_log_enabled' => ! $previous]);
+        $this->auditService->log($tenant, 'tenant_ip_log_toggled', 'IP/CGNAT logging access toggled.', [
+            'previous_enabled' => $previous,
+            'enabled' => (bool) $tenant->fresh()->ip_log_enabled,
+        ]);
+
+        return back()->with('success', $tenant->ip_log_enabled
+            ? "IP logging enabled for '{$tenant->name}'."
+            : "IP logging disabled for '{$tenant->name}'.");
+    }
+
     /**
      * Impersonate tenant admin to access their ISP dashboard.
      */

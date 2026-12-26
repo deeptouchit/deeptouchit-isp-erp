@@ -97,6 +97,17 @@
                 </button>
             </form>
 
+            <!-- Toggle IP Log Access -->
+            <form id="toggle-ip-log-form-{{ $tenant->id }}" action="{{ route('owner.tenants.toggle-ip-log', $tenant) }}" method="POST" class="w-full sm:w-auto">
+                @csrf
+                <button type="button"
+                        onclick="confirmSwalAction('toggle-ip-log-form-{{ $tenant->id }}', '{{ $tenant->ip_log_enabled ? 'Disable' : 'Enable' }} IP Logging for {{ addslashes($tenant->name) }}?', 'Are you sure you want to {{ $tenant->ip_log_enabled ? 'disable' : 'enable' }} IP/CGNAT logging access for this tenant?', 'Yes, {{ $tenant->ip_log_enabled ? 'Disable' : 'Enable' }}', '{{ $tenant->ip_log_enabled ? '#64748b' : '#0284c7' }}', 'question')"
+                        class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1.5 rounded-md {{ $tenant->ip_log_enabled ? 'bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white border border-sky-200' : 'bg-slate-50 text-slate-600 hover:bg-slate-600 hover:text-white border border-slate-200' }} font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                    <i class="fas fa-network-wired text-[10px]"></i>
+                    <span>IP Log: {{ $tenant->ip_log_enabled ? 'ON' : 'OFF' }}</span>
+                </button>
+            </form>
+
             <!-- Delete Button -->
             <button type="button" 
                     onclick="confirmDeleteTenant({{ $tenant->id }}, '{{ addslashes($tenant->name) }}')"
