@@ -255,6 +255,52 @@
     </div>
 </section>
 @endif
+
+{{-- Services / Why Choose Us Section --}}
+<section class="border-t border-slate-200/80 bg-white py-14 sm:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+            <span class="inline-flex items-center px-4 py-1 rounded-full text-xs font-bold mb-3" style="background: #fef9c3; border: 1px solid #fde68a; color: #1e293b;">
+                {{ __('আমাদের সেবাসমূহ') }}
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ __('কেন') }} {{ $brandName }} {{ __('বেছে নেবেন?') }}</h2>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="rounded-2xl border border-slate-200 p-6 bg-slate-50/50">
+                <h3 class="text-base font-extrabold text-slate-900">{{ __('১০০% ফাইবার অপটিক') }}</h3>
+                <p class="mt-2 text-xs sm:text-sm text-slate-600">{{ __('নিরবচ্ছিন্ন ও স্থিতিশীল সংযোগের জন্য আধুনিক FTTH নেটওয়ার্ক।') }}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 p-6 bg-slate-50/50">
+                <h3 class="text-base font-extrabold text-slate-900">{{ __('সুপার ফাস্ট BDIX') }}</h3>
+                <p class="mt-2 text-xs sm:text-sm text-slate-600">{{ __('লোকাল সার্ভার, ইউটিউব ও ফেসবুকে বাফারলেস স্পিড।') }}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 p-6 bg-slate-50/50">
+                <h3 class="text-base font-extrabold text-slate-900">{{ __('সহজ বিল পেমেন্ট') }}</h3>
+                <p class="mt-2 text-xs sm:text-sm text-slate-600">{{ __('বিকাশ, নগদ ও অনলাইন গেটওয়েতে তাৎক্ষণিক বিল পরিশোধ।') }}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 p-6 bg-slate-50/50">
+                <h3 class="text-base font-extrabold text-slate-900">{{ __('২৪/৭ সাপোর্ট') }}</h3>
+                <p class="mt-2 text-xs sm:text-sm text-slate-600">{{ __('যেকোনো সমস্যায় আমাদের টেকনিক্যাল টিম সর্বদা প্রস্তুত।') }}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- CTA Section --}}
+<section class="border-t border-amber-100 py-14 sm:py-16" style="background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 100%);">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $brandName }}-{{ __('এ সংযুক্ত হতে প্রস্তুত?') }}</h2>
+        <p class="mt-3 text-sm sm:text-base text-slate-600">{{ __('আজই আপনার পছন্দের ইন্টারনেট প্যাকেজটি বেছে নিন অথবা নতুন সংযোগের জন্য যোগাযোগ করুন।') }}</p>
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-slate-900 text-sm font-bold shadow-md transition" style="background: #fdbc1f;">
+                {{ __('প্যাকেজ দেখুন') }} →
+            </a>
+            <a href="{{ route('tenant.portal.contact') }}" class="px-6 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold transition">
+                {{ __('যোগাযোগ করুন') }}
+            </a>
+        </div>
+    </div>
+</section>
 @endsection
 
 @push('scripts')
