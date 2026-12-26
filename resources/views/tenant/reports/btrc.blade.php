@@ -200,13 +200,6 @@
                     <span>{{ __('NAT IP Translation Stream') }}</span>
                     <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'nat_logs' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ count($natLogs) }}</span>
                 </a>
-
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'upstream']) }}" 
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'upstream' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">
-                    <i class="fas fa-tower-cell text-[10px]"></i>
-                    <span>{{ __('IIG & Peering Declarations') }}</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'upstream' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ count($upstreamDeclarations) }}</span>
-                </a>
             </div>
 
             <span class="text-[11px] text-slate-500 font-medium">{{ __('BTRC Standard Mandatory Filing Schedule') }}</span>
@@ -348,50 +341,6 @@
                                         </div>
                                         <p class="text-xs font-semibold text-slate-700">{{ __('No NAT Logs Available') }}</p>
                                         <p class="text-[11px] text-slate-500">{{ __('There are no NAT IP translation logs available at this time.') }}</p>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        @endif
-
-        {{-- TAB CONTENT 3: UPSTREAM IIG & PEERING DECLARATIONS --}}
-        @if($activeTab === 'upstream')
-            <div class="m-[3px] overflow-x-auto">
-                <table class="saas-table">
-                    <thead>
-                        <tr>
-                            <th class="text-center font-semibold">{{ __('Upstream Provider') }}</th>
-                            <th class="text-center font-semibold">{{ __('License Classification') }}</th>
-                            <th class="text-center font-semibold w-32">{{ __('Contracted Capacity') }}</th>
-                            <th class="text-center font-semibold">{{ __('Circuit ID / Reference') }}</th>
-                            <th class="text-center font-semibold">{{ __('Handover POP Point') }}</th>
-                            <th class="w-24 text-center font-semibold">{{ __('Status') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($upstreamDeclarations as $up)
-                            <tr>
-                                <td class="text-left font-bold text-slate-800">{{ $up['provider_name'] }}</td>
-                                <td class="text-left text-slate-600 text-xs">{{ $up['license_type'] }}</td>
-                                <td class="text-right font-mono font-bold text-emerald-700 bg-emerald-50/20">{{ __(':mbps Mbps', ['mbps' => $up['allocated_mbps']]) }}</td>
-                                <td class="text-center font-mono text-slate-700">{{ $up['circuit_id'] }}</td>
-                                <td class="text-left text-slate-600">{{ $up['handover_point'] }}</td>
-                                <td class="text-center">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 uppercase">{{ $up['status_label'] ?? $up['status'] }}</span>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center py-10">
-                                    <div class="max-w-xs mx-auto text-center space-y-2">
-                                        <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-                                            <i class="fas fa-tower-cell text-base"></i>
-                                        </div>
-                                        <p class="text-xs font-semibold text-slate-700">{{ __('No Declarations Found') }}</p>
-                                        <p class="text-[11px] text-slate-500">{{ __('No upstream IIG or peering declarations have been configured.') }}</p>
                                     </div>
                                 </td>
                             </tr>
