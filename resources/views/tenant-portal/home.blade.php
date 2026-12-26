@@ -319,48 +319,48 @@
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div class="feature-card p-5">
-                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mb-4">
+            <div class="feature-card p-5 text-center">
+                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mx-auto mb-4">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
                 </div>
                 <h3 class="text-sm font-extrabold text-slate-900">{{ __('২৪/৭ কাস্টমার সাপোর্ট') }}</h3>
                 <p class="mt-2 text-xs text-slate-600 leading-relaxed">{{ __('আমাদের কাস্টমার সাপোর্ট টিম আপনার যেকোনো সহায়তায় দিন বা রাত সবসময় প্রস্তুত।') }}</p>
             </div>
 
-            <div class="feature-card p-5">
-                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mb-4">
+            <div class="feature-card p-5 text-center">
+                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mx-auto mb-4">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                 </div>
                 <h3 class="text-sm font-extrabold text-slate-900">{{ __('ল্যাগ-মুক্ত গেমিং') }}</h3>
                 <p class="mt-2 text-xs text-slate-600 leading-relaxed">{{ __('মসৃণ এবং ল্যাগ-হীন অনলাইন গেমিং অভিজ্ঞতা নিশ্চিত করতে বিশেষ গেম-বান্ধব রাউটিং।') }}</p>
             </div>
 
-            <div class="feature-card p-5">
-                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mb-4">
+            <div class="feature-card p-5 text-center">
+                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mx-auto mb-4">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
                 </div>
                 <h3 class="text-sm font-extrabold text-slate-900">{{ __('অত্যন্ত স্থিতিশীল সংযোগ') }}</h3>
                 <p class="mt-2 text-xs text-slate-600 leading-relaxed">{{ __('খুব কম পিং এবং কোনো ল্যাগ ছাড়াই মসৃণ ব্রাউজিং উপভোগ করুন।') }}</p>
             </div>
 
-            <div class="feature-card p-5">
-                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mb-4">
+            <div class="feature-card p-5 text-center">
+                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mx-auto mb-4">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
                 </div>
                 <h3 class="text-sm font-extrabold text-slate-900">{{ __('শক্তিশালী ইন্টারনেট') }}</h3>
                 <p class="mt-2 text-xs text-slate-600 leading-relaxed">{{ __('আপনার কাজ, পড়াশোনা এবং পারিবারিক প্রয়োজনের জন্য তৈরি উচ্চ-গতির ফাইবার ইন্টারনেট।') }}</p>
             </div>
 
-            <div class="feature-card p-5">
-                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mb-4">
+            <div class="feature-card p-5 text-center">
+                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mx-auto mb-4">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
                 <h3 class="text-sm font-extrabold text-slate-900">{{ __('নিরাপদ ও সুরক্ষিত ব্রাউজিং') }}</h3>
                 <p class="mt-2 text-xs text-slate-600 leading-relaxed">{{ __('আপনার ব্যক্তিগত তথ্য এবং পরিবারকে অনলাইনে সুরক্ষিত রাখতে উন্নত নেটওয়ার্ক নিরাপত্তা।') }}</p>
             </div>
 
-            <div class="feature-card p-5">
-                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mb-4">
+            <div class="feature-card p-5 text-center">
+                <div class="w-10 h-10 rounded-xl bg-amber-100/80 text-amber-600 flex items-center justify-center mx-auto mb-4">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 </div>
                 <h3 class="text-sm font-extrabold text-slate-900">{{ __('দেশের বৃহত্তম এফটিপি সার্ভার') }}</h3>
