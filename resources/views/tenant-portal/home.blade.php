@@ -4,8 +4,13 @@
 
 @push('styles')
 <style>
+    html, body {
+        overflow-x: hidden;
+        max-width: 100%;
+    }
     .pkg-slide {
         flex: 0 0 100%;
+        min-width: 0;
         padding: 14px 4px;
         box-sizing: border-box;
     }
