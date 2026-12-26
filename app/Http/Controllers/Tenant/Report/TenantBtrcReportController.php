@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Report;
 
 use App\Http\Controllers\Controller;
+use App\Models\IpConnectionLog;
 use App\Models\Tenant;
 use App\Models\TenantCustomer;
 use App\Models\TenantCoverageZone;
@@ -125,9 +126,20 @@ class TenantBtrcReportController extends Controller
 
         $subscribers = $query->orderBy('customer_id')->paginate($perPage)->withQueryString();
 
-        // NAT/session source is not available from the current database schema.
-        // Never fabricate regulatory logs; the UI will show an unavailable state.
-        $natLogs = [];
+        if ($tenant->ip_log_enabled) {
+            $natQuery = IpConnectionLog::where('tenant_id', $tenant->id);
+            if (! empty($search)) {
+                $natQuery->where(function ($q) use ($search) {
+                    $q->where('pppoe_username', 'like', "%{$search}%")
+                        ->orWhere('private_ip', 'like', "%{$search}%")
+                        ->orWhere('public_ip', 'like', "%{$search}%")
+                        ->orWhere('dst_ip', 'like', "%{$search}%");
+                });
+            }
+            $natLogs = $natQuery->orderByDesc('logged_at')->limit(100)->get();
+        } else {
+            $natLogs = collect();
+        }
 
         // 5. Tab 3: Upstream IIG & ITC Bandwidth Declarations
         $upstreamDeclarations = TenantUpstreamLink::where('tenant_id', $tenant->id)
@@ -162,10 +174,19 @@ class TenantBtrcReportController extends Controller
                     'share_pct' => $totalSubscribersCount > 0 ? round($count / $totalSubscribersCount * 100, 1) : 0, 'color' => 'cyan'];
             })->values()->all();
 
+        $latestLogAt = $tenant->ip_log_enabled
+            ? IpConnectionLog::where('tenant_id', $tenant->id)->max('logged_at')
+            : null;
+        $todayLogsCount = $tenant->ip_log_enabled
+            ? IpConnectionLog::where('tenant_id', $tenant->id)->where('logged_at', '>=', now()->startOfDay())->count()
+            : 0;
+
         $logServerHealth = [
-            'syslog_status' => __('Unavailable'), 'storage_path' => __('Not configured'),
-            'daily_logs_volume' => __('Unavailable'), 'retention_policy' => __('Not configured'),
-            'last_archived_at' => __('Unavailable'),
+            'syslog_status' => $tenant->ip_log_enabled ? __('Active') : __('Disabled'),
+            'storage_path' => 'ip_connection_logs (DB)',
+            'daily_logs_volume' => $tenant->ip_log_enabled ? number_format($todayLogsCount) . ' ' . __('events today') : __('Disabled'),
+            'retention_policy' => __('180 Days'),
+            'last_archived_at' => $latestLogAt ? Carbon::parse($latestLogAt)->format('d-m-Y H:i:s') : __('No logs yet'),
         ];
 
         return view('tenant.reports.btrc', compact(

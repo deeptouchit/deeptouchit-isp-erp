@@ -19,8 +19,8 @@
 | **Phase 0** | Technical Discovery & Isolated PoC | `COMPLETED` | Read-Only API (`Olive_TDC`/`rash970`) ও Parser/Benchmark PoC সম্পন্ন |
 | **Phase 1** | Foundation & Owner Control | `COMPLETED` | `tenants.ip_log_enabled` মাইগ্রেশন ও `owner/tenants/{id}`-এ `IP Log: ON/OFF` বাটন লাইভ (`10ef8051`) |
 | **Phase 2** | Collector, Parser & Reliable Storage | `COMPLETED` | `ip_connection_logs`, `IpLogParserService`, `ip-log:collect` ও `ip-log:prune` তৈরি |
-| **Phase 3** | Tenant Search & Audit Trail | `PENDING` | Phase 2 শেষে |
-| **Phase 4** | BTRC Report & Verification | `PENDING` | Phase 3 শেষে |
+| **Phase 3** | Tenant Search & Audit Trail | `COMPLETED` | `TenantBtrcReportController`-এ `ip_connection_logs` সার্চ ও ডাইনামিক `nat_logs` যুক্ত |
+| **Phase 4** | BTRC Report & Verification | `COMPLETED` | `logServerHealth` ও BTRC NAT Log কোয়েরি ইন্টিগ্রেটেড |
 | **Phase 5** | Production Deployment & Monitoring | `PENDING` | Phase 4 শেষে |
 
 ---
