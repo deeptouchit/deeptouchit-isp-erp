@@ -521,6 +521,36 @@ class OwnerTenantController extends Controller
             : "IP logging disabled for '{$tenant->name}'.");
     }
 
+    public function updateIpLogSettings(Request $request, Tenant $tenant)
+    {
+        $validated = $request->validate([
+            'ip_log_mode' => ['required', 'in:platform,custom_api'],
+            'custom_log_api_url' => ['nullable', 'required_if:ip_log_mode,custom_api', 'url', 'max:255'],
+            'custom_log_api_token' => ['nullable', 'string', 'max:500'],
+            'custom_syslog_target' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $data = [
+            'ip_log_mode' => $validated['ip_log_mode'],
+            'custom_log_api_url' => $validated['ip_log_mode'] === 'custom_api' ? ($validated['custom_log_api_url'] ?? null) : null,
+            'custom_syslog_target' => $validated['ip_log_mode'] === 'custom_api' ? ($validated['custom_syslog_target'] ?? null) : null,
+        ];
+
+        if ($validated['ip_log_mode'] === 'custom_api' && ! empty($validated['custom_log_api_token'])) {
+            $data['custom_log_api_token'] = \Illuminate\Support\Facades\Crypt::encryptString($validated['custom_log_api_token']);
+        } elseif ($validated['ip_log_mode'] === 'platform') {
+            $data['custom_log_api_token'] = null;
+        }
+
+        $tenant->update($data);
+        $this->auditService->log($tenant, 'tenant_ip_log_settings_updated', 'IP log server mode updated.', [
+            'ip_log_mode' => $tenant->ip_log_mode,
+            'has_custom_api_url' => ! empty($tenant->custom_log_api_url),
+        ]);
+
+        return back()->with('success', __('IP log server settings updated.'));
+    }
+
     /**
      * Impersonate tenant admin to access their ISP dashboard.
      */

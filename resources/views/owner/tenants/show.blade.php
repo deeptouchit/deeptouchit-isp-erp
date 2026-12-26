@@ -5,6 +5,8 @@
 @section('content')
 <div class="space-y-4" x-data="{
     extendModalOpen: false,
+    logServerModalOpen: false,
+    ipLogMode: '{{ old('ip_log_mode', $tenant->ip_log_mode ?? 'platform') }}',
     subModalOpen: false,
     extendType: '1_month',
     customDate: '',
@@ -107,6 +109,14 @@
                     <span>IP Log: {{ $tenant->ip_log_enabled ? 'ON' : 'OFF' }}</span>
                 </button>
             </form>
+
+            <!-- Log Server Mode Button -->
+            <button type="button"
+                    @click="logServerModalOpen = true"
+                    class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                <i class="fas fa-server text-[10px]"></i>
+                <span>Log Server</span>
+            </button>
 
             <!-- Delete Button -->
             <button type="button" 
@@ -568,6 +578,49 @@
     </div>
 
     <!-- Modal for Top Extend Button -->
+    <!-- Log Server Mode Modal -->
+    <div x-show="logServerModalOpen" x-cloak class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div @click.outside="logServerModalOpen = false" class="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+                <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <i class="fas fa-server text-indigo-600"></i>
+                    <span>{{ __('IP Log Server Configuration') }}</span>
+                </h3>
+                <button type="button" @click="logServerModalOpen = false" class="text-slate-400 hover:text-slate-600 text-xs">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form action="{{ route('owner.tenants.ip-log-settings', $tenant) }}" method="POST" novalidate class="p-4 space-y-3">
+                @csrf
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Log Storage Mode') }} <span class="text-rose-600">*</span></label>
+                    <select name="ip_log_mode" x-model="ipLogMode" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-500 focus:outline-hidden">
+                        <option value="platform">{{ __('Platform Server (Default)') }}</option>
+                        <option value="custom_api">{{ __('Custom Log Server (API Bridge)') }}</option>
+                    </select>
+                </div>
+                <div x-show="ipLogMode === 'custom_api'" x-cloak class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Custom Log API URL') }} <span class="text-rose-600">*</span></label>
+                        <input type="url" name="custom_log_api_url" value="{{ old('custom_log_api_url', $tenant->custom_log_api_url) }}" placeholder="https://logs.example.com/api/nat-logs" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Custom Log API Token') }}</label>
+                        <input type="password" name="custom_log_api_token" placeholder="{{ $tenant->custom_log_api_token ? __('Leave blank to keep existing token') : __('Bearer token (optional)') }}" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Syslog Forward Target (Optional)') }}</label>
+                        <input type="text" name="custom_syslog_target" value="{{ old('custom_syslog_target', $tenant->custom_syslog_target) }}" placeholder="103.x.x.x:5514" class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-500 focus:outline-hidden">
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" @click="logServerModalOpen = false" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">{{ __('Cancel') }}</button>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">{{ __('Save Settings') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div x-show="extendModalOpen" 
          x-transition:enter="transition ease-out duration-150"
          x-transition:enter-start="opacity-0"

@@ -133,7 +133,33 @@ class TenantBtrcReportController extends Controller
             ? IpConnectionLog::where('tenant_id', $tenant->id)->count()
             : 0;
 
-        if ($tenant->ip_log_enabled) {
+        if ($tenant->ip_log_enabled && ($tenant->ip_log_mode ?? 'platform') === 'custom_api' && ! empty($tenant->custom_log_api_url)) {
+            $natLogs = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage, $request->integer('page', 1), ['path' => $request->url(), 'query' => $request->query()]);
+            try {
+                $token = $tenant->custom_log_api_token ? \Illuminate\Support\Facades\Crypt::decryptString($tenant->custom_log_api_token) : null;
+                $http = \Illuminate\Support\Facades\Http::timeout(3)->acceptJson();
+                if ($token) {
+                    $http = $http->withToken($token);
+                }
+                $resp = $http->get($tenant->custom_log_api_url, [
+                    'search' => $search,
+                    'protocol' => $protocolFilter,
+                    'date_from' => $dateFrom,
+                    'date_to' => $dateTo,
+                    'page' => $request->integer('page', 1),
+                    'per_page' => $perPage,
+                ]);
+                if ($resp->successful()) {
+                    $json = $resp->json();
+                    $items = collect($json['data'] ?? []);
+                    $total = (int) ($json['total'] ?? $items->count());
+                    $natLogsTotalCount = $total;
+                    $natLogs = new \Illuminate\Pagination\LengthAwarePaginator($items, $total, $perPage, $request->integer('page', 1), ['path' => $request->url(), 'query' => $request->query()]);
+                }
+            } catch (\Throwable) {
+                // Keep empty paginator on timeout/unreachable custom API
+            }
+        } elseif ($tenant->ip_log_enabled) {
             $natQuery = IpConnectionLog::where('tenant_id', $tenant->id);
             if (! empty($search)) {
                 $natQuery->where(function ($q) use ($search) {

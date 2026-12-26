@@ -109,6 +109,9 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::post('/tenants/{tenant}/toggle-ip-log', [OwnerTenantController::class, 'toggleIpLog'])
             ->middleware('owner.capability:tenants.update')
             ->name('tenants.toggle-ip-log');
+        Route::post('/tenants/{tenant}/ip-log-settings', [OwnerTenantController::class, 'updateIpLogSettings'])
+            ->middleware('owner.capability:tenants.update')
+            ->name('tenants.ip-log-settings');
         Route::post('/tenants/{tenant}/extend-subscription', [OwnerTenantController::class, 'extendSubscription'])
             ->middleware('owner.capability:subscriptions.manage')
             ->name('tenants.extend-subscription');
