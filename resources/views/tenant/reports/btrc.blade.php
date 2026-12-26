@@ -111,8 +111,8 @@
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
                 <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Log Retention') }}</span>
-                <span class="text-[13px] font-bold font-mono text-slate-800 leading-tight block truncate">
-                    {{ __('365 Days OK') }}
+                <span class="text-[13px] font-bold font-mono {{ $tenant->ip_log_enabled ? 'text-emerald-700' : 'text-slate-500' }} leading-tight block truncate">
+                    {{ $tenant->ip_log_enabled ? __('180 Days OK') : __('Disabled') }}
                 </span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border border-slate-200 bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0">
@@ -131,22 +131,31 @@
 
     <x-owner.filter-toolbar
         :action="route('tenant.reports.btrc')"
-        :reset-url="route('tenant.reports.btrc')"
+        :reset-url="route('tenant.reports.btrc', ['tab' => $activeTab])"
         form-id="report-btrc-filter-form"
-        :show-more-button="true"
+        :show-more-button="$activeTab === 'subscribers'"
         :show-more-open="$isMoreOpen"
         :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search subscriber, NID, mobile, IP...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ $activeTab === 'nat_logs' ? __('Search username, private/public/dst IP, port...') : __('Search subscriber, NID, mobile, IP...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
                 <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
                     <i class="fas fa-times-circle"></i>
                 </button>
             </div>
             <input type="hidden" name="tab" value="{{ $activeTab }}">
-            <select name="zone_id" aria-label="{{ __('Coverage Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
+            @if($activeTab === 'nat_logs')
+                <select name="protocol" aria-label="{{ __('Protocol') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                    <option value="all">{{ __('All Protocols') }}</option>
+                    <option value="TCP" @selected(($protocolFilter ?? 'all') === 'TCP')>TCP</option>
+                    <option value="UDP" @selected(($protocolFilter ?? 'all') === 'UDP')>UDP</option>
+                </select>
+                <input type="date" name="date_from" value="{{ $dateFrom ?? '' }}" aria-label="{{ __('From Date') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <input type="date" name="date_to" value="{{ $dateTo ?? '' }}" aria-label="{{ __('To Date') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+            @else
+                <select name="zone_id" aria-label="{{ __('Coverage Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
                 <option value="all">{{ __('All Zones') }}</option>
                 @foreach($allZones as $z)
                     <option value="{{ $z->id }}" @selected((string)($zoneId ?? 'all') === (string)$z->id)>{{ $z->name }}</option>
@@ -158,6 +167,7 @@
                 <option value="missing" @selected(($kycStatus ?? '') === 'missing')>{{ __('NID Missing') }}</option>
                 <option value="static_ip" @selected(($kycStatus ?? '') === 'static_ip')>{{ __('Static IP Only') }}</option>
             </select>
+            @endif
             <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
                 <option value="15" {{ (int)($perPage ?? 20) === 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
                 <option value="20" {{ (int)($perPage ?? 20) === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
@@ -198,7 +208,7 @@
                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'nat_logs' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">
                     <i class="fas fa-database text-[10px]"></i>
                     <span>{{ __('NAT IP Translation Stream') }}</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'nat_logs' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ count($natLogs) }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'nat_logs' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ number_format($natLogsTotalCount) }}</span>
                 </a>
             </div>
 

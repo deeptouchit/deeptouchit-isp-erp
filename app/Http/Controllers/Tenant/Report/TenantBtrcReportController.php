@@ -126,6 +126,13 @@ class TenantBtrcReportController extends Controller
 
         $subscribers = $query->orderBy('customer_id')->paginate($perPage)->withQueryString();
 
+        $protocolFilter = strtoupper(trim((string) $request->get('protocol', 'all')));
+        $dateFrom = trim((string) $request->get('date_from', ''));
+        $dateTo = trim((string) $request->get('date_to', ''));
+        $natLogsTotalCount = $tenant->ip_log_enabled
+            ? IpConnectionLog::where('tenant_id', $tenant->id)->count()
+            : 0;
+
         if ($tenant->ip_log_enabled) {
             $natQuery = IpConnectionLog::where('tenant_id', $tenant->id);
             if (! empty($search)) {
@@ -133,10 +140,20 @@ class TenantBtrcReportController extends Controller
                     $q->where('pppoe_username', 'like', "%{$search}%")
                         ->orWhere('private_ip', 'like', "%{$search}%")
                         ->orWhere('public_ip', 'like', "%{$search}%")
-                        ->orWhere('dst_ip', 'like', "%{$search}%");
+                        ->orWhere('dst_ip', 'like', "%{$search}%")
+                        ->orWhere('dst_port', 'like', "%{$search}%");
                 });
             }
-            $natLogs = $natQuery->orderByDesc('logged_at')->limit(100)->get()->map(fn (IpConnectionLog $log) => [
+            if (in_array($protocolFilter, ['TCP', 'UDP'], true)) {
+                $natQuery->where('protocol', $protocolFilter);
+            }
+            if ($dateFrom !== '') {
+                $natQuery->where('logged_at', '>=', Carbon::parse($dateFrom, 'Asia/Dhaka')->startOfDay()->utc());
+            }
+            if ($dateTo !== '') {
+                $natQuery->where('logged_at', '<=', Carbon::parse($dateTo, 'Asia/Dhaka')->endOfDay()->utc());
+            }
+            $natLogs = $natQuery->orderByDesc('logged_at')->limit($perPage)->get()->map(fn (IpConnectionLog $log) => [
                 'timestamp' => $log->logged_at ? $log->logged_at->timezone('Asia/Dhaka')->format('d-m-Y H:i:s') : '-',
                 'username' => $log->pppoe_username,
                 'private_source' => $log->private_ip . ':' . $log->private_port,
@@ -222,6 +239,10 @@ class TenantBtrcReportController extends Controller
             'totalBandwidthCapacityMbps',
             'subscribers',
             'natLogs',
+            'natLogsTotalCount',
+            'protocolFilter',
+            'dateFrom',
+            'dateTo',
             'upstreamDeclarations',
             'kycAudit',
             'mediumDistribution',
