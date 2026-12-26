@@ -37,12 +37,6 @@
 
         {{-- Right Actions + Mobile Menu Toggle --}}
         <div class="flex items-center gap-2.5 flex-shrink-0">
-            {{-- Language Switcher Pill --}}
-            <div class="hidden sm:inline-flex items-center bg-[#f1f5f9] border border-slate-200/80 rounded-full p-1 text-xs font-bold">
-                <a href="?lang=en" class="px-3 py-1 rounded-full text-slate-700 hover:text-slate-900 transition">EN</a>
-                <a href="?lang=bn" class="px-3.5 py-1 rounded-full bg-[#fdbc23] text-slate-900 shadow-sm transition">বাংলা</a>
-            </div>
-
             {{-- Self Care Button --}}
             <a href="{{ $loginUrl }}" class="hidden lg:inline-flex items-center justify-center px-4 py-2 rounded-xl border border-[#fdbc23] bg-white hover:bg-amber-50 text-slate-900 text-[13px] font-bold whitespace-nowrap transition">
                 {{ __('সেলফ কেয়ার') }}
