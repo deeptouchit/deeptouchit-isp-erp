@@ -171,7 +171,7 @@
         <button type="button" id="pkg-prev" aria-label="Previous packages" class="hidden sm:flex absolute z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="left: -14px; top: 50%; transform: translateY(-50%);">‹</button>
         <button type="button" id="pkg-next" aria-label="Next packages" class="hidden sm:flex absolute z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="right: -14px; top: 50%; transform: translateY(-50%);">›</button>
 
-        <div id="packages-scroll-track" class="flex gap-5 overflow-x-auto scroll-smooth pb-4 pt-4 px-1" style="scrollbar-width: none;">
+        <div id="packages-scroll-track" class="flex gap-5 pb-4 pt-4 px-1" style="overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none;">
             @foreach($packages as $idx => $pkg)
                 @php $isFeatured = $idx === 0 || $idx === 3; @endphp
                 <div class="relative shrink-0 w-[270px] sm:w-[285px] rounded-2xl p-6 flex flex-col justify-between transition hover:-translate-y-1"
