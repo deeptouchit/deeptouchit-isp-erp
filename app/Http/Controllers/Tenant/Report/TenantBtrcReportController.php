@@ -240,6 +240,7 @@ class TenantBtrcReportController extends Controller
             'subscribers',
             'natLogs',
             'natLogsTotalCount',
+            'todayLogsCount',
             'protocolFilter',
             'dateFrom',
             'dateTo',

@@ -81,12 +81,12 @@
             </div>
         </div>
 
-        {{-- Card 4: Allocated Bandwidth Capacity --}}
+        {{-- Card 4: Total NAT Connection Logs --}}
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Total Bandwidth') }}</span>
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Total NAT Logs') }}</span>
                 <span class="text-[13px] font-bold font-mono text-amber-700 leading-tight block truncate">
-                    {{ __(':mbps Mbps', ['mbps' => $totalBandwidthCapacityMbps]) }}
+                    {{ number_format($natLogsTotalCount) }}
                 </span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border border-amber-200 bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
@@ -94,16 +94,16 @@
             </div>
         </div>
 
-        {{-- Card 5: Static / Public IPs Mapped --}}
+        {{-- Card 5: Today's NAT Logs --}}
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Static IP Clients') }}</span>
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __("Today's Logs") }}</span>
                 <span class="text-[13px] font-bold font-mono text-purple-700 leading-tight block truncate">
-                    {{ __(':count Static', ['count' => $staticIpCount]) }}
+                    {{ number_format($todayLogsCount) }}
                 </span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border border-purple-200 bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-server"></i>
+                <i class="fas fa-clock"></i>
             </div>
         </div>
 
