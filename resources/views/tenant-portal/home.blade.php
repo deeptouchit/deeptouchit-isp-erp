@@ -302,7 +302,7 @@
 @endif
 
 {{-- Services / Why Choose Us Section --}}
-<section class="border-t border-amber-100/80 py-14 sm:py-16" style="background: linear-gradient(180deg, #fffdf8 0%, #ffffff 100%);">
+<section class="border-t border-amber-100/80" style="background: linear-gradient(180deg, #fffdf8 0%, #ffffff 100%); padding-top: 48px; padding-bottom: 48px;">
     <div class="max-w-7xl mx-auto px-4 sm:px-6">
         <div class="text-center max-w-3xl mx-auto mb-10">
             <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold mb-4 shadow-sm" style="background: #fef9c3; border: 1px solid #fde68a; color: #1e293b;">
