@@ -4,12 +4,25 @@
 
 @push('styles')
 <style>
+    .pkg-slide {
+        flex: 0 0 50%;
+        padding: 14px 6px;
+        box-sizing: border-box;
+    }
+    @media (min-width: 1024px) {
+        .pkg-slide {
+            flex: 0 0 25%;
+            padding: 14px 10px;
+        }
+    }
     .pkg-card {
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        border-radius: 24px;
+        transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
     }
     .pkg-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 20px 40px rgba(253, 188, 31, 0.22) !important;
+        border-color: rgba(251, 191, 36, 0.6) !important;
+        box-shadow: 0 16px 40px -8px rgba(254, 199, 65, 0.22) !important;
+        z-index: 20;
     }
 </style>
 @endpush
@@ -180,14 +193,16 @@
         </p>
     </div>
     <div class="relative">
-        <button type="button" id="pkg-prev" aria-label="Previous packages" class="hidden sm:flex absolute z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="left: -14px; top: 50%; transform: translateY(-50%);">‹</button>
-        <button type="button" id="pkg-next" aria-label="Next packages" class="hidden sm:flex absolute z-10 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="right: -14px; top: 50%; transform: translateY(-50%);">›</button>
+        <button type="button" id="pkg-prev" aria-label="Previous slide" class="flex absolute z-30 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="left: -14px; top: 50%; transform: translateY(-50%);">‹</button>
+        <button type="button" id="pkg-next" aria-label="Next slide" class="flex absolute z-30 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="right: -14px; top: 50%; transform: translateY(-50%);">›</button>
 
-        <div id="packages-scroll-track" class="flex gap-5 pb-4 pt-4 px-1" style="overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none;">
-            @foreach($packages as $idx => $pkg)
-                @php $isFeatured = $idx === 0 || $idx === 3; @endphp
-                <div class="pkg-card relative shrink-0 w-[270px] sm:w-[285px] rounded-2xl p-6 flex flex-col justify-between"
-                     style="{{ $isFeatured ? 'background: linear-gradient(180deg, #fffdf2 0%, #ffffff 100%); border: 2px solid #fdbc1f; box-shadow: 0 12px 30px rgba(253,188,31,0.14);' : 'background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 8px 24px rgba(15,23,42,0.05);' }}">
+        <div id="packages-viewport" style="overflow: hidden; width: 100%;">
+            <div id="packages-scroll-track" class="flex" style="transition: transform 0.5s ease-out;">
+                @foreach($packages as $idx => $pkg)
+                    @php $isFeatured = $idx === 0 || $idx === 3; @endphp
+                    <div class="pkg-slide">
+                        <div class="pkg-card relative h-full p-5 sm:p-6 flex flex-col justify-between"
+                             style="{{ $isFeatured ? 'background: linear-gradient(180deg, rgba(254,199,65,0.08) 0%, #ffffff 50%, #ffffff 100%); border: 2px solid #fdbc1f; box-shadow: 0 0 0 1px rgba(254,199,65,0.4), 0 16px 48px -8px rgba(254,199,65,0.45);' : 'background: #ffffff; border: 1px solid rgba(226,232,240,0.9); box-shadow: 0 4px 20px -4px rgba(0,0,0,0.06), 0 10px 25px -5px rgba(0,0,0,0.04);' }}">
                     {{-- Top Floating Badge --}}
                     <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm"
                           style="{{ $isFeatured ? 'background: #fdbc1f; color: #1a1a1a;' : 'background: #ffffff; border: 1px solid #e2e8f0; color: #475569;' }}">
@@ -246,11 +261,13 @@
 
                     <a href="{{ route('tenant.portal.new-connection') }}"
                        class="mt-6 w-full py-2.5 rounded-xl text-center text-xs font-bold transition block"
-                       style="{{ $isFeatured ? 'background: #fdbc1f; color: #1a1a1a;' : 'background: #0f172a; color: #ffffff;' }}">
+                       style="{{ $isFeatured ? 'background: linear-gradient(90deg, #fdbc1f, #f97316); color: #0f172a;' : 'background: #0f172a; color: #ffffff;' }}">
                         {{ $isFeatured ? __('বেছে নিন') : __('সংযোগ নিন') }} →
                     </a>
-                </div>
-            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </div>
         </div>
     </div>
 </section>
@@ -404,22 +421,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const pkgPrev = document.getElementById('pkg-prev');
     const pkgNext = document.getElementById('pkg-next');
     if (pkgTrack) {
-        function scrollPkg(dir) {
-            if (dir > 0 && pkgTrack.scrollLeft + pkgTrack.clientWidth >= pkgTrack.scrollWidth - 10) {
-                pkgTrack.scrollTo({ left: 0, behavior: 'smooth' });
-            } else {
-                pkgTrack.scrollBy({ left: dir * 310, behavior: 'smooth' });
-            }
+        const pkgSlides = pkgTrack.querySelectorAll('.pkg-slide');
+        let pkgIndex = 0;
+        function visibleCount() {
+            return window.innerWidth >= 1024 ? 4 : 2;
         }
-        let pkgTimer = setInterval(() => scrollPkg(1), 3500);
+        function updatePkgTransform() {
+            const maxIdx = Math.max(0, pkgSlides.length - visibleCount());
+            if (pkgIndex > maxIdx) pkgIndex = 0;
+            if (pkgIndex < 0) pkgIndex = maxIdx;
+            pkgTrack.style.transform = `translateX(-${pkgIndex * (100 / visibleCount())}%)`;
+        }
+        let pkgTimer = setInterval(() => { pkgIndex++; updatePkgTransform(); }, 3500);
         function resetPkgTimer() {
             clearInterval(pkgTimer);
-            pkgTimer = setInterval(() => scrollPkg(1), 3500);
+            pkgTimer = setInterval(() => { pkgIndex++; updatePkgTransform(); }, 3500);
         }
-        if (pkgPrev) pkgPrev.addEventListener('click', () => { scrollPkg(-1); resetPkgTimer(); });
-        if (pkgNext) pkgNext.addEventListener('click', () => { scrollPkg(1); resetPkgTimer(); });
+        if (pkgPrev) pkgPrev.addEventListener('click', () => { pkgIndex--; updatePkgTransform(); resetPkgTimer(); });
+        if (pkgNext) pkgNext.addEventListener('click', () => { pkgIndex++; updatePkgTransform(); resetPkgTimer(); });
         pkgTrack.addEventListener('mouseenter', () => clearInterval(pkgTimer));
         pkgTrack.addEventListener('mouseleave', resetPkgTimer);
+        window.addEventListener('resize', updatePkgTransform);
     }
 });
 </script>
