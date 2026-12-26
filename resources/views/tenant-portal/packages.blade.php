@@ -52,7 +52,7 @@
     </div>
 </section>
 
-<section class="max-w-7xl mx-auto px-4 sm:px-6" style="padding-top: 40px; padding-bottom: 56px;">
+<section style="width: 100%; max-width: 1280px; margin-left: auto; margin-right: auto; padding: 40px 16px 56px 16px;">
     @if($packages->isEmpty())
         <div class="rounded-2xl bg-white border border-slate-200 p-8 text-center text-sm text-slate-500">
             {{ __('বর্তমানে কোনো সক্রিয় প্যাকেজ পাওয়া যায়নি।') }}
