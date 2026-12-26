@@ -12,27 +12,27 @@
 
         {{-- Desktop Navigation (Pill Container) --}}
         <nav class="hidden lg:flex items-center bg-[#f1f5f9] border border-slate-200/80 rounded-full p-1 shadow-inner text-[13px] font-bold text-slate-700" aria-label="{{ __('Main Navigation') }}">
-            <a href="{{ $homeUrl }}" class="px-4 py-1.5 rounded-full bg-white text-slate-900 shadow-sm whitespace-nowrap transition">
-                {{ __('হোমপেজ') }}
+            <a href="{{ route('tenant.portal.home') }}" class="px-4 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('tenant.portal.home') ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-900 hover:bg-white/60' }}">
+                {{ __('হোম') }}
             </a>
-            <button type="button" data-open-modal="packages-modal" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition cursor-pointer">
-                {{ __('হোম ইন্টারনেট') }}
-            </button>
-            <button type="button" data-open-modal="contact-modal" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition cursor-pointer">
-                {{ __('কর্পোরেট') }}
-            </button>
-            <button type="button" data-open-modal="contact-modal" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition cursor-pointer">
-                {{ __('কভারেজ') }}
-            </button>
-            <a href="{{ url('/payment/online') }}" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition">
+            <a href="{{ route('tenant.portal.about') }}" class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('tenant.portal.about') ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-900 hover:bg-white/60' }}">
+                {{ __('আমাদের সম্পর্কে') }}
+            </a>
+            <a href="{{ url('/payment/online') }}" class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('public.payment.*') ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-900 hover:bg-white/60' }}">
                 {{ __('বিল পেমেন্ট') }}
             </a>
-            <button type="button" data-open-modal="contact-modal" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition cursor-pointer">
-                {{ __('ক্যারিয়ার') }}
-            </button>
-            <button type="button" data-open-modal="contact-modal" class="px-3.5 py-1.5 rounded-full hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition cursor-pointer">
+            <a href="{{ route('tenant.portal.packages') }}" class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('tenant.portal.packages') ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-900 hover:bg-white/60' }}">
+                {{ __('প্যাকেজ') }}
+            </a>
+            <a href="{{ route('tenant.portal.services') }}" class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('tenant.portal.services') ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-900 hover:bg-white/60' }}">
+                {{ __('সার্ভিস') }}
+            </a>
+            <a href="{{ route('tenant.portal.new-connection') }}" class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('tenant.portal.new-connection') ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-900 hover:bg-white/60' }}">
                 {{ __('নতুন সংযোগ') }}
-            </button>
+            </a>
+            <a href="{{ route('tenant.portal.contact') }}" class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ request()->routeIs('tenant.portal.contact') ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-900 hover:bg-white/60' }}">
+                {{ __('যোগাযোগ') }}
+            </a>
         </nav>
 
         {{-- Right Actions + Mobile Menu Toggle --}}
@@ -43,10 +43,10 @@
             </a>
 
             {{-- Offers Button --}}
-            <button type="button" data-open-modal="packages-modal" class="hidden lg:inline-flex relative items-center justify-center px-4 py-2 rounded-xl bg-[#fdbc23] hover:bg-[#f5b012] text-slate-900 text-[13px] font-bold whitespace-nowrap shadow-[0_4px_14px_rgba(253,188,35,0.45)] transition cursor-pointer">
+            <a href="{{ route('tenant.portal.packages') }}" class="hidden lg:inline-flex relative items-center justify-center px-4 py-2 rounded-xl bg-[#fdbc23] hover:bg-[#f5b012] text-slate-900 text-[13px] font-bold whitespace-nowrap shadow-[0_4px_14px_rgba(253,188,35,0.45)] transition">
                 <span class="absolute -top-0.5 -left-0.5 w-3.5 h-3.5 border-t-[3px] border-l-[3px] border-rose-500 rounded-tl-xl pointer-events-none"></span>
                 {{ __('অফারসমূহ') }}
-            </button>
+            </a>
 
             <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="{{ __('Menu') }}" class="lg:hidden p-2 rounded-md text-slate-800 hover:bg-slate-100">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -56,16 +56,16 @@
 
     {{-- Mobile Navigation Drawer --}}
     <div id="mobile-nav-drawer" class="hidden lg:hidden border-t border-slate-100 bg-white px-4 py-3 space-y-1.5 text-sm font-semibold text-slate-700">
-        <a href="{{ $homeUrl }}" class="block py-1.5 text-slate-900 font-bold">{{ __('হোমপেজ') }}</a>
-        <button type="button" data-open-modal="packages-modal" class="block w-full text-left py-1.5">{{ __('হোম ইন্টারনেট') }}</button>
-        <button type="button" data-open-modal="contact-modal" class="block w-full text-left py-1.5">{{ __('কর্পোরেট') }}</button>
-        <button type="button" data-open-modal="contact-modal" class="block w-full text-left py-1.5">{{ __('কভারেজ') }}</button>
+        <a href="{{ route('tenant.portal.home') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.home') ? 'text-slate-900 font-bold' : '' }}">{{ __('হোম') }}</a>
+        <a href="{{ route('tenant.portal.about') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.about') ? 'text-slate-900 font-bold' : '' }}">{{ __('আমাদের সম্পর্কে') }}</a>
         <a href="{{ url('/payment/online') }}" class="block py-1.5 text-[#084ca1]">{{ __('বিল পেমেন্ট') }}</a>
-        <button type="button" data-open-modal="contact-modal" class="block w-full text-left py-1.5">{{ __('ক্যারিয়ার') }}</button>
-        <button type="button" data-open-modal="contact-modal" class="block w-full text-left py-1.5">{{ __('নতুন সংযোগ') }}</button>
+        <a href="{{ route('tenant.portal.packages') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.packages') ? 'text-slate-900 font-bold' : '' }}">{{ __('প্যাকেজ') }}</a>
+        <a href="{{ route('tenant.portal.services') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.services') ? 'text-slate-900 font-bold' : '' }}">{{ __('সার্ভিস') }}</a>
+        <a href="{{ route('tenant.portal.new-connection') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.new-connection') ? 'text-slate-900 font-bold' : '' }}">{{ __('নতুন সংযোগ') }}</a>
+        <a href="{{ route('tenant.portal.contact') }}" class="block py-1.5 {{ request()->routeIs('tenant.portal.contact') ? 'text-slate-900 font-bold' : '' }}">{{ __('যোগাযোগ') }}</a>
         <div class="pt-2 flex flex-wrap items-center gap-2">
             <a href="{{ $loginUrl }}" class="inline-flex px-4 py-2 rounded-xl border border-[#fdbc23] bg-white text-slate-900 text-xs font-bold">{{ __('সেলফ কেয়ার') }}</a>
-            <button type="button" data-open-modal="packages-modal" class="inline-flex px-4 py-2 rounded-xl bg-[#fdbc23] text-slate-900 text-xs font-bold">{{ __('অফারসমূহ') }}</button>
+            <a href="{{ route('tenant.portal.packages') }}" class="inline-flex px-4 py-2 rounded-xl bg-[#fdbc23] text-slate-900 text-xs font-bold">{{ __('অফারসমূহ') }}</a>
         </div>
     </div>
 </header>
