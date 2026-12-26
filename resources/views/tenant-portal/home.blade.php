@@ -382,34 +382,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const prevBtn = document.getElementById('hero-prev');
     const nextBtn = document.getElementById('hero-next');
     const slider = document.getElementById('hero-slider');
-    if (!track || dots.length === 0) return;
+    if (track && track.children.length > 0) {
+        let current = 0;
+        const total = track.children.length;
 
-    let current = 0;
-    const total = dots.length;
+        function goTo(index) {
+            current = (index + total) % total;
+            track.style.transform = `translateX(-${current * 100}%)`;
+        }
 
-    function goTo(index) {
-        current = (index + total) % total;
-        track.style.transform = `translateX(-${current * 100}%)`;
-        dots.forEach((dot, i) => {
-            dot.classList.toggle('w-7', i === current);
-            dot.classList.toggle('bg-[#f59e0b]', i === current);
-            dot.classList.toggle('w-2.5', i !== current);
-            dot.classList.toggle('bg-slate-300', i !== current);
-        });
-    }
+        let timer = setInterval(() => goTo(current + 1), 5000);
+        function resetTimer() {
+            clearInterval(timer);
+            timer = setInterval(() => goTo(current + 1), 5000);
+        }
 
-    let timer = setInterval(() => goTo(current + 1), 5000);
-    function resetTimer() {
-        clearInterval(timer);
-        timer = setInterval(() => goTo(current + 1), 5000);
-    }
-
-    dots.forEach((dot, i) => dot.addEventListener('click', () => { goTo(i); resetTimer(); }));
-    if (prevBtn) prevBtn.addEventListener('click', () => { goTo(current - 1); resetTimer(); });
-    if (nextBtn) nextBtn.addEventListener('click', () => { goTo(current + 1); resetTimer(); });
-    if (slider) {
-        slider.addEventListener('mouseenter', () => clearInterval(timer));
-        slider.addEventListener('mouseleave', resetTimer);
+        if (prevBtn) prevBtn.addEventListener('click', () => { goTo(current - 1); resetTimer(); });
+        if (nextBtn) nextBtn.addEventListener('click', () => { goTo(current + 1); resetTimer(); });
+        if (slider) {
+            slider.addEventListener('mouseenter', () => clearInterval(timer));
+            slider.addEventListener('mouseleave', resetTimer);
+        }
     }
 
     const canvas = document.getElementById('hero-network-canvas');
