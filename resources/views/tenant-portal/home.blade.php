@@ -371,15 +371,15 @@
 </section>
 
 {{-- CTA Section --}}
-<section class="border-t border-amber-100 py-14 sm:py-16" style="background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 100%);">
+<section class="border-t border-amber-100" style="background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 100%); padding-top: 48px; padding-bottom: 48px;">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
         <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $displayBrandBn }}-{{ __('এ সংযুক্ত হতে প্রস্তুত?') }}</h2>
         <p class="mt-3 text-sm sm:text-base text-slate-600">{{ __('আজই আপনার পছন্দের ইন্টারনেট প্যাকেজটি বেছে নিন অথবা নতুন সংযোগের জন্য যোগাযোগ করুন।') }}</p>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-slate-900 text-sm font-bold shadow-md transition" style="background: #fdbc1f;">
+            <a href="{{ route('tenant.portal.packages') }}" class="text-slate-900 font-bold shadow-sm transition" style="background: #fdbc1f; border-radius: 8px; padding: 9px 18px; font-size: 13px;">
                 {{ __('প্যাকেজ দেখুন') }} →
             </a>
-            <a href="{{ route('tenant.portal.contact') }}" class="px-6 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold transition">
+            <a href="{{ route('tenant.portal.contact') }}" class="border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold transition" style="border-radius: 8px; padding: 9px 18px; font-size: 13px;">
                 {{ __('যোগাযোগ করুন') }}
             </a>
         </div>
