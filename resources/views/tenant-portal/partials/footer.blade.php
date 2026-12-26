@@ -43,7 +43,7 @@
         {{-- Copyright Bar --}}
         <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 text-center">
             <p>&copy; {{ date('Y') }} {{ $brandName ?? config('app.name') }}. {{ __('সর্বস্বত্ব সংরক্ষিত।') }}</p>
-            <p>{{ __('কারিগরি সহায়তায়') }} <span style="color: #fdbc1f; font-weight: 700;">{{ __('ডিপটাচ আইটি (DeepTouch IT)') }}</span></p>
+            <p>{{ __('কারিগরি সহায়তায়') }} <a href="https://www.deeptouchit.com/" target="_blank" rel="noopener noreferrer" style="color: #fdbc1f; font-weight: 700;" class="hover:underline">{{ __('ডিপটাচ আইটি (DeepTouch IT)') }}</a></p>
         </div>
     </div>
 </footer>
