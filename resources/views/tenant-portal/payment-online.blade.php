@@ -378,14 +378,7 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const mobileBtn = document.getElementById('mobile-menu-btn');
     const mobileDrawer = document.getElementById('mobile-nav-drawer');
-    if (mobileBtn && mobileDrawer) {
-        mobileBtn.addEventListener('click', function () {
-            const isHidden = mobileDrawer.classList.toggle('hidden');
-            mobileBtn.setAttribute('aria-expanded', (!isHidden).toString());
-        });
-    }
 
     document.querySelectorAll('[data-open-modal]').forEach(function (trigger) {
         trigger.addEventListener('click', function () {
