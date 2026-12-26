@@ -17,12 +17,28 @@
     }
     .pkg-card {
         border-radius: 24px;
-        transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+        transition: transform 0.22s ease-out, border-color 0.22s ease-out, box-shadow 0.22s ease-out;
     }
     .pkg-card:hover {
-        border-color: rgba(251, 191, 36, 0.6) !important;
-        box-shadow: 0 16px 40px -8px rgba(254, 199, 65, 0.22) !important;
+        transform: translateY(-6px) scale(1.01);
+        border-color: rgba(251, 191, 36, 0.75) !important;
+        box-shadow: 0 20px 44px -8px rgba(254, 199, 65, 0.28) !important;
         z-index: 20;
+    }
+    .pkg-nav-btn {
+        opacity: 0;
+        transform: translateY(-50%) scale(0.85);
+        transition: opacity 0.25s ease, transform 0.25s ease, background-color 0.2s ease;
+    }
+    .pkg-carousel-wrap:hover .pkg-nav-btn {
+        opacity: 1;
+        transform: translateY(-50%) scale(1.08);
+    }
+    @media (max-width: 1023px) {
+        .pkg-nav-btn {
+            opacity: 0.9;
+            transform: translateY(-50%) scale(1);
+        }
     }
 </style>
 @endpush
@@ -192,9 +208,9 @@
             {{ __('তিথি ডিজিটাল কমিউনিকেশন হলো ইন্টারনেট প্রদানকারী একটি নির্ভরযোগ্য ইন্টারনেট সেবাদাতা (ISP)। কোনো অতিরিক্ত চার্জ ছাড়া আপনার জন্য উপযুক্ত প্যাকেজটি বেছে নিন। সেবা প্রাপ্যতা টেকনিক্যাল সম্ভাব্যতা যাচাইয়ের ওপর নির্ভরশীল।') }}
         </p>
     </div>
-    <div class="relative">
-        <button type="button" id="pkg-prev" aria-label="Previous slide" class="flex absolute z-30 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="left: -14px; top: 50%; transform: translateY(-50%);">‹</button>
-        <button type="button" id="pkg-next" aria-label="Next slide" class="flex absolute z-30 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="right: -14px; top: 50%; transform: translateY(-50%);">›</button>
+    <div class="pkg-carousel-wrap relative">
+        <button type="button" id="pkg-prev" aria-label="Previous slide" class="pkg-nav-btn flex absolute z-30 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-lg items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="left: -42px; top: 50%;">‹</button>
+        <button type="button" id="pkg-next" aria-label="Next slide" class="pkg-nav-btn flex absolute z-30 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-lg items-center justify-center text-slate-700 hover:bg-amber-50 cursor-pointer" style="right: -42px; top: 50%;">›</button>
 
         <div id="packages-viewport" style="overflow: hidden; width: 100%;">
             <div id="packages-scroll-track" class="flex" style="transition: transform 0.5s ease-out;">
