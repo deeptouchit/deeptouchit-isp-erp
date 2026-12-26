@@ -207,7 +207,7 @@
 </section>
 
 @if($packages->isNotEmpty())
-<section class="max-w-7xl mx-auto px-4 sm:px-6 mt-10 sm:mt-14 pt-6 pb-12">
+<section class="max-w-7xl mx-auto px-4 sm:px-6 mt-10 sm:mt-14 pt-6 pb-12" style="width: 100%; overflow: hidden;">
     <div class="text-center max-w-3xl mx-auto mb-10">
         <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold mb-4 shadow-sm" style="background: #fef9c3; border: 1px solid #fde68a; color: #1e293b;">
             {{ __('ইন্টারনেট প্যাকেজসমূহ') }}
