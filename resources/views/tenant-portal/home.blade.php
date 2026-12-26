@@ -31,13 +31,7 @@
                         </div>
                     </div>
                     <div class="lg:col-span-6 flex justify-center">
-                        <div class="w-full max-w-md rounded-3xl bg-white/90 border border-amber-100 p-6 sm:p-8 shadow-lg text-center">
-                            <div class="mx-auto w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
-                                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                            </div>
-                            <div class="text-2xl font-extrabold text-slate-900">৳২০০ {{ __('ক্যাশ রিওয়ার্ড') }}</div>
-                            <p class="mt-2 text-xs sm:text-sm text-slate-500 font-medium">{{ __('প্রতিটি সফল রেফারেলে সাথে সাথে বোনাস বুঝে নিন') }}</p>
-                        </div>
+                        <img src="{{ asset('images/tenant-portal/01.png') }}" alt="{{ __('বন্ধুদের রেফার করুন') }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
                     </div>
                 </div>
 
@@ -78,13 +72,7 @@
                         </div>
                     </div>
                     <div class="lg:col-span-6 flex justify-center">
-                        <div class="w-full max-w-md rounded-3xl bg-white/90 border border-amber-100 p-6 sm:p-8 shadow-lg text-center">
-                            <div class="mx-auto w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
-                                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
-                            </div>
-                            <div class="text-2xl font-extrabold text-slate-900">{{ __('বাফারলেস ফাইবার স্পিড') }}</div>
-                            <p class="mt-2 text-xs sm:text-sm text-slate-500 font-medium">{{ __('স্ট্রিমিং, অনলাইন ক্লাস ও স্মার্ট হোমের জন্য সেরা') }}</p>
-                        </div>
+                        <img src="{{ asset('images/tenant-portal/02.png') }}" alt="{{ __('হোম ইন্টারনেট') }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
                     </div>
                 </div>
 
@@ -125,13 +113,58 @@
                         </div>
                     </div>
                     <div class="lg:col-span-6 flex justify-center">
-                        <div class="w-full max-w-md rounded-3xl bg-white/90 border border-amber-100 p-6 sm:p-8 shadow-lg text-center">
-                            <div class="mx-auto w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-4">
-                                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
-                            </div>
-                            <div class="text-2xl font-extrabold text-slate-900">{{ __('আল্ট্রা-লো পিং') }}</div>
-                            <p class="mt-2 text-xs sm:text-sm text-slate-500 font-medium">{{ __('জিরো প্যাকেট লস ও ডেডিকেটেড গেমিং রাউটিং') }}</p>
+                        <img src="{{ asset('images/tenant-portal/03.webp') }}" alt="{{ __('গেমিং ইন্টারনেট') }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
+                    </div>
+                </div>
+
+                {{-- Slide 4: Corporate Internet --}}
+                <div class="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-6 text-center lg:text-left">
+                        <span class="inline-flex items-center px-3.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold mb-4">
+                            {{ __('কর্পোরেট ইন্টারনেট') }}
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-tight text-slate-900">
+                            {{ __('ব্যবসার জন্য নির্ভরযোগ্য') }}<br>
+                            <span style="color:#0284c7;">{{ __('কর্পোরেট ইন্টারনেট') }}</span>
+                        </h2>
+                        <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
+                            {{ __('অফিস ও কর্পোরেট প্রতিষ্ঠানের জন্য ডেডিকেটেড ব্যান্ডউইথ, রিয়েল আইপি এবং ৯৯.৯% আপটাইম গ্যারান্টি।') }}
+                        </p>
+                        <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                            <a href="{{ route('tenant.portal.services') }}" class="px-6 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #0284c7, #2563eb);">
+                                {{ __('সার্ভিসসমূহ দেখুন') }} →
+                            </a>
+                            <a href="{{ route('tenant.portal.contact') }}" class="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold shadow-sm transition">
+                                {{ __('যোগাযোগ করুন') }}
+                            </a>
                         </div>
+                    </div>
+                    <div class="lg:col-span-6 flex justify-center">
+                        <img src="{{ asset('images/tenant-portal/04.png') }}" alt="{{ __('কর্পোরেট ইন্টারনেট') }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
+                    </div>
+                </div>
+
+                {{-- Slide 5: Online Bill Payment --}}
+                <div class="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-6 text-center lg:text-left">
+                        <span class="inline-flex items-center px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold mb-4">
+                            {{ __('সেলফ কেয়ার ও বিল পেমেন্ট') }}
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-tight text-slate-900">
+                            {{ __('দ্রুত ও সহজ') }}<br>
+                            <span style="color:#f59e0b;">{{ __('অনলাইন বিল পেমেন্ট') }}</span>
+                        </h2>
+                        <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
+                            {{ __('ঘরে বসেই নিরাপদ পেমেন্ট গেটওয়ের মাধ্যমে আপনার ইন্টারনেট বিল পরিশোধ করুন এবং তাৎক্ষণিক অটো-রিনিউয়াল সুবিধা নিন।') }}
+                        </p>
+                        <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                            <a href="{{ url('/payment/online') }}" class="px-6 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #fdbc23, #f97316);">
+                                {{ __('বিল পেমেন্ট করুন') }} →
+                            </a>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-6 flex justify-center">
+                        <img src="{{ asset('images/tenant-portal/05.png') }}" alt="{{ __('অনলাইন বিল পেমেন্ট') }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
                     </div>
                 </div>
             </div>
@@ -143,6 +176,8 @@
                 <button type="button" data-slide="0" aria-label="Slide 1" class="w-7 h-2.5 rounded-full bg-[#f59e0b] transition-all cursor-pointer"></button>
                 <button type="button" data-slide="1" aria-label="Slide 2" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
                 <button type="button" data-slide="2" aria-label="Slide 3" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
+                <button type="button" data-slide="3" aria-label="Slide 4" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
+                <button type="button" data-slide="4" aria-label="Slide 5" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-all cursor-pointer"></button>
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" id="hero-prev" aria-label="Previous slide" class="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-amber-50 text-slate-700 flex items-center justify-center shadow-sm cursor-pointer">‹</button>
