@@ -7,7 +7,7 @@
                 <a href="{{ $homeUrl ?? url('/') }}" class="inline-flex items-center">
                     <img src="{{ asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $brandName ?? config('app.name') }}" class="h-9 w-auto object-contain">
                 </a>
-                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm mx-auto sm:mx-0">
+                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
                     {{ __('দ্রুতগতির ফাইবার ব্রডব্যান্ড, স্থিতিশীল সংযোগ এবং ২৪/৭ নির্ভরযোগ্য কাস্টমার সাপোর্ট।') }}
                 </p>
             </div>
