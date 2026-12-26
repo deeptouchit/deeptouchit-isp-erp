@@ -136,7 +136,20 @@ class TenantBtrcReportController extends Controller
                         ->orWhere('dst_ip', 'like', "%{$search}%");
                 });
             }
-            $natLogs = $natQuery->orderByDesc('logged_at')->limit(100)->get();
+            $natLogs = $natQuery->orderByDesc('logged_at')->limit(100)->get()->map(fn (IpConnectionLog $log) => [
+                'timestamp' => $log->logged_at ? $log->logged_at->timezone('Asia/Dhaka')->format('d-m-Y H:i:s') : '-',
+                'username' => $log->pppoe_username,
+                'private_source' => $log->private_ip . ':' . $log->private_port,
+                'public_source' => $log->public_ip . ':' . $log->public_port,
+                'destination' => $log->dst_ip . ':' . $log->dst_port,
+                'service' => match ((int) $log->dst_port) {
+                    443 => 'HTTPS / QUIC',
+                    80 => 'HTTP',
+                    53 => 'DNS',
+                    default => 'Port ' . $log->dst_port,
+                },
+                'protocol' => $log->protocol,
+            ])->values()->all();
         } else {
             $natLogs = collect();
         }
