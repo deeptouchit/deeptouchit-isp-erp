@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\TenantPortal;
 
 use App\Http\Controllers\Controller;
-use App\Models\Package;
+use App\Models\TenantInternetPackage;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -78,7 +78,7 @@ class PublicPortalPageController extends Controller
 
     private function activePackages(Tenant $tenant)
     {
-        return Package::where('tenant_id', $tenant->id)
+        return TenantInternetPackage::where('tenant_id', $tenant->id)
             ->where('is_active', true)
             ->orderBy('price')
             ->get(['id', 'name', 'package_name', 'download_speed', 'upload_speed', 'price']);
