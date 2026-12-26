@@ -1,41 +1,49 @@
-{{-- Bottom 4-Column Trust Feature Bar --}}
-<footer class="bg-white border-t border-slate-200/80 py-3.5 sm:py-5 px-2 sm:px-6 mt-auto">
-    <div class="max-w-6xl mx-auto grid grid-cols-4 divide-x divide-slate-200 lg:divide-x-0 lg:gap-4">
-        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
-            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+{{-- Production Footer --}}
+<footer class="bg-[#0f172a] text-slate-300 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
+            {{-- Brand Info --}}
+            <div class="lg:col-span-5 space-y-3 text-center sm:text-left">
+                <a href="{{ $homeUrl ?? url('/') }}" class="inline-flex items-center">
+                    <img src="{{ asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $brandName ?? config('app.name') }}" class="h-9 w-auto object-contain brightness-0 invert">
+                </a>
+                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm mx-auto sm:mx-0">
+                    {{ __('দ্রুতগতির ফাইবার ব্রডব্যান্ড, স্থিতিশীল সংযোগ এবং ২৪/৭ নির্ভরযোগ্য কাস্টমার সাপোর্ট।') }}
+                </p>
             </div>
-            <div>
-                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('নিরাপদ পেমেন্ট') }}</p>
-                <p class="hidden lg:block text-[11px] text-slate-500">{{ __('এনক্রিপ্টেড ও সুরক্ষিত লেনদেন') }}</p>
+
+            {{-- Quick Links --}}
+            <div class="lg:col-span-3 text-center sm:text-left">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-3">{{ __('দ্রুত লিংক') }}</h4>
+                <ul class="space-y-2 text-xs sm:text-sm">
+                    <li><a href="{{ route('tenant.portal.home') }}" class="hover:text-[#fdbc1f] transition">{{ __('হোম') }}</a></li>
+                    <li><a href="{{ route('tenant.portal.packages') }}" class="hover:text-[#fdbc1f] transition">{{ __('প্যাকেজ') }}</a></li>
+                    <li><a href="{{ url('/payment/online') }}" class="hover:text-[#fdbc1f] transition">{{ __('বিল পেমেন্ট') }}</a></li>
+                    <li><a href="{{ route('tenant.portal.contact') }}" class="hover:text-[#fdbc1f] transition">{{ __('যোগাযোগ') }}</a></li>
+                </ul>
+            </div>
+
+            {{-- Contact Info --}}
+            <div class="lg:col-span-4 text-center sm:text-left">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-3">{{ __('যোগাযোগ') }}</h4>
+                <ul class="space-y-2 text-xs sm:text-sm text-slate-400">
+                    @if(!empty($tenant->phone))
+                        <li>{{ __('হেল্পলাইন') }}: <span class="text-slate-200 font-semibold">{{ $tenant->phone }}</span></li>
+                    @endif
+                    @if(!empty($tenant->email))
+                        <li>{{ __('ইমেইল') }}: <span class="text-slate-200 font-semibold">{{ $tenant->email }}</span></li>
+                    @endif
+                    @if(!empty($tenant->address))
+                        <li>{{ __('ঠিকানা') }}: <span class="text-slate-200">{{ $tenant->address }}</span></li>
+                    @endif
+                </ul>
             </div>
         </div>
-        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
-            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-            </div>
-            <div>
-                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('দ্রুত পরিশোধ') }}</p>
-                <p class="hidden lg:block text-[11px] text-slate-500">{{ __('কয়েক মিনিটেই সম্পন্ন') }}</p>
-            </div>
-        </div>
-        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
-            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            </div>
-            <div>
-                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('বিল রিমাইন্ডার') }}</p>
-                <p class="hidden lg:block text-[11px] text-slate-500">{{ __('বিলের সময় নোটিফিকেশন') }}</p>
-            </div>
-        </div>
-        <div class="flex flex-col lg:flex-row items-center lg:items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1">
-            <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-50 text-[#0b66c3] flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-            </div>
-            <div>
-                <p class="text-[10.5px] sm:text-xs lg:text-sm font-bold text-[#0b3b78] leading-tight">{{ __('২৪/৭ সাপোর্ট') }}</p>
-                <p class="hidden lg:block text-[11px] text-slate-500">{{ $tenant->phone ?: __('যেকোনো সময় সহায়তা') }}</p>
-            </div>
+
+        {{-- Copyright Bar --}}
+        <div class="mt-8 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 text-center">
+            <p>&copy; {{ date('Y') }} {{ $brandName ?? config('app.name') }}. {{ __('সর্বস্বত্ব সংরক্ষিত।') }}</p>
+            <p>{{ __('কারিগরি সহায়তায়') }} <span class="text-[#fdbc1f] font-bold">{{ __('ডিপটাচ আইটি (DeepTouch IT)') }}</span></p>
         </div>
     </div>
 </footer>
