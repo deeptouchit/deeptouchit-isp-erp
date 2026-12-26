@@ -64,6 +64,348 @@
         border-color: rgba(251, 191, 36, 0.75);
         box-shadow: 0 18px 38px -8px rgba(253, 188, 35, 0.25);
     }
+
+    /* Speed Finder (#speed-matcher) */
+    .sf-section {
+        position: relative;
+        overflow: hidden;
+        padding: 56px 16px 64px 16px;
+        border-top: 1px solid #fef3c7;
+        background: linear-gradient(180deg, #ffffff 0%, #fffdf8 50%, #ffffff 100%);
+    }
+    .sf-header {
+        text-align: center;
+        max-width: 560px;
+        margin: 0 auto 32px auto;
+    }
+    .sf-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 14px;
+        border-radius: 9999px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        color: #b45309;
+        background: rgba(253, 188, 31, 0.14);
+        border: 1px solid rgba(253, 188, 31, 0.35);
+        margin-bottom: 12px;
+    }
+    .sf-title {
+        font-size: 30px;
+        font-weight: 800;
+        line-height: 1.2;
+        color: #1a1a1a;
+        margin: 0 0 8px 0;
+    }
+    .sf-subtitle {
+        font-size: 14px;
+        line-height: 1.6;
+        color: #525252;
+        margin: 0 auto;
+        max-width: 460px;
+    }
+    .sf-card {
+        position: relative;
+        z-index: 2;
+        max-width: 896px;
+        margin: 0 auto;
+        padding: 20px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(226, 232, 240, 0.85);
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.14);
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        box-sizing: border-box;
+    }
+    @media (min-width: 640px) {
+        .sf-card {
+            padding: 28px;
+            border-radius: 32px;
+        }
+    }
+    .sf-step-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 16px;
+        font-weight: 800;
+        color: #1a1a1a;
+        margin: 0 0 10px 0;
+    }
+    .sf-step-title svg {
+        width: 17px;
+        height: 17px;
+        color: #fdbc1f;
+        flex-shrink: 0;
+    }
+    .sf-devices-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    @media (min-width: 640px) {
+        .sf-devices-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    .sf-device-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 10px;
+        border-radius: 14px;
+        background: #ffffff;
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        color: #525252;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: center;
+    }
+    .sf-device-btn:hover {
+        background: #f8fafc;
+        border-color: #fde68a;
+    }
+    .sf-device-btn.active {
+        background: #fdbc1f;
+        border-color: #fdbc1f;
+        color: #1a1a1a;
+        transform: scale(1.02);
+        box-shadow: 0 6px 14px -2px rgba(253, 188, 31, 0.35);
+    }
+    .sf-device-label {
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+    .sf-device-sub {
+        font-size: 10px;
+        font-weight: 700;
+        margin-top: 4px;
+        opacity: 0.8;
+    }
+    .sf-bottom-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+    @media (min-width: 900px) {
+        .sf-bottom-grid {
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+            gap: 24px;
+        }
+    }
+    .sf-activities-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    @media (min-width: 480px) {
+        .sf-activities-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    .sf-activity-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: #ffffff;
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        color: #525252;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: left;
+    }
+    .sf-activity-btn:hover {
+        background: #f8fafc;
+        border-color: #fde68a;
+    }
+    .sf-activity-btn.active {
+        background: rgba(253, 188, 31, 0.12);
+        border-color: #fdbc1f;
+        color: #1a1a1a;
+    }
+    .sf-activity-icon {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        color: #525252;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .sf-activity-btn.active .sf-activity-icon {
+        background: rgba(253, 188, 31, 0.24);
+        color: #d97706;
+    }
+    .sf-result-card {
+        position: relative;
+        overflow: hidden;
+        padding: 20px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(253, 188, 31, 0.14) 0%, rgba(253, 188, 31, 0.04) 55%, rgba(249, 115, 22, 0.06) 100%);
+        border: 1px solid rgba(253, 188, 31, 0.35);
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+        box-sizing: border-box;
+    }
+    .sf-match-badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        padding: 3px 10px;
+        border-radius: 0 0 0 14px;
+        background: #fdbc1f;
+        color: #1a1a1a;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+    }
+    .sf-result-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 8px;
+    }
+    .sf-ring-wrap {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+    }
+    .sf-ring-wrap svg {
+        width: 48px;
+        height: 48px;
+        transform: rotate(-90deg);
+    }
+    .sf-ring-progress {
+        transition: stroke-dashoffset 0.5s ease-out;
+    }
+    .sf-ring-icon {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #f59e0b;
+    }
+    .sf-rec-label {
+        font-size: 10px;
+        font-weight: 800;
+        color: #d97706;
+        letter-spacing: 0.5px;
+    }
+    .sf-rec-speed {
+        font-size: 24px;
+        font-weight: 900;
+        line-height: 1.15;
+        color: #1a1a1a;
+        margin: 0;
+    }
+    .sf-rec-desc {
+        font-size: 12px;
+        color: #525252;
+        margin: 0 0 10px 0;
+        font-weight: 600;
+    }
+    .sf-price-box {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(226, 232, 240, 0.7);
+        margin-bottom: 12px;
+    }
+    .sf-price-label {
+        font-size: 12px;
+        color: #525252;
+        font-weight: 500;
+    }
+    .sf-price-val {
+        font-size: 22px;
+        font-weight: 900;
+        color: #1a1a1a;
+    }
+    .sf-price-unit {
+        font-size: 11px;
+        color: #525252;
+    }
+    .sf-bullets {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 14px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .sf-bullets li {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+    }
+    .sf-bullet-check {
+        width: 15px;
+        height: 15px;
+        border-radius: 9999px;
+        background: rgba(253, 188, 31, 0.22);
+        color: #d97706;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 9px;
+        font-weight: 800;
+        flex-shrink: 0;
+    }
+    .sf-cta {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        height: 38px;
+        border-radius: 12px;
+        background: #fdbc1f;
+        color: #1a1a1a;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        box-shadow: 0 4px 12px rgba(253, 188, 31, 0.35);
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .sf-cta:hover {
+        background: #f5b012;
+        transform: translateY(-1px);
+    }
+    .sf-disclaimer {
+        max-width: 896px;
+        margin: 18px auto 0 auto;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        font-size: 12px;
+        color: #525252;
+        text-align: center;
+        line-height: 1.5;
+    }
+    @media (max-width: 639px) {
+        .sf-section { padding: 40px 12px 48px 12px; }
+        .sf-title { font-size: 24px; }
+    }
 </style>
 @endpush
 
@@ -299,6 +641,130 @@
         </div>
     </div>
 </section>
+
+{{-- Speed Finder Section (#speed-matcher) --}}
+@php
+    $currencyCode = config('app.currency', 'BDT');
+    $sfPackages = $packages->sortBy(fn ($p) => (int) ($p->download_speed ?? 0))->values()->map(function ($p) {
+        return [
+            'id' => $p->id,
+            'name' => $p->package_name ?: $p->name,
+            'speed' => (int) ($p->download_speed ?? 0),
+            'upload' => (int) ($p->upload_speed ?? 0),
+            'facebook' => $p->facebook_speed ? (string) $p->facebook_speed : '',
+            'youtube' => $p->youtube_speed ? (string) $p->youtube_speed : '',
+            'bdix' => $p->bdix_speed ? (string) $p->bdix_speed : '',
+            'price' => (float) $p->price,
+            'formattedPrice' => number_format((float) $p->price, 2),
+        ];
+    });
+@endphp
+<section id="speed-matcher" class="sf-section">
+    <div class="sf-header">
+        <span class="sf-badge">{{ __('স্পিড ফাইন্ডার') }}</span>
+        <h2 class="sf-title">{{ __('আপনার পারফেক্ট স্পিড খুঁজুন') }}</h2>
+        <p class="sf-subtitle">{{ __('আপনার পরিবারের জন্য প্রস্তাবিত ইন্টারনেটের গতি দেখতে নিচে সংযুক্ত ডিভাইসের সংখ্যা এবং ব্যবহারের ধরন নির্বাচন করুন।') }}</p>
+    </div>
+
+    <div class="sf-card">
+        {{-- Step 1: Devices --}}
+        <div>
+            <h3 class="sf-step-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>{{ __('১. সংযুক্ত ডিভাইসসমূহ') }}</span>
+            </h3>
+            <div class="sf-devices-grid" id="sf-devices">
+                <button type="button" class="sf-device-btn active" data-device="low">
+                    <span class="sf-device-label">{{ __('১-৩টি ডিভাইস') }}</span>
+                    <span class="sf-device-sub">{{ __('হালকা ব্যবহার') }}</span>
+                </button>
+                <button type="button" class="sf-device-btn" data-device="mid">
+                    <span class="sf-device-label">{{ __('৪-৬টি ডিভাইস') }}</span>
+                    <span class="sf-device-sub">{{ __('সাধারণ পরিবার') }}</span>
+                </button>
+                <button type="button" class="sf-device-btn" data-device="high">
+                    <span class="sf-device-label">{{ __('৭+ ডিভাইস') }}</span>
+                    <span class="sf-device-sub">{{ __('পাওয়ার ইউজার') }}</span>
+                </button>
+            </div>
+        </div>
+
+        {{-- Step 2 + Recommendation Card --}}
+        <div class="sf-bottom-grid">
+            <div>
+                <h3 class="sf-step-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                    <span>{{ __('২. মূল কার্যক্রম') }}</span>
+                </h3>
+                <div class="sf-activities-grid" id="sf-activities">
+                    <button type="button" class="sf-activity-btn" data-activity="browsing">
+                        <span class="sf-activity-icon">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        </span>
+                        <span>{{ __('ব্রাউজিং ও ইমেইল') }}</span>
+                    </button>
+                    <button type="button" class="sf-activity-btn" data-activity="hd">
+                        <span class="sf-activity-icon">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+                        </span>
+                        <span>{{ __('HD স্ট্রিমিং') }}</span>
+                    </button>
+                    <button type="button" class="sf-activity-btn" data-activity="4k">
+                        <span class="sf-activity-icon">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+                        </span>
+                        <span>{{ __('4K স্ট্রিমিং') }}</span>
+                    </button>
+                    <button type="button" class="sf-activity-btn active" data-activity="gaming">
+                        <span class="sf-activity-icon">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+                        </span>
+                        <span>{{ __('অনলাইন গেমিং') }}</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Recommendation Card --}}
+            <div class="sf-result-card">
+                <span class="sf-match-badge">{{ __('পারফেক্ট ম্যাচ') }}</span>
+                <div class="sf-result-head">
+                    <div class="sf-ring-wrap">
+                        <svg viewBox="0 0 48 48">
+                            <circle cx="24" cy="24" r="18" fill="none" stroke="#e2e8f0" stroke-width="3.5"></circle>
+                            <circle id="sf-ring-progress" class="sf-ring-progress" cx="24" cy="24" r="18" fill="none" stroke="#fdbc1f" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="84"></circle>
+                        </svg>
+                        <div class="sf-ring-icon">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="sf-rec-label">{{ __('প্রস্তাবিত প্যাকেজ') }}</div>
+                        <h4 id="sf-rec-speed" class="sf-rec-speed">- Mbps</h4>
+                    </div>
+                </div>
+
+                <p id="sf-rec-desc" class="sf-rec-desc">-</p>
+
+                <div class="sf-price-box">
+                    <span class="sf-price-label">{{ __('সাবস্ক্রিপশন:') }}</span>
+                    <span id="sf-rec-price" class="sf-price-val">{{ $currencyCode }} 0.00</span>
+                    <span class="sf-price-unit">/{{ __('মাস') }}</span>
+                </div>
+
+                <ul id="sf-rec-bullets" class="sf-bullets"></ul>
+
+                <a id="sf-rec-cta" href="{{ route('tenant.portal.new-connection') }}" class="sf-cta">
+                    <span>{{ __('এই প্ল্যানটি বেছে নিন') }}</span>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="sf-disclaimer">
+        {{ __('প্যাকেজের প্রস্তাবনা আপনার নির্বাচিত ডিভাইস সংখ্যা ও ব্যবহারের ধরনের ওপর ভিত্তি করে আমাদের সক্রিয় প্যাকেজগুলো থেকে স্বয়ংক্রিয়ভাবে দেখানো হচ্ছে।') }}
+    </div>
+</section>
 @endif
 
 {{-- Services / Why Choose Us Section --}}
@@ -502,6 +968,82 @@ document.addEventListener('DOMContentLoaded', function () {
         pkgTrack.addEventListener('mouseenter', () => clearInterval(pkgTimer));
         pkgTrack.addEventListener('mouseleave', resetPkgTimer);
         window.addEventListener('resize', updatePkgTransform);
+    }
+
+    // Dynamic Speed Finder (#speed-matcher)
+    const sfPackages = @json($sfPackages);
+    const sfDeviceBtns = document.querySelectorAll('#sf-devices .sf-device-btn');
+    const sfActivityBtns = document.querySelectorAll('#sf-activities .sf-activity-btn');
+    const sfSpeedEl = document.getElementById('sf-rec-speed');
+    const sfDescEl = document.getElementById('sf-rec-desc');
+    const sfPriceEl = document.getElementById('sf-rec-price');
+    const sfBulletsEl = document.getElementById('sf-rec-bullets');
+    const sfRingEl = document.getElementById('sf-ring-progress');
+    const sfCtaEl = document.getElementById('sf-rec-cta');
+    const sfBaseUrl = @json(route('tenant.portal.new-connection'));
+    const sfCurrency = @json(config('app.currency', 'BDT'));
+
+    if (sfPackages.length > 0 && sfSpeedEl && sfPriceEl && sfBulletsEl) {
+        let selectedDevice = 'low';
+        let selectedActivity = 'gaming';
+
+        const deviceScore = { low: 0, mid: 2, high: 4 };
+        const activityScore = { browsing: 0, hd: 1, '4k': 2, gaming: 1 };
+
+        function pickPackage() {
+            const maxIdx = sfPackages.length - 1;
+            const totalScore = (deviceScore[selectedDevice] || 0) + (activityScore[selectedActivity] || 0);
+            const ratio = Math.min(1, totalScore / 6);
+            const idx = Math.min(maxIdx, Math.round(ratio * maxIdx));
+            return { pkg: sfPackages[idx], ratio: Math.max(0.25, (idx + 1) / sfPackages.length) };
+        }
+
+        function renderRecommendation() {
+            const { pkg, ratio } = pickPackage();
+            sfSpeedEl.textContent = (pkg.speed > 0 ? pkg.speed : '-') + ' Mbps';
+            sfDescEl.textContent = pkg.name;
+            sfPriceEl.textContent = sfCurrency + ' ' + pkg.formattedPrice;
+
+            if (sfRingEl) {
+                const offset = Math.round(113 * (1 - ratio) * 100) / 100;
+                sfRingEl.setAttribute('stroke-dashoffset', String(offset));
+            }
+
+            const items = [];
+            if (pkg.upload > 0) items.push('আপলোড স্পিড: ' + pkg.upload + ' Mbps');
+            if (pkg.facebook) items.push('ফেসবুক: ' + pkg.facebook);
+            if (pkg.youtube) items.push('ইউটিউব: ' + pkg.youtube);
+            if (pkg.bdix) items.push('বিডিআইএক্স: ' + pkg.bdix);
+            if (items.length === 0) items.push('২৪/৭ কাস্টমার সাপোর্ট');
+
+            sfBulletsEl.innerHTML = items.slice(0, 3).map(function (text) {
+                return '<li><span class="sf-bullet-check">✓</span><span>' + text + '</span></li>';
+            }).join('');
+
+            if (sfCtaEl) {
+                sfCtaEl.href = sfBaseUrl + '?package=' + encodeURIComponent(pkg.name);
+            }
+        }
+
+        sfDeviceBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                sfDeviceBtns.forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                selectedDevice = btn.getAttribute('data-device') || 'low';
+                renderRecommendation();
+            });
+        });
+
+        sfActivityBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                sfActivityBtns.forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                selectedActivity = btn.getAttribute('data-activity') || 'gaming';
+                renderRecommendation();
+            });
+        });
+
+        renderRecommendation();
     }
 });
 </script>
