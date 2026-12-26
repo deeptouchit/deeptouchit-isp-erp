@@ -3,54 +3,75 @@
 @section('title', __('হোম') . ' - ' . $brandName)
 
 @section('content')
-<section class="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] text-white pt-10 pb-14 sm:pt-14 sm:pb-20">
+<section class="relative overflow-hidden bg-gradient-to-br from-white via-[#fffdf5] to-[#fef3c7]/50 text-slate-900 pt-10 pb-14 sm:pt-14 sm:pb-20 border-b border-amber-100/80">
     <div class="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#fdbc23]/15 blur-3xl"></div>
-    <div class="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-amber-500/10 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-amber-200/20 blur-3xl"></div>
 
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-7 text-center lg:text-left">
-            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#fdbc23]/15 border border-[#fdbc23]/30 text-[#fdbc23] text-xs font-bold mb-4">
-                <span class="w-2 h-2 rounded-full bg-[#fdbc23] animate-pulse"></span>
-                {{ __('দ্রুতগতির ফাইবার ব্রডব্যান্ড ইন্টারনেট') }}
+        <div class="lg:col-span-6 text-center lg:text-left">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-4">
+                {{ __('হোম ইন্টারনেট') }}
             </span>
-            <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
-                {{ __('নিরবচ্ছিন্ন ইন্টারনেট অভিজ্ঞতা') }}
-                <span class="text-[#fdbc23]">{{ $brandName }}</span>-এর সাথে
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-slate-900">
+                {{ __('অত্যন্ত দ্রুত এবং') }}<br>
+                {{ __('নির্ভরযোগ্য') }}<br>
+                <span class="text-[#f59e0b]">{{ __('হোম ইন্টারনেট') }}</span>
             </h1>
-            <p class="mt-3 sm:mt-4 text-sm sm:text-base text-slate-300 font-medium leading-relaxed max-w-2xl mx-auto lg:mx-0">
-                {{ __('হোম ও কর্পোরেট ব্যবহারকারীদের জন্য নির্ভরযোগ্য ফাইবার অপটিক ইন্টারনেট, BDIX স্পিড এবং সহজ অনলাইন বিল পেমেন্ট সেবা।') }}
+            <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
+                {{ __('আপনার বাড়ির জন্য উচ্চ-গতির ফাইবার ইন্টারনেট উপভোগ করুন। ঝামেলাহীন ব্রাউজিং, বাফারলেস ভিডিও স্ট্রিমিং এবং অনলাইন ক্লাসের জন্য উপযুক্ত।') }}
             </p>
             <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                <a href="{{ route('tenant.portal.packages') }}" class="px-5 py-2.5 rounded-xl bg-[#fdbc23] hover:bg-[#f5b012] text-slate-900 text-sm font-bold shadow-[0_4px_14px_rgba(253,188,35,0.4)] transition">
-                    {{ __('প্যাকেজ দেখুন') }}
+                <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl bg-gradient-to-r from-[#fdbc23] to-[#f97316] hover:opacity-95 text-white text-sm font-bold shadow-[0_6px_18px_rgba(249,115,22,0.3)] transition">
+                    {{ __('প্যাকেজসমূহ দেখুন') }} →
                 </a>
-                <a href="{{ url('/payment/online') }}" class="px-5 py-2.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/15 text-white text-sm font-bold transition">
-                    {{ __('বিল পেমেন্ট') }}
+                <a href="{{ route('tenant.portal.new-connection') }}" class="px-6 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold shadow-sm transition">
+                    {{ __('নতুন সংযোগ নিন') }}
                 </a>
-                <a href="{{ route('tenant.portal.new-connection') }}" class="px-5 py-2.5 rounded-xl border border-[#fdbc23]/50 text-[#fdbc23] hover:bg-[#fdbc23]/10 text-sm font-bold transition">
-                    {{ __('নতুন সংযোগ') }}
-                </a>
+            </div>
+
+            <div class="mt-8 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0 pt-2">
+                <div>
+                    <div class="text-xl sm:text-2xl font-extrabold text-slate-900">১০০M+</div>
+                    <div class="text-xs font-bold text-slate-700">{{ __('সর্বোচ্চ গতিসীমা') }}</div>
+                    <div class="text-[11px] font-bold text-[#f59e0b]">{{ __('বাফারলেস') }}</div>
+                </div>
+                <div>
+                    <div class="text-xl sm:text-2xl font-extrabold text-slate-900">২৪/৭</div>
+                    <div class="text-xs font-bold text-slate-700">{{ __('কাস্টমার সাপোর্ট') }}</div>
+                    <div class="text-[11px] font-bold text-[#f59e0b]">{{ __('সবসময় অনলাইন') }}</div>
+                </div>
+                <div>
+                    <div class="text-xl sm:text-2xl font-extrabold text-slate-900">{{ __('ফ্রি') }}</div>
+                    <div class="text-xs font-bold text-slate-700">{{ __('সংযোগ চার্জ') }}</div>
+                    <div class="text-[11px] font-bold text-[#f59e0b]">{{ __('নির্দিষ্ট প্ল্যানে') }}</div>
+                </div>
             </div>
         </div>
 
-        <div class="lg:col-span-5">
-            <div class="grid grid-cols-2 gap-3">
-                <a href="{{ route('tenant.portal.packages') }}" class="rounded-2xl bg-white/5 border border-white/10 p-4 backdrop-blur-sm hover:bg-white/10 transition">
-                    <h3 class="text-sm font-bold text-[#fdbc23]">{{ __('হোম ইন্টারনেট') }}</h3>
-                    <p class="mt-1 text-xs text-slate-300">{{ __('বাফার-মুক্ত স্ট্রিমিং ও গেমিং') }}</p>
-                </a>
-                <a href="{{ route('tenant.portal.services') }}" class="rounded-2xl bg-white/5 border border-white/10 p-4 backdrop-blur-sm hover:bg-white/10 transition">
-                    <h3 class="text-sm font-bold text-[#fdbc23]">{{ __('কর্পোরেট ও সার্ভিস') }}</h3>
-                    <p class="mt-1 text-xs text-slate-300">{{ __('ডেডিকেটেড ব্যান্ডউইথ ও SLA') }}</p>
-                </a>
-                <a href="{{ route('tenant.portal.contact') }}" class="rounded-2xl bg-white/5 border border-white/10 p-4 backdrop-blur-sm hover:bg-white/10 transition">
-                    <h3 class="text-sm font-bold text-[#fdbc23]">{{ __('২৪/৭ সাপোর্ট') }}</h3>
-                    <p class="mt-1 text-xs text-slate-300">{{ __('তাৎক্ষণিক টেকনিক্যাল সহায়তা') }}</p>
-                </a>
-                <a href="{{ url('/payment/online') }}" class="rounded-2xl bg-white/5 border border-white/10 p-4 backdrop-blur-sm hover:bg-white/10 transition">
-                    <h3 class="text-sm font-bold text-[#fdbc23]">{{ __('অনলাইন বিল পেমেন্ট') }}</h3>
-                    <p class="mt-1 text-xs text-slate-300">{{ __('সহজ বিল পে ও রিনিউয়াল') }}</p>
-                </a>
+        <div class="lg:col-span-6 flex justify-center">
+            <div class="w-full max-w-lg rounded-3xl bg-white/80 border border-amber-100 p-6 sm:p-8 shadow-[0_20px_50px_rgba(245,158,11,0.12)] backdrop-blur-sm">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+                        </div>
+                        <div>
+                            <div class="text-sm font-extrabold text-slate-900">{{ $brandName }}</div>
+                            <div class="text-xs text-slate-500 font-semibold">{{ __('ফাইবার অপটিক ব্রডব্যান্ড') }}</div>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">{{ __('সক্রিয় নেটওয়ার্ক') }}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <a href="{{ url('/payment/online') }}" class="rounded-2xl bg-amber-50/70 border border-amber-200/70 p-4 hover:bg-amber-100/60 transition">
+                        <div class="text-sm font-extrabold text-slate-900">{{ __('বিল পেমেন্ট') }}</div>
+                        <div class="mt-1 text-xs text-slate-600">{{ __('দ্রুত অনলাইন পেমেন্ট') }}</div>
+                    </a>
+                    <a href="{{ route('tenant.portal.services') }}" class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 hover:bg-slate-100 transition">
+                        <div class="text-sm font-extrabold text-slate-900">{{ __('সার্ভিসসমূহ') }}</div>
+                        <div class="mt-1 text-xs text-slate-600">{{ __('হোম ও কর্পোরেট') }}</div>
+                    </a>
+                </div>
             </div>
         </div>
     </div>
