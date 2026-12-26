@@ -53,23 +53,6 @@
                                 {{ __('প্যাকেজসমূহ দেখুন') }} →
                             </a>
                         </div>
-                        <div class="mt-7 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0">
-                            <div>
-                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">&lt; ১০ms</div>
-                                <div class="text-xs font-bold text-slate-700">{{ __('গেমিং পিং') }}</div>
-                                <div class="text-[11px] font-bold text-purple-600">{{ __('অপ্টিমাইজড রাউটিং') }}</div>
-                            </div>
-                            <div>
-                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">{{ __('কম') }}</div>
-                                <div class="text-xs font-bold text-slate-700">{{ __('প্যাকেট লস') }}</div>
-                                <div class="text-[11px] font-bold text-purple-600">{{ __('SLA গ্যারান্টিড') }}</div>
-                            </div>
-                            <div>
-                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">BDIX</div>
-                                <div class="text-xs font-bold text-slate-700">{{ __('ডাইরেক্ট পিয়ারিং') }}</div>
-                                <div class="text-[11px] font-bold text-purple-600">{{ __('সুপার ফাস্ট BDIX') }}</div>
-                            </div>
-                        </div>
                     </div>
                     <div class="lg:col-span-6 flex justify-center">
                         <img src="{{ asset('images/tenant-portal/02.png') }}" alt="{{ __('হোম ইন্টারনেট') }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
@@ -93,23 +76,6 @@
                             <a href="{{ route('tenant.portal.packages') }}" class="px-6 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #9333ea, #ec4899);">
                                 {{ __('প্যাকেজসমূহ দেখুন') }} →
                             </a>
-                        </div>
-                        <div class="mt-7 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0">
-                            <div>
-                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">&lt; ১০ms</div>
-                                <div class="text-xs font-bold text-slate-700">{{ __('গেমিং পিং') }}</div>
-                                <div class="text-[11px] font-bold text-purple-600">{{ __('অপ্টিমাইজড রাউটিং') }}</div>
-                            </div>
-                            <div>
-                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">{{ __('কম') }}</div>
-                                <div class="text-xs font-bold text-slate-700">{{ __('প্যাকেট লস') }}</div>
-                                <div class="text-[11px] font-bold text-purple-600">{{ __('SLA গ্যারান্টিড') }}</div>
-                            </div>
-                            <div>
-                                <div class="text-lg sm:text-xl font-extrabold text-slate-900">BDIX</div>
-                                <div class="text-xs font-bold text-slate-700">{{ __('ডাইরেক্ট পিয়ারিং') }}</div>
-                                <div class="text-[11px] font-bold text-purple-600">{{ __('সুপার ফাস্ট BDIX') }}</div>
-                            </div>
                         </div>
                     </div>
                     <div class="lg:col-span-6 flex justify-center">
