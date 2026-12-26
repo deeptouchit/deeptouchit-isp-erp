@@ -1,6 +1,6 @@
 {{-- Top Navigation Bar --}}
 <header class="pp-header sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-sm">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-[65px] flex items-center justify-between gap-2 sm:gap-3">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3" style="padding-top: 10px; padding-bottom: 10px;">
         {{-- Brand Logo (Static) --}}
         <a href="{{ $homeUrl }}" class="flex items-center min-w-0 shrink-0">
             <img src="{{ asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $brandName }}" class="h-9 sm:h-11 w-auto max-w-[160px] sm:max-w-[200px] object-contain flex-shrink-0">
@@ -33,13 +33,13 @@
 
         {{-- Right Actions + Mobile Menu Toggle --}}
         <div class="flex items-center gap-2 flex-shrink-0">
-            {{-- Self Care Button --}}
-            <a href="{{ $loginUrl }}" class="hidden sm:inline-flex items-center justify-center bg-white hover:bg-amber-50 text-slate-900 text-xs font-semibold whitespace-nowrap transition" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #fdbc1f;">
+            {{-- Self Care Button (Desktop only) --}}
+            <a href="{{ $loginUrl }}" class="hidden lg:inline-flex items-center justify-center bg-white hover:bg-amber-50 text-slate-900 text-xs font-semibold whitespace-nowrap transition" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #fdbc1f;">
                 {{ __('সেলফ কেয়ার') }}
             </a>
 
-            {{-- Offers Button (Visible on Mobile & Desktop) --}}
-            <a href="{{ route('tenant.portal.packages') }}" class="inline-flex relative items-center justify-center text-xs font-semibold whitespace-nowrap transition" style="height: 32px; padding: 0 12px; border-radius: 8px; background: #fdbc1f; color: #1a1a1a; box-shadow: 0 4px 14px rgba(253,188,35,0.4);">
+            {{-- Offers Button (Desktop only) --}}
+            <a href="{{ route('tenant.portal.packages') }}" class="hidden lg:inline-flex relative items-center justify-center text-xs font-semibold whitespace-nowrap transition" style="height: 32px; padding: 0 12px; border-radius: 8px; background: #fdbc1f; color: #1a1a1a; box-shadow: 0 4px 14px rgba(253,188,35,0.4);">
                 <span class="absolute -top-0.5 -left-0.5 w-3 h-3 border-t-[3px] border-l-[3px] border-rose-500 rounded-tl-lg pointer-events-none"></span>
                 {{ __('অফারসমূহ') }}
             </a>
@@ -65,3 +65,19 @@
         </div>
     </div>
 </header>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const mobileDrawer = document.getElementById('mobile-nav-drawer');
+    if (mobileBtn && mobileDrawer && !mobileBtn.dataset.bound) {
+        mobileBtn.dataset.bound = '1';
+        mobileBtn.addEventListener('click', function () {
+            const isHidden = mobileDrawer.classList.toggle('hidden');
+            mobileBtn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+        });
+    }
+});
+</script>
+@endpush
