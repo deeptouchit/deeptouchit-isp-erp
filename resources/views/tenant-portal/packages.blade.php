@@ -131,4 +131,6 @@
         </div>
     @endif
 </section>
+
+@include('tenant-portal.partials.speed-finder')
 @endsection
