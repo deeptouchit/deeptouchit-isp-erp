@@ -266,14 +266,7 @@ document.addEventListener('DOMContentLoaded', function () {
             dot.classList.toggle('bg-[#f59e0b]', i === current);
             dot.classList.toggle('w-2.5', i !== current);
             dot.classList.toggle('bg-slate-300', i !== current);
-            const pkgTrack = document.getElementById('packages-scroll-track');
-    const pkgPrev = document.getElementById('pkg-prev');
-    const pkgNext = document.getElementById('pkg-next');
-    if (pkgTrack) {
-        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
-        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
-    }
-});
+        });
     }
 
     let timer = setInterval(() => goTo(current + 1), 5000);
@@ -283,20 +276,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     dots.forEach((dot, i) => dot.addEventListener('click', () => { goTo(i); resetTimer(); }));
-    if (prevBtn) prevBtn.addEventListener('click', () => { goTo(current - 1); resetTimer();     const pkgTrack = document.getElementById('packages-scroll-track');
-    const pkgPrev = document.getElementById('pkg-prev');
-    const pkgNext = document.getElementById('pkg-next');
-    if (pkgTrack) {
-        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
-        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
-    }
-});
-    if (nextBtn) nextBtn.addEventListener('click', () => { goTo(current + 1); resetTimer();     const pkgTrack = document.getElementById('packages-scroll-track');
-    const pkgPrev = document.getElementById('pkg-prev');
-    const pkgNext = document.getElementById('pkg-next');
-    if (pkgTrack) {
-        if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
-        if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
+    if (prevBtn) prevBtn.addEventListener('click', () => { goTo(current - 1); resetTimer(); });
+    if (nextBtn) nextBtn.addEventListener('click', () => { goTo(current + 1); resetTimer(); });
     if (slider) {
         slider.addEventListener('mouseenter', () => clearInterval(timer));
         slider.addEventListener('mouseleave', resetTimer);
@@ -368,5 +349,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (pkgPrev) pkgPrev.addEventListener('click', () => pkgTrack.scrollBy({ left: -310, behavior: 'smooth' }));
         if (pkgNext) pkgNext.addEventListener('click', () => pkgTrack.scrollBy({ left: 310, behavior: 'smooth' }));
     }
+});
 </script>
 @endpush
