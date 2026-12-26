@@ -4,14 +4,14 @@
 
 @push('styles')
     <style>
-        .public-payment-page { background: #f5f8fc; font-family: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, sans-serif !important; }
+        .public-payment-page { background: #fffdf8; font-family: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, sans-serif !important; }
         .public-payment-page *, .public-payment-page button, .public-payment-page input { font-family: inherit; }
-        .public-payment-page .pp-header { box-shadow: 0 8px 24px rgba(15, 46, 86, .07); }
-        .public-payment-page .pp-hero { background: linear-gradient(125deg, #06285e 0%, #0b66c3 55%, #19a0e8 100%); }
-        .public-payment-page .pp-hero h1 { letter-spacing: -.03em; text-shadow: 0 2px 12px rgba(0, 20, 70, .18); }
-        .public-payment-page .pp-card { border-color: #dbe6f1; box-shadow: 0 16px 40px rgba(16, 54, 92, .10); }
-        .public-payment-page .pp-card-header { background: linear-gradient(110deg, #0d6efd, #084ca1); }
-        .public-payment-page input:focus { box-shadow: 0 0 0 4px rgba(13, 110, 253, .12); }
+        .public-payment-page .pp-header { box-shadow: 0 8px 24px rgba(15, 23, 42, .06); }
+        .public-payment-page .pp-hero { background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 52%, #ffffff 100%); color: #0f172a; border-bottom: 1px solid #fef3c7; }
+        .public-payment-page .pp-hero h1 { letter-spacing: -.03em; text-shadow: none; }
+        .public-payment-page .pp-card { border-color: #fde68a; box-shadow: 0 16px 40px rgba(253, 188, 35, .12); }
+        .public-payment-page .pp-card-header { background: linear-gradient(90deg, #fdbc1f, #f97316); color: #0f172a; }
+        .public-payment-page input:focus { box-shadow: 0 0 0 4px rgba(253, 188, 31, .2); border-color: #f59e0b; }
         @media (max-width: 640px) {
             .public-payment-page .pp-hero { padding-top: 1.25rem; padding-bottom: 2.75rem; }
             .public-payment-page .pp-hero h1 { font-size: 1.55rem; }
@@ -45,19 +45,19 @@
 @section('content')
 
 {{-- Hero Wave Banner --}}
-<section class="pp-hero relative overflow-hidden bg-gradient-to-br from-[#06285e] via-[#0b66c3] to-[#1499e8] text-white pt-6 pb-10 sm:pt-12 sm:pb-20">
+<section class="pp-hero relative overflow-hidden pt-6 pb-10 sm:pt-12 sm:pb-20">
     {{-- Subtle Wave Glow --}}
-    <div class="pointer-events-none absolute inset-0 opacity-25" style="background: radial-gradient(circle at 78% 35%, #60a5fa, transparent 52%);"></div>
+    <div class="pointer-events-none absolute inset-0 opacity-30" style="background: radial-gradient(circle at 78% 35%, #fde68a, transparent 52%);"></div>
 
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6 flex flex-row items-center justify-between gap-3 sm:gap-6">
         <div class="flex-1 min-w-0 flex items-start gap-2.5 sm:gap-4">
-            <div class="hidden sm:block w-1.5 h-16 bg-amber-400 rounded-full flex-shrink-0 mt-1"></div>
+            <div class="hidden sm:block w-1.5 h-16 rounded-full flex-shrink-0 mt-1" style="background: #f59e0b;"></div>
             <div class="min-w-0 w-full text-center sm:text-left">
-                <h1 class="text-[22px] sm:text-4xl font-extrabold tracking-tight leading-tight">
+                <h1 class="text-[22px] sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900">
                     <span>{{ __('অনলাইন বিল') }}</span>
-                    <span class="text-amber-400">{{ __('পরিশোধ') }}</span>
+                    <span style="color: #f59e0b;">{{ __('পরিশোধ') }}</span>
                 </h1>
-                <p class="mt-2 text-[11px] sm:text-base text-blue-100 font-medium leading-snug max-w-xl">
+                <p class="mt-2 text-[11px] sm:text-base text-slate-600 font-medium leading-snug max-w-xl">
                     {{ __('দ্রুত, নিরাপদ ও সহজে আপনার ইন্টারনেট বিল পরিশোধ করুন') }}
                 </p>
             </div>
