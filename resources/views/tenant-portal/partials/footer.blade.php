@@ -1,7 +1,7 @@
 {{-- Production Footer --}}
 <footer class="border-t border-slate-800" style="background: #0f172a; color: #cbd5e1;">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6">
             {{-- Brand Info --}}
             <div class="lg:col-span-5 space-y-3 text-center sm:text-left">
                 <a href="{{ $homeUrl ?? url('/') }}" class="inline-flex items-center">
@@ -41,7 +41,7 @@
         </div>
 
         {{-- Copyright Bar --}}
-        <div class="mt-8 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 text-center">
+        <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 text-center">
             <p>&copy; {{ date('Y') }} {{ $brandName ?? config('app.name') }}. {{ __('সর্বস্বত্ব সংরক্ষিত।') }}</p>
             <p>{{ __('কারিগরি সহায়তায়') }} <span style="color: #fdbc1f; font-weight: 700;">{{ __('ডিপটাচ আইটি (DeepTouch IT)') }}</span></p>
         </div>
