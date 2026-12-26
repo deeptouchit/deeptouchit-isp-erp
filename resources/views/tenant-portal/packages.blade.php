@@ -7,7 +7,8 @@
     .pkg-grid {
         display: grid;
         grid-template-columns: 1fr;
-        gap: 28px;
+        row-gap: 40px;
+        column-gap: 28px;
         width: 100%;
     }
     @media (min-width: 640px) {
@@ -21,6 +22,8 @@
         }
     }
     .pkg-card {
+        padding: 28px 24px 24px 24px;
+        box-sizing: border-box;
         border-radius: 24px;
         transition: transform 0.22s ease-out, border-color 0.22s ease-out, box-shadow 0.22s ease-out;
     }
@@ -119,8 +122,8 @@
                     </div>
 
                     <a href="{{ route('tenant.portal.new-connection') }}"
-                       class="mt-6 w-full py-2.5 rounded-xl text-center text-xs font-bold transition block"
-                       style="{{ $isFeatured ? 'background: linear-gradient(90deg, #fdbc1f, #f97316); color: #0f172a;' : 'background: #0f172a; color: #ffffff;' }}">
+                       class="w-full text-center text-xs font-bold transition block"
+                       style="margin-top: 24px; padding: 11px 16px; border-radius: 12px; {{ $isFeatured ? 'background: linear-gradient(90deg, #fdbc1f, #f97316); color: #0f172a;' : 'background: #0f172a; color: #ffffff;' }}">
                         {{ $isFeatured ? __('বেছে নিন') : __('সংযোগ নিন') }} →
                     </a>
                 </div>
