@@ -4,6 +4,22 @@
 
 @push('styles')
 <style>
+    .pkg-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 28px;
+        width: 100%;
+    }
+    @media (min-width: 640px) {
+        .pkg-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .pkg-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
     .pkg-card {
         border-radius: 24px;
         transition: transform 0.22s ease-out, border-color 0.22s ease-out, box-shadow 0.22s ease-out;
@@ -42,7 +58,7 @@
             {{ __('বর্তমানে কোনো সক্রিয় প্যাকেজ পাওয়া যায়নি।') }}
         </div>
     @else
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" style="gap: 28px;">
+        <div class="pkg-grid">
             @foreach($packages as $idx => $pkg)
                 @php $isFeatured = $idx === 0 || $idx === 3; @endphp
                 <div class="pkg-card relative h-full p-7 flex flex-col justify-between"
