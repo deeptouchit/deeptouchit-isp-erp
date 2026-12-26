@@ -5,9 +5,15 @@
 @push('styles')
 <style>
     .pkg-slide {
-        flex: 0 0 50%;
-        padding: 14px 6px;
+        flex: 0 0 100%;
+        padding: 14px 4px;
         box-sizing: border-box;
+    }
+    @media (min-width: 640px) {
+        .pkg-slide {
+            flex: 0 0 50%;
+            padding: 14px 8px;
+        }
     }
     @media (min-width: 1024px) {
         .pkg-slide {
@@ -36,9 +42,11 @@
     }
     @media (max-width: 1023px) {
         .pkg-nav-btn {
-            opacity: 0.9;
+            opacity: 0.92;
             transform: translateY(-50%) scale(1);
         }
+        #pkg-prev { left: 4px !important; }
+        #pkg-next { right: 4px !important; }
     }
     .feature-card {
         border-radius: 16px;
@@ -471,7 +479,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const pkgSlides = pkgTrack.querySelectorAll('.pkg-slide');
         let pkgIndex = 0;
         function visibleCount() {
-            return window.innerWidth >= 1024 ? 4 : 2;
+            return window.innerWidth >= 1024 ? 4 : (window.innerWidth >= 640 ? 2 : 1);
         }
         function updatePkgTransform() {
             const maxIdx = Math.max(0, pkgSlides.length - visibleCount());
