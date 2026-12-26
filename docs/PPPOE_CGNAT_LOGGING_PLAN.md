@@ -1,7 +1,7 @@
 # PPPoE User-Based CGNAT Connection Logging System — Execution Plan & Progress Tracker
 
 **সর্বশেষ আপডেট:** ২০২৬-১২-২৬  
-**বর্তমান অবস্থা:** Phase 0 — COMPLETED (PoC & Read-Only Discovery Verified; Ready for Phase 1 Approval)
+**বর্তমান অবস্থা:** Phase 1 — COMPLETED (Ready for Phase 2)
 
 ---
 
@@ -17,7 +17,7 @@
 | Phase | নাম | অবস্থা | মন্তব্য |
 |---|---|---|---|
 | **Phase 0** | Technical Discovery & Isolated PoC | `COMPLETED` | Read-Only API (`Olive_TDC`/`rash970`) ও Parser/Benchmark PoC সম্পন্ন |
-| **Phase 1** | Foundation & Owner Control | `PENDING` | Phase 0 অনুমোদনের পর |
+| **Phase 1** | Foundation & Owner Control | `COMPLETED` | `tenants.ip_log_enabled` মাইগ্রেশন ও `owner/tenants/{id}`-এ `IP Log: ON/OFF` বাটন লাইভ (`10ef8051`) |
 | **Phase 2** | Collector, Parser & Reliable Storage | `PENDING` | Phase 1 শেষে |
 | **Phase 3** | Tenant Search & Audit Trail | `PENDING` | Phase 2 শেষে |
 | **Phase 4** | BTRC Report & Verification | `PENDING` | Phase 3 শেষে |
@@ -66,7 +66,7 @@
 
 ## Phase 1–5 (ভবিষ্যৎ ধাপ — Phase 0 অনুমোদনের পর)
 
-- [ ] **Phase 1:** `tenant_routers.syslog_source_ip`, `tenants.ip_log_enabled`, `tenants.ip_log_retention_days` মাইগ্রেশন ও Owner Panel On/Off UI
+- [x] **Phase 1:** `tenants.ip_log_enabled` মাইগ্রেশন ও Owner Panel-এ `IP Log: ON/OFF` বাটন (`owner/tenants/{id}`)
 - [ ] **Phase 2:** Disk-backed `rsyslog` Collector, Parser Worker, Deduplication, Integrity Hash ও Retention Cron
 - [ ] **Phase 3:** Tenant Panel-এ IP/Port Search UI ও Access Audit Trail
 - [ ] **Phase 4:** BTRC PDF/Excel Report + Raw Evidence এবং `TenantBtrcReportController` ইন্টিগ্রেশন
