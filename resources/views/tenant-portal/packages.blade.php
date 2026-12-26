@@ -42,10 +42,10 @@
             {{ __('বর্তমানে কোনো সক্রিয় প্যাকেজ পাওয়া যায়নি।') }}
         </div>
     @else
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
             @foreach($packages as $idx => $pkg)
                 @php $isFeatured = $idx === 0 || $idx === 3; @endphp
-                <div class="pkg-card relative h-full p-6 flex flex-col justify-between mt-3"
+                <div class="pkg-card relative h-full p-7 flex flex-col justify-between mt-3"
                      style="{{ $isFeatured ? 'background: linear-gradient(180deg, rgba(254,199,65,0.08) 0%, #ffffff 50%, #ffffff 100%); border: 2px solid #fdbc1f; box-shadow: 0 0 0 1px rgba(254,199,65,0.4), 0 16px 48px -8px rgba(254,199,65,0.45);' : 'background: #ffffff; border: 1px solid rgba(226,232,240,0.9); box-shadow: 0 4px 20px -4px rgba(0,0,0,0.06), 0 10px 25px -5px rgba(0,0,0,0.04);' }}">
                     <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shadow-sm"
                           style="{{ $isFeatured ? 'background: #fdbc1f; color: #1a1a1a;' : 'background: #ffffff; border: 1px solid #e2e8f0; color: #475569;' }}">
