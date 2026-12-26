@@ -6,6 +6,7 @@
 <div class="space-y-4" x-data="{
     extendModalOpen: false,
     logServerModalOpen: false,
+    logDocsModalOpen: false,
     ipLogMode: '{{ old('ip_log_mode', $tenant->ip_log_mode ?? 'platform') }}',
     subModalOpen: false,
     extendType: '1_month',
@@ -116,6 +117,14 @@
                     class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
                 <i class="fas fa-server text-[10px]"></i>
                 <span>Log Server</span>
+            </button>
+
+            <!-- Log Server Documentation Button -->
+            <button type="button"
+                    @click="logDocsModalOpen = true"
+                    class="w-full sm:w-auto justify-center whitespace-nowrap px-2 py-1 rounded-md bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 font-semibold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                <i class="fas fa-book text-[10px]"></i>
+                <span>{{ __('Log Server Docs') }}</span>
             </button>
 
             <!-- Delete Button -->
@@ -618,6 +627,64 @@
                     <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">{{ __('Save Settings') }}</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Log Server Documentation Modal -->
+    <div x-show="logDocsModalOpen" x-cloak class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div @click.outside="logDocsModalOpen = false" class="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+                <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <i class="fas fa-book text-teal-600"></i>
+                    <span>{{ __('Log Server Documentation & Setup Guide') }}</span>
+                </h3>
+                <button type="button" @click="logDocsModalOpen = false" class="text-slate-400 hover:text-slate-600 text-xs">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-4 text-xs text-slate-700">
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
+                    <h4 class="font-bold text-slate-900">১. লগ সার্ভার কীভাবে কাজ করে?</h4>
+                    <p>MikroTik রাউটার থেকে প্রতিটি নতুন NAT কানেকশনের Syslog (<code>pppoe_username</code>, <code>Private IP:Port</code>, <code>Public IP:Port</code>, <code>Destination IP:Port</code>, <code>Protocol</code>) সংগৃহীত হয়। Owner Panel থেকে <strong>IP Log: ON/OFF</strong> এবং <strong>Platform</strong> বা <strong>Custom API Bridge</strong> মোড নিয়ন্ত্রণ করা যায়।</p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-slate-900">২. MikroTik রাউটার সেটআপ (New Terminal)</h4>
+                    <pre class="p-2.5 rounded-lg bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto">/system logging action add name=ispiplog target=remote remote=10.70.0.2 remote-port=5514 remote-protocol=udp
+/system logging add topics=firewall prefix=Olive_TDC action=ispiplog
+/ip firewall filter add chain=forward action=log connection-state=new connection-nat-state=srcnat in-interface-list=all log-prefix="Olive_TDC" comment="ISP CGNAT IP Log"</pre>
+                    <p class="text-[11px] text-slate-500">* নোট: ফিল্টার রুলটি Firewall Filter তালিকার সবার উপরে (বা FastTrack রুলের উপরে) রাখুন।</p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-slate-900">৩. Custom Log Server API তৈরি (API Bridge)</h4>
+                    <p>Custom সার্ভার ব্যবহার করলে ওই সার্ভারে একটি <code>GET</code> API তৈরি করুন। আমাদের সিস্টেম <code>Authorization: Bearer &lt;token&gt;</code> হেডার এবং <code>?search=&amp;protocol=&amp;date_from=&amp;date_to=&amp;page=1&amp;per_page=20</code> পাঠাবে। প্রত্যাশিত JSON ফরম্যাট:</p>
+                    <pre class="p-2.5 rounded-lg bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto">{
+  "total": 1500,
+  "data": [
+    {
+      "id": 1,
+      "timestamp": "26-12-2026 20:15:00",
+      "username": "rash970",
+      "private_source": "10.20.1.236:2819",
+      "public_source": "103.59.177.137:2819",
+      "destination": "57.144.140.141:443",
+      "service": "HTTPS / QUIC",
+      "protocol": "TCP"
+    }
+  ]
+}</pre>
+                </div>
+
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
+                    <h4 class="font-bold text-slate-900">৪. সার্ভার সার্ভিস ও রিটেনশন</h4>
+                    <p>কালেক্টর সার্ভিস: <code>isp-ip-log-collector.service</code> (<code>php artisan ip-log:collect --port=5514</code>)<br>
+                    পুরোনো লগ ক্লিনআপ: <code>php artisan ip-log:prune --days=180</code></p>
+                </div>
+            </div>
+            <div class="px-4 py-2.5 border-t border-slate-100 flex justify-end bg-slate-50/60">
+                <button type="button" @click="logDocsModalOpen = false" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">{{ __('Close') }}</button>
+            </div>
         </div>
     </div>
 
