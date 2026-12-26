@@ -33,8 +33,8 @@ if (is_string($ownerDomain) && $ownerDomain !== '') {
 // Load ISP Tenant Routes (Billing, Subscriptions, Support Tickets)
 require __DIR__.'/tenant.php';
 
-// Load Customer Portal Routes last so /{tenant}/... cannot shadow fixed platform routes.
-require __DIR__.'/customer.php';
+// Load Tenant Portal Public Routes before /{tenant}/... customer portal routes.
 require __DIR__.'/tenant-portal.php';
+require __DIR__.'/customer.php';
 
 
