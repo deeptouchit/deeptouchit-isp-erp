@@ -4,7 +4,9 @@ namespace App\Http\Controllers\TenantPortal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Models\TenantConnectionRequest;
 use App\Models\TenantInternetPackage;
+use Illuminate\Http\RedirectResponse;
 use App\Services\Billing\PlanQuotaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -353,10 +355,64 @@ class PublicPortalPageController extends Controller
     public function newConnection(Request $request): View
     {
         $tenant = $this->resolveTenant($request);
+        $packages = $this->activePackages($tenant);
+        $selectedPackageId = (int) $request->query('package', 0);
 
         return $this->renderPage($request, 'tenant-portal.new-connection', [
-            'packages' => $this->activePackages($tenant),
+            'packages' => $packages,
+            'selectedPackageId' => $selectedPackageId > 0 ? $selectedPackageId : null,
         ]);
+    }
+
+    public function storeNewConnection(Request $request): RedirectResponse
+    {
+        $tenant = $this->resolveTenant($request);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'phone' => ['required', 'string', 'min:10', 'max:20'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'package_id' => ['nullable', 'integer', 'exists:tenant_internet_packages,id'],
+            'area' => ['nullable', 'string', 'max:150'],
+            'address' => ['required', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'name.required' => 'আপনার পূর্ণ নাম লিখুন।',
+            'phone.required' => 'মোবাইল নম্বর লিখুন।',
+            'phone.min' => 'সঠিক মোবাইল নম্বর লিখুন।',
+            'email.email' => 'সঠিক ইমেইল ঠিকানা লিখুন।',
+            'address.required' => 'সংযোগের পূর্ণ ঠিকানা লিখুন।',
+        ]);
+
+        // Ensure package belongs to this tenant if selected
+        $packageId = null;
+        if (! empty($validated['package_id'])) {
+            $pkg = TenantInternetPackage::where('tenant_id', $tenant->id)
+                ->where('id', $validated['package_id'])
+                ->where('is_active', true)
+                ->first();
+            $packageId = $pkg?->id;
+        }
+
+        $record = TenantConnectionRequest::create([
+            'tenant_id' => $tenant->id,
+            'package_id' => $packageId,
+            'name' => trim($validated['name']),
+            'phone' => trim($validated['phone']),
+            'email' => ! empty($validated['email']) ? trim($validated['email']) : null,
+            'area' => ! empty($validated['area']) ? trim($validated['area']) : null,
+            'address' => trim($validated['address']),
+            'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
+            'status' => 'pending',
+            'source' => 'portal',
+            'ip_address' => $request->ip(),
+        ]);
+
+        $refCode = 'NC-' . str_pad((string) $record->id, 4, '0', STR_PAD_LEFT);
+
+        return redirect()
+            ->route('tenant.portal.new-connection')
+            ->with('connection_success', $refCode);
     }
 
     public function contact(Request $request): View

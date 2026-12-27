@@ -22,6 +22,9 @@ Route::middleware(CustomerPortalNoStore::class)->group(function () {
     Route::get('/services/islamic-video', [PublicPortalPageController::class, 'serviceIslamicVideo'])->name('tenant.portal.services.islamic-video');
     Route::get('/services/islamic-books', [PublicPortalPageController::class, 'serviceIslamicBooks'])->name('tenant.portal.services.islamic-books');
     Route::get('/new-connection', [PublicPortalPageController::class, 'newConnection'])->name('tenant.portal.new-connection');
+    Route::post('/new-connection', [PublicPortalPageController::class, 'storeNewConnection'])
+        ->middleware('throttle:5,1')
+        ->name('tenant.portal.new-connection.store');
     Route::get('/contact', [PublicPortalPageController::class, 'contact'])->name('tenant.portal.contact');
 });
 
