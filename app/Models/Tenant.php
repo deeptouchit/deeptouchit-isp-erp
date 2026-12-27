@@ -88,6 +88,11 @@ class Tenant extends Model
         return $this->hasMany(SupportTicket::class)->latest();
     }
 
+    public function portalSetting()
+    {
+        return $this->hasOne(TenantPortalSetting::class, 'tenant_id');
+    }
+
     public function getTotalSmsCountAttribute(): int
     {
         return $this->smsLogs()->count();

@@ -47,6 +47,7 @@ use App\Http\Controllers\Tenant\Settings\TenantAutomationController;
 use App\Http\Controllers\Tenant\Settings\TenantBackupController;
 use App\Http\Controllers\Tenant\Settings\TenantFaqController;
 use App\Http\Controllers\Tenant\Settings\TenantPaymentGatewayController;
+use App\Http\Controllers\Tenant\Settings\TenantPortalSettingController;
 use App\Http\Controllers\Tenant\Settings\TenantProfileController;
 use App\Http\Controllers\Tenant\Settings\TenantRbacController;
 use App\Http\Controllers\Tenant\Settings\TenantSmsGatewayController;
@@ -883,6 +884,14 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::middleware('permission:settings.profile_edit,settings.profile')->group(function () {
             Route::post('/profile', [TenantProfileController::class, 'update'])->name('profile.update');
             Route::post('/profile/test-email', [TenantProfileController::class, 'testEmailConnection'])->name('profile.test-email');
+        });
+
+        // 1.B Tenant Public Portal Settings
+        Route::middleware('permission:settings.profile_access,settings.profile')->group(function () {
+            Route::get('/portal', [TenantPortalSettingController::class, 'index'])->name('portal');
+        });
+        Route::middleware('permission:settings.profile_edit,settings.profile')->group(function () {
+            Route::post('/portal', [TenantPortalSettingController::class, 'update'])->name('portal.update');
         });
         // Customer Portal FAQs
         Route::middleware('permission:settings.profile_access,settings.profile')->group(function () {

@@ -646,7 +646,7 @@ return [
         'title'       => 'Settings & Admin',
         'icon'        => 'fas fa-gear',
         'color'       => 'slate',
-        'active'      => ['tenant.settings.profile*', 'tenant.settings.faqs*', 'tenant.settings.offers.*', 'tenant.settings.sms*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation*', 'tenant.settings.backup*'],
+        'active'      => ['tenant.settings.profile*', 'tenant.settings.portal*', 'tenant.settings.faqs*', 'tenant.settings.offers.*', 'tenant.settings.sms*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation*', 'tenant.settings.backup*'],
         'permissions' => ['settings.profile_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access', 'settings.backup_access'],
         'keywords'    => 'system settings administration company profile sms whatsapp gateway automation auto-cut backup maintenance',
         'children'    => [
@@ -657,6 +657,14 @@ return [
                 'permission'         => 'settings.profile_access',
                 'matrix_permissions' => ['settings.profile_access', 'settings.profile', 'settings.profile_edit'],
                 'keywords'           => 'isp company profile company name logo trade license contact info branding',
+            ],
+            [
+                'title'              => 'Tenant Portal Settings',
+                'route'              => 'tenant.settings.portal',
+                'active'             => ['tenant.settings.portal*'],
+                'permission'         => 'settings.profile_access',
+                'matrix_permissions' => ['settings.profile_access', 'settings.profile', 'settings.profile_edit'],
+                'keywords'           => 'tenant portal settings appearance website logo bangla name ftp live tv about contact',
             ],
             [
                 'title'              => 'Customer Portal FAQs',
