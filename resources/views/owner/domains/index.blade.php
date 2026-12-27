@@ -16,8 +16,24 @@
             <span class="inline-flex items-center justify-center gap-1.5 px-2.5 h-[34px] rounded-md bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 whitespace-nowrap">
                 <i class="fas fa-server text-slate-400"></i>
                 <span>A Record IP: <strong>{{ $serverIp }}</strong></span>
+                <button type="button" onclick="navigator.clipboard?.writeText('{{ $serverIp }}')" class="ml-1 text-cyan-600 hover:text-cyan-700 cursor-pointer" title="{{ __('Copy IP') }}">
+                    <i class="fas fa-copy text-[11px]"></i>
+                </button>
             </span>
         </div>
+    </div>
+
+    {{-- BDIX / Live TV Subdomain DNS Guide Strip --}}
+    <div class="bg-cyan-50/70 rounded-md border border-cyan-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-900">
+        <div class="flex flex-wrap items-center gap-2">
+            <i class="fas fa-tv text-cyan-600"></i>
+            <span class="font-bold">{{ __('BDIX / Live TV Subdomain DNS:') }}</span>
+            <span class="font-mono bg-white border border-cyan-200 rounded px-1.5 py-0.5 text-[11px]">Type: <strong>A</strong></span>
+            <span class="font-mono bg-white border border-cyan-200 rounded px-1.5 py-0.5 text-[11px]">Name: <strong>tv</strong></span>
+            <span class="font-mono bg-white border border-cyan-200 rounded px-1.5 py-0.5 text-[11px]">IP: <strong>{{ $serverIp }}</strong></span>
+            <span class="font-mono bg-amber-50 border border-amber-200 text-amber-800 rounded px-1.5 py-0.5 text-[11px]">Proxy: <strong>DNS Only (Grey Cloud)</strong></span>
+        </div>
+        <span class="text-[11px] text-cyan-800">{{ __('HTTP (Port 80) — 0% Cloudflare bandwidth') }}</span>
     </div>
 
     {{-- Filter Toolbar --}}
@@ -98,7 +114,7 @@
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <button type="button"
-                                        onclick="openDomainActionDrawer(event, {{ $tenant->id }}, '{{ route('owner.domains.verify-dns', $tenant) }}', '{{ route('owner.domains.verify-live-tv-dns', $tenant) }}', '{{ route('owner.domains.issue-ssl', $tenant) }}', '{{ route('owner.tenants.edit', $tenant) }}', {{ $tenant->live_tv_allowed ? 'true' : 'false' }})"
+                                        onclick="openDomainActionDrawer(event, {{ $tenant->id }}, '{{ route('owner.domains.verify-dns', $tenant) }}', '{{ route('owner.domains.verify-live-tv-dns', $tenant) }}', '{{ route('owner.domains.update-live-tv-subdomain', $tenant) }}', '{{ route('owner.domains.issue-ssl', $tenant) }}', '{{ route('owner.tenants.edit', $tenant) }}', {{ $tenant->live_tv_allowed ? 'true' : 'false' }}, @js($tenant->company_name ?: $tenant->name), @js($tenant->live_tv_portal_url ?: ($tenant->live_tv_host ? 'http://' . $tenant->live_tv_host : '')), @js($tenant->live_tv_open_mode ?: 'portal'), @js($tenant->live_tv_host ?: ''))"
                                         class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-600 inline-flex items-center justify-center cursor-pointer"
                                         aria-label="{{ __('Actions') }}">
                                     <i class="fas fa-ellipsis-v text-xs"></i>
@@ -122,7 +138,7 @@
 </div>
 
 {{-- Global Floating 3-Dot Action Drawer --}}
-<div id="domain-action-drawer" class="hidden fixed z-50 w-44 rounded-md bg-white border border-slate-200 shadow-lg py-1 text-xs">
+<div id="domain-action-drawer" class="hidden fixed z-50 w-52 rounded-md bg-white border border-slate-200 shadow-lg py-1 text-xs">
     <form id="drawer-verify-form" method="POST" action="">
         @csrf
         <button type="submit" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer">
@@ -130,6 +146,10 @@
             <span>{{ __('Verify DNS') }}</span>
         </button>
     </form>
+    <button type="button" id="drawer-config-tv-btn" onclick="openTvSubdomainModal()" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer">
+        <i class="fas fa-sliders text-indigo-600 w-3.5"></i>
+        <span>{{ __('Configure TV Subdomain') }}</span>
+    </button>
     <form id="drawer-verify-tv-form" method="POST" action="">
         @csrf
         <button type="submit" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer">
@@ -149,24 +169,81 @@
         <span>{{ __('Edit Tenant') }}</span>
     </a>
 </div>
+
+{{-- Configure Live TV Subdomain Modal (Light Natural Design) --}}
+<div id="tv-subdomain-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+            <div class="flex items-center gap-2 min-w-0">
+                <i class="fas fa-tv text-cyan-600 text-xs"></i>
+                <h3 class="text-xs font-bold text-slate-800 truncate" id="tv-modal-title">{{ __('Configure Live TV Subdomain') }}</h3>
+            </div>
+            <button type="button" onclick="closeTvSubdomainModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <i class="fas fa-times text-xs"></i>
+            </button>
+        </div>
+        <form id="tv-subdomain-form" method="POST" action="" novalidate class="p-4 space-y-3 text-xs">
+            @csrf
+            <div class="p-2.5 rounded-md bg-cyan-50 border border-cyan-200 text-[11px] text-cyan-900 space-y-1">
+                <p class="font-bold">{{ __('Point this DNS A record first (DNS Only / Grey Cloud):') }}</p>
+                <p class="font-mono">Host: <strong id="tv-modal-host">tv.domain.com</strong> &rarr; IP: <strong>{{ $serverIp }}</strong></p>
+            </div>
+            <div>
+                <label for="tv_modal_url" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Live TV Subdomain URL') }}</label>
+                <input type="url" id="tv_modal_url" name="live_tv_portal_url" placeholder="http://tv.example.com" class="h-[34px] w-full rounded-md border border-slate-300 bg-slate-50 px-3 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Use http:// (not https://) for direct BDIX playback.') }}</span>
+            </div>
+            <div>
+                <label for="tv_modal_mode" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Opening Mode') }}</label>
+                <select id="tv_modal_mode" name="live_tv_open_mode" class="h-[34px] w-full rounded-md border border-slate-300 bg-slate-50 px-2.5 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                    <option value="portal">{{ __('Portal Page (/services/live-tv)') }}</option>
+                    <option value="subdomain">{{ __('Direct HTTP Subdomain (BDIX)') }}</option>
+                </select>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button type="button" onclick="closeTvSubdomainModal()" class="h-[32px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
+                <button type="submit" class="h-[32px] px-4 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white font-semibold cursor-pointer">{{ __('Save Subdomain') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
 <script>
-function openDomainActionDrawer(event, tenantId, verifyUrl, verifyTvUrl, sslUrl, editUrl, tvAllowed) {
+let currentTvModalData = { actionUrl: '', tenantName: '', tvUrl: '', tvMode: 'portal', tvHost: '' };
+
+function openDomainActionDrawer(event, tenantId, verifyUrl, verifyTvUrl, updateTvUrl, sslUrl, editUrl, tvAllowed, tenantName, tvUrl, tvMode, tvHost) {
     event.stopPropagation();
     const drawer = document.getElementById('domain-action-drawer');
     document.getElementById('drawer-verify-form').action = verifyUrl;
     const tvForm = document.getElementById('drawer-verify-tv-form');
     tvForm.action = verifyTvUrl;
     tvForm.classList.toggle('hidden', !tvAllowed);
+    document.getElementById('drawer-config-tv-btn').classList.toggle('hidden', !tvAllowed);
     document.getElementById('drawer-ssl-form').action = sslUrl;
     document.getElementById('drawer-edit-link').href = editUrl;
+
+    currentTvModalData = { actionUrl: updateTvUrl, tenantName: tenantName || '', tvUrl: tvUrl || '', tvMode: tvMode || 'portal', tvHost: tvHost || 'tv.domain.com' };
 
     const rect = event.currentTarget.getBoundingClientRect();
     drawer.classList.remove('hidden');
     drawer.style.top = `${rect.bottom + 4}px`;
     drawer.style.left = `${Math.max(8, rect.right - drawer.offsetWidth)}px`;
+}
+
+function openTvSubdomainModal() {
+    closeDomainActionDrawer();
+    document.getElementById('tv-subdomain-form').action = currentTvModalData.actionUrl;
+    document.getElementById('tv-modal-title').textContent = 'Live TV Subdomain — ' + currentTvModalData.tenantName;
+    document.getElementById('tv-modal-host').textContent = currentTvModalData.tvHost;
+    document.getElementById('tv_modal_url').value = currentTvModalData.tvUrl;
+    document.getElementById('tv_modal_mode').value = currentTvModalData.tvMode;
+    document.getElementById('tv-subdomain-modal').classList.remove('hidden');
+}
+
+function closeTvSubdomainModal() {
+    document.getElementById('tv-subdomain-modal')?.classList.add('hidden');
 }
 
 function closeDomainActionDrawer() {
@@ -176,6 +253,11 @@ function closeDomainActionDrawer() {
 document.addEventListener('click', closeDomainActionDrawer);
 window.addEventListener('scroll', closeDomainActionDrawer, true);
 window.addEventListener('resize', closeDomainActionDrawer);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDomainActionDrawer(); });
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        closeDomainActionDrawer();
+        closeTvSubdomainModal();
+    }
+});
 </script>
 @endpush

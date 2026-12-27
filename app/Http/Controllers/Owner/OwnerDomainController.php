@@ -52,6 +52,8 @@ class OwnerDomainController extends Controller
                 $tvHost = 'tv.' . strtolower($targetDomain);
             }
             $tenant->live_tv_host = $tvHost !== '' ? $tvHost : null;
+            $tenant->live_tv_portal_url = $tvUrl;
+            $tenant->live_tv_open_mode = (string) (optional($tenant->portalSetting)->live_tv_open_mode ?: 'portal');
             $tenant->live_tv_dns_status = (string) (optional($tenant->portalSetting)->live_tv_dns_status ?: 'pending');
 
             return $tenant;
@@ -162,5 +164,39 @@ class OwnerDomainController extends Controller
         ])->save();
 
         return back()->with('error', __("Live TV DNS record not found for {$tvHost}: add A record pointing to {$serverIp} (DNS Only / Grey Cloud)."));
+    }
+
+    public function updateLiveTvSubdomain(Request $request, Tenant $tenant): RedirectResponse
+    {
+        if (! PlanQuotaService::hasFeature($tenant, 'live_tv_subdomain')) {
+            return back()->with('error', PlanQuotaService::featureLockedMessage($tenant, 'live_tv_subdomain'));
+        }
+
+        $validated = $request->validate([
+            'live_tv_portal_url' => ['nullable', 'url', 'max:500'],
+            'live_tv_open_mode' => ['required', 'in:portal,subdomain'],
+        ]);
+
+        $url = trim((string) ($validated['live_tv_portal_url'] ?? ''));
+        if ($url !== '' && ! preg_match('#^https?://#i', $url)) {
+            return back()->with('error', __('Live TV Subdomain URL must start with http:// or https://.'));
+        }
+        $url = $url !== '' ? rtrim($url, '/') : null;
+
+        $setting = TenantPortalSetting::firstOrNew(['tenant_id' => $tenant->id]);
+        $urlChanged = (string) ($setting->live_tv_portal_url ?? '') !== (string) ($url ?? '');
+
+        $data = [
+            'live_tv_portal_url' => $url,
+            'live_tv_open_mode' => $validated['live_tv_open_mode'],
+        ];
+        if ($urlChanged) {
+            $data['live_tv_dns_status'] = 'pending';
+            $data['live_tv_dns_verified_at'] = null;
+        }
+
+        $setting->fill($data)->save();
+
+        return back()->with('success', __('Live TV subdomain settings updated successfully. Click Verify TV DNS after pointing the A record.'));
     }
 }
