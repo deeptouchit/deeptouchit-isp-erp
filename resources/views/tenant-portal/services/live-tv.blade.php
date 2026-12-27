@@ -929,11 +929,13 @@
         }
 
         function toggleFullscreen() {
-            const target = playerBox;
-            if (!document.fullscreenElement) {
-                (target.requestFullscreen || target.webkitRequestFullscreen || function(){}).call(target);
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (!fsEl) {
+                const req = video.requestFullscreen || video.webkitRequestFullscreen || video.webkitEnterFullscreen;
+                if (req) req.call(video);
             } else {
-                (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+                const exit = document.exitFullscreen || document.webkitExitFullscreen;
+                if (exit) exit.call(document);
             }
         }
 
