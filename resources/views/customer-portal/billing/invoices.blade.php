@@ -306,7 +306,7 @@
 
     {{-- 2. Four Quick Action Tiles (2×2 Crisp App Grid) --}}
     <div class="cpb-tiles-grid">
-        <a href="#invoice-list" class="cpb-tile">
+        <a href="{{ route('customer.portal.payments') }}" class="cpb-tile">
             <span class="cpb-tile-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fas fa-file-invoice"></i></span>
             <span>{{ __('সব ইনভয়েস') }}</span>
         </a>
@@ -370,7 +370,7 @@
                 <i class="fas fa-chart-line" style="color: #0284c7;"></i>
                 <span>{{ __('ইনভয়েস টাইমলাইন') }}</span>
             </p>
-            <a href="#invoice-list" style="font-size: 11.5px; font-weight: 700; color: #0369a1; text-decoration: none;">{{ __('সব দেখুন') }} →</a>
+            <a href="{{ route('customer.portal.payments') }}" style="font-size: 11.5px; font-weight: 700; color: #0369a1; text-decoration: none;">{{ __('সব দেখুন') }} →</a>
         </div>
         <div class="cpb-timeline" style="grid-template-columns: repeat({{ min(4, $timelineInvoices->count()) }}, minmax(0, 1fr));">
             @foreach($timelineInvoices as $tInv)
@@ -440,8 +440,9 @@
     </div>
     @endif
 
-    {{-- 6. Filter Bar & All Invoices Drawer --}}
-    <div id="all-invoices-drawer" class="{{ ($hasFilters ?? false) ? '' : 'hidden' }}" style="display: flex; flex-direction: column; gap: 10px;">
+    {{-- 6. Filtered Invoices View (Only shown when ?q= or ?status= filter is active) --}}
+    @if($hasFilters ?? false)
+    <div id="all-invoices-drawer" style="display: flex; flex-direction: column; gap: 10px;">
         <div class="cpb-card" style="padding: 12px;">
             <form method="GET" class="cpb-filter-form">
                 <input id="invoice-search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('ইনভয়েস নম্বর খুঁজুন') }}" class="cpb-input">
@@ -456,25 +457,20 @@
             </form>
         </div>
 
-        <div id="invoice-list" style="display: flex; flex-direction: column; gap: 9px;">
+        <div id="invoice-list" class="cpb-card" style="padding: 0; overflow: hidden;">
             @forelse($invoices as $invoice)
-                <a href="{{ route('customer.portal.invoice', ['invoice' => $invoice->id]) }}" class="cpb-inv-item">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                        <div>
-                            <p style="margin: 0; font-size: 13px; font-weight: 800; font-family: 'Inter', monospace; color: #0f172a;">{{ $invoice->invoice_no }}</p>
-                            <p style="margin: 2px 0 0 0; font-size: 11px; color: #64748b;">{{ __('শেষ তারিখ') }}: {{ $invoice->due_date?->format('d M, Y') ?? '—' }}</p>
-                        </div>
-                        <span class="cpb-badge {{ $invoice->status_badge['class'] }}">
-                            {{ $invoice->status_badge['label'] }}
-                        </span>
+                <a href="{{ route('customer.portal.invoice', ['invoice' => $invoice->id]) }}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 15px; border-bottom: 1px solid #f1f5f9; text-decoration: none; color: inherit;">
+                    <div style="flex: 1; min-width: 0;">
+                        <p style="margin: 0; font-size: 13px; font-weight: 800; font-family: 'Inter', monospace; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $invoice->invoice_no }}</p>
+                        <p style="margin: 2px 0 0 0; font-size: 11px; color: #64748b;">{{ __('শেষ তারিখ') }}: {{ $invoice->due_date?->format('d M, Y') ?? '—' }}</p>
                     </div>
-                    <div style="margin-top: 9px; padding-top: 8px; border-top: 1px dashed #e2e8f0; display: flex; align-items: center; justify-content: space-between;">
-                        <span style="font-size: 11.5px; color: #64748b;">{{ __('বকেয়া টাকা') }}</span>
-                        <span style="font-size: 15px; font-weight: 800; font-family: 'Inter', monospace; color: {{ (float) $invoice->due_amount > 0 ? '#be123c' : '#15803d' }};">@currency($invoice->due_amount)</span>
+                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0;">
+                        <span style="font-size: 13.5px; font-weight: 800; font-family: 'Inter', monospace; color: {{ (float) $invoice->due_amount > 0 ? '#be123c' : '#15803d' }};">@currency($invoice->due_amount)</span>
+                        <span class="cpb-badge {{ $invoice->status_badge['class'] }}">{{ $invoice->status_badge['label'] }}</span>
                     </div>
                 </a>
             @empty
-                <div class="cpb-card" style="text-align: center; padding: 24px 14px; color: #64748b;">
+                <div style="text-align: center; padding: 24px 14px; color: #64748b;">
                     <i class="fas fa-receipt" style="font-size: 22px; color: #0284c7;"></i>
                     <p style="margin: 8px 0 2px 0; font-size: 13.5px; font-weight: 700; color: #0f172a;">{{ __('কোনো বিল পাওয়া যায়নি') }}</p>
                     <p style="margin: 0; font-size: 12px;">{{ __('ফিল্টার পরিবর্তন করে আবার চেষ্টা করুন।') }}</p>
@@ -486,6 +482,7 @@
             <div>{{ $invoices->links() }}</div>
         @endif
     </div>
+    @endif
 </section>
 @endsection
 
