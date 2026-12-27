@@ -561,53 +561,6 @@
             </div>
         @endif
 
-        {{-- Dynamic Coverage Areas --}}
-        <div class="ct-section">
-            <div class="ct-section-head">
-                <span class="ct-badge">{{ __('নেটওয়ার্ক কাভারেজ') }}</span>
-                <h2 class="ct-section-title">
-                    {{ __('আমাদের') }}
-                    <span class="ct-title-accent">{{ __('কভারেজ এরিয়া') }}</span>
-                </h2>
-                <p class="ct-subtitle">
-                    {{ __('নিচের এলাকা ও জোনগুলোতে আমাদের উচ্চ-গতির ফাইবার ব্রডব্যান্ড সংযোগ চালু রয়েছে।') }}
-                </p>
-            </div>
-
-            @if(isset($zones) && $zones->isNotEmpty())
-                <div class="ct-zone-grid">
-                    @foreach($zones as $zone)
-                        @php $subAreas = $zone->sub_areas_list; @endphp
-                        <div class="ct-zone-card">
-                            <div style="display: flex; flex-direction: column; gap: 10px;">
-                                <div class="ct-zone-head">
-                                    <div class="ct-zone-dot">
-                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                                    </div>
-                                    <h3 class="ct-zone-name">{{ $zone->name }}</h3>
-                                </div>
-                                @if(!empty($subAreas))
-                                    <div class="ct-tags">
-                                        @foreach($subAreas as $area)
-                                            <span class="ct-tag">{{ $area }}</span>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                            <a href="{{ route('tenant.portal.new-connection', ['area' => $zone->name]) }}" class="ct-card-btn" style="align-self: flex-start;">
-                                <span>{{ __('সংযোগ নিন') }}</span>
-                                <span>→</span>
-                            </a>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <div style="text-align: center; padding: 26px 16px; background: #ffffff; border: 1px dashed #fde68a; border-radius: 14px; font-size: 13.5px; color: #64748b;">
-                    {{ __('কাভারেজ এরিয়ার তালিকা শীঘ্রই হালনাগাদ করা হবে। নতুন সংযোগের জন্য আমাদের হেল্পলাইনে যোগাযোগ করুন।') }}
-                </div>
-            @endif
-        </div>
-
         {{-- Active Resellers / Support Points --}}
         @if(isset($resellers) && $resellers->isNotEmpty())
             <div class="ct-section">
@@ -661,6 +614,53 @@
                 </div>
             </div>
         @endif
+
+        {{-- Dynamic Coverage Areas --}}
+        <div class="ct-section">
+            <div class="ct-section-head">
+                <span class="ct-badge">{{ __('নেটওয়ার্ক কাভারেজ') }}</span>
+                <h2 class="ct-section-title">
+                    {{ __('আমাদের') }}
+                    <span class="ct-title-accent">{{ __('কভারেজ এরিয়া') }}</span>
+                </h2>
+                <p class="ct-subtitle">
+                    {{ __('নিচের এলাকা ও জোনগুলোতে আমাদের উচ্চ-গতির ফাইবার ব্রডব্যান্ড সংযোগ চালু রয়েছে।') }}
+                </p>
+            </div>
+
+            @if(isset($zones) && $zones->isNotEmpty())
+                <div class="ct-zone-grid">
+                    @foreach($zones as $zone)
+                        @php $subAreas = $zone->sub_areas_list; @endphp
+                        <div class="ct-zone-card">
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <div class="ct-zone-head">
+                                    <div class="ct-zone-dot">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    </div>
+                                    <h3 class="ct-zone-name">{{ $zone->name }}</h3>
+                                </div>
+                                @if(!empty($subAreas))
+                                    <div class="ct-tags">
+                                        @foreach($subAreas as $area)
+                                            <span class="ct-tag">{{ $area }}</span>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                            <a href="{{ route('tenant.portal.new-connection', ['area' => $zone->name]) }}" class="ct-card-btn" style="align-self: flex-start;">
+                                <span>{{ __('সংযোগ নিন') }}</span>
+                                <span>→</span>
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div style="text-align: center; padding: 26px 16px; background: #ffffff; border: 1px dashed #fde68a; border-radius: 14px; font-size: 13.5px; color: #64748b;">
+                    {{ __('কাভারেজ এরিয়ার তালিকা শীঘ্রই হালনাগাদ করা হবে। নতুন সংযোগের জন্য আমাদের হেল্পলাইনে যোগাযোগ করুন।') }}
+                </div>
+            @endif
+        </div>
 
         {{-- Google Map Embed --}}
         @if(!empty($portal?->google_map_embed_url))
