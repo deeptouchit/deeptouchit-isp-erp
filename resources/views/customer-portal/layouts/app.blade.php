@@ -2,17 +2,19 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0b2c52">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="manifest" href="{{ route('customer.portal.manifest') }}">
     @php
         $portal = $tenant->portalSetting ?? null;
         $portalBrand = trim((string) ($portal?->brand_name_bn ?? '')) ?: ($tenant->company_name ?? $tenant->name);
         $portalTagline = trim((string) ($portal?->tagline ?? ''));
         $rawPortalAccent = trim((string) ($portal?->accent_color ?? ''));
-        $portalAccent = preg_match('/^#[0-9a-fA-F]{3,8}$/', $rawPortalAccent) ? $rawPortalAccent : '#0f172a';
+        $portalAccent = preg_match('/^#[0-9a-fA-F]{3,8}$/', $rawPortalAccent) ? $rawPortalAccent : '#0b2c52';
         $portalLogoPath = trim((string) ($portal?->portal_logo ?? ''));
         $fallbackTenantLogo = trim((string) ($tenant->logo ?? ''));
         $portalLogoUrl = $portalLogoPath !== ''
@@ -21,26 +23,274 @@
         $portalFaviconPath = trim((string) ($portal?->favicon ?? ''));
         $portalFaviconUrl = $portalFaviconPath !== '' ? asset('storage/' . ltrim($portalFaviconPath, '/')) : null;
     @endphp
-    <title>@yield('title', __('Customer Portal')) · {{ $portalBrand }}</title>
+    <title>@yield('title', __('গ্রাহক পোর্টাল')) · {{ $portalBrand }}</title>
     @if($portalFaviconUrl)
         <link rel="icon" href="{{ $portalFaviconUrl }}">
     @endif
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        body { padding-bottom: env(safe-area-inset-bottom); background-color: #f1f5f9; }
-        .safe-bottom { padding-bottom: max(.65rem, env(safe-area-inset-bottom)); }
-        .portal-focus:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
+        *, *::before, *::after {
+            -webkit-tap-highlight-color: transparent;
+        }
+        html {
+            scrollbar-gutter: stable;
+            scroll-behavior: smooth;
+        }
+        body {
+            margin: 0;
+            padding-bottom: env(safe-area-inset-bottom);
+            background-color: #eef3f8;
+            color: #0f172a;
+            font-family: "Baloo Da 2", "Inter", system-ui, -apple-system, sans-serif;
+            overscroll-behavior-y: contain;
+            -webkit-font-smoothing: antialiased;
+        }
+        .safe-bottom {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+        .portal-focus:focus-visible {
+            outline: 2px solid #0284c7;
+            outline-offset: 2px;
+        }
+        .cp-app-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.08);
+        }
+        .cp-app-icon-btn {
+            position: relative;
+            width: 36px;
+            height: 36px;
+            border-radius: 9999px;
+            background: #f0f9ff;
+            border: 1px solid #e0f2fe;
+            color: #0369a1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+            user-select: none;
+        }
+        .cp-app-icon-btn:hover {
+            background: #e0f2fe;
+        }
+        .cp-app-icon-btn:active {
+            transform: scale(0.93);
+        }
+        .cp-notif-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
+            border-radius: 9999px;
+            background: #e11d48;
+            color: #ffffff;
+            font-size: 9.5px;
+            font-weight: 800;
+            font-family: "Inter", sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(225, 29, 72, 0.4);
+            border: 2px solid #ffffff;
+        }
+        .cp-more-menu {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            width: 215px;
+            border-radius: 14px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.2);
+            padding: 6px 0;
+            z-index: 50;
+            font-size: 13px;
+        }
+        .cp-more-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 9px 14px;
+            color: #1e293b;
+            text-decoration: none;
+            background: transparent;
+            border: 0;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+        .cp-more-item:hover {
+            background: #f0f9ff;
+            color: #0369a1;
+        }
+        .cp-more-item.danger {
+            color: #e11d48;
+        }
+        .cp-more-item.danger:hover {
+            background: #fff1f2;
+            color: #be123c;
+        }
+        .cp-desktop-nav {
+            display: none;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .cp-desktop-nav-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #475569;
+            text-decoration: none;
+            white-space: nowrap;
+            border: 1px solid transparent;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .cp-desktop-nav-link:hover {
+            background: #f0f9ff;
+            color: #0369a1;
+        }
+        .cp-desktop-nav-link.active {
+            background: #e0f2fe;
+            color: #0369a1;
+            border-color: #bae6fd;
+        }
         .portal-magenta-hero {
-            background: radial-gradient(circle at 90% 10%, rgba(56, 189, 248, 0.22), transparent 48%),
-                        linear-gradient(135deg, #07192f 0%, #0b2c52 58%, #0e4376 100%);
+            position: relative;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.28), transparent 46%),
+                radial-gradient(circle at 12% 85%, rgba(14, 165, 233, 0.18), transparent 50%),
+                linear-gradient(145deg, #07192f 0%, #0b2c52 55%, #0e4376 100%);
+            border-bottom-left-radius: 26px;
+            border-bottom-right-radius: 26px;
+            box-shadow: 0 12px 28px -12px rgba(7, 25, 47, 0.42);
+        }
+        .portal-magenta-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+            background-size: 28px 28px;
+            pointer-events: none;
+        }
+        /* Native Mobile 5-Tab Bottom App Bar */
+        .cp-bottom-nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-top: 1px solid #e2e8f0;
+            box-shadow: 0 -6px 22px -6px rgba(15, 23, 42, 0.12);
+            user-select: none;
+        }
+        .cp-bottom-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            max-width: 640px;
+            margin: 0 auto;
+        }
+        .cp-bottom-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 3px;
+            height: 58px;
+            padding-bottom: 6px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #64748b;
+            text-decoration: none;
+            transition: color 0.15s ease, transform 0.1s ease;
+        }
+        .cp-bottom-tab:active {
+            transform: scale(0.92);
+        }
+        .cp-bottom-tab.active {
+            color: #0369a1;
+            font-weight: 800;
+        }
+        .cp-tab-icon-wrap {
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            transition: all 0.18s ease;
+        }
+        .cp-bottom-tab.active .cp-tab-icon-wrap {
+            width: 42px;
+            height: 42px;
+            margin-top: -20px;
+            background: linear-gradient(135deg, #0284c7 0%, #0b2c52 100%);
+            color: #ffffff;
+            box-shadow: 0 8px 18px -4px rgba(2, 132, 199, 0.55);
+            border: 4px solid #eef3f8;
+        }
+        .cp-desktop-footer {
+            display: none;
+        }
+        .cp-main-container {
+            max-width: 672px;
+            margin: 0 auto;
+            padding: 0 12px 92px 12px;
+        }
+        @media (min-width: 640px) {
+            .cp-desktop-nav {
+                display: block;
+            }
+            .cp-bottom-nav {
+                display: none;
+            }
+            .cp-desktop-footer {
+                display: block;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                z-index: 30;
+                background: rgba(255, 255, 255, 0.95);
+                backdrop-filter: blur(10px);
+                border-top: 1px solid #e2e8f0;
+            }
+            .cp-main-container {
+                padding: 0 16px 72px 16px;
+            }
         }
     </style>
     @stack('styles')
-    <style>html { scrollbar-gutter: stable; }</style>
 </head>
-<body class="min-h-screen bg-[#f1f5f9] text-slate-800 antialiased" style="background-color: #f1f5f9;">
-    <a href="#portal-content" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-xs">{{ __('Skip to content') }}</a>
+<body>
     @php
         $unreadCustomerNotifications = 0;
         try {
@@ -49,177 +299,138 @@
             $unreadCustomerNotifications = 0;
         }
         $navItems = [
-            ['Home', 'home', ['customer.portal.dashboard', 'customer.portal.dashboard'], 'customer.portal.dashboard'],
-            ['My Internet', 'internet', ['customer.portal.package'], 'customer.portal.package'],
-            ['Billing', 'billing', ['customer.portal.invoices', 'customer.portal.invoice', 'customer.portal.payments', 'customer.portal.payment'], 'customer.portal.invoices'],
-            ['Support', 'support', ['customer.portal.tickets', 'customer.portal.ticket'], 'customer.portal.tickets'],
-            ['Account', 'account', ['customer.portal.profile', 'customer.portal.profile', 'customer.portal.password.*'], 'customer.portal.profile'],
+            ['হোম', 'home', ['customer.portal.dashboard'], 'customer.portal.dashboard'],
+            ['ইন্টারনেট', 'internet', ['customer.portal.package', 'customer.portal.package.*'], 'customer.portal.package'],
+            ['বিল', 'billing', ['customer.portal.invoices', 'customer.portal.invoice', 'customer.portal.payments', 'customer.portal.payment', 'customer.portal.payment.*'], 'customer.portal.invoices'],
+            ['সাপোর্ট', 'support', ['customer.portal.tickets', 'customer.portal.ticket', 'customer.portal.live-chat', 'customer.portal.faq'], 'customer.portal.tickets'],
+            ['অ্যাকাউন্ট', 'account', ['customer.portal.profile', 'customer.portal.password.*', 'customer.portal.about'], 'customer.portal.profile'],
         ];
     @endphp
 
-    <div class="min-h-screen pb-24 sm:pb-8">
-        {{-- Sticky White Top App Bar --}}
-        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-            <div class="max-w-2xl mx-auto px-3.5 sm:px-4 py-2.5">
-                <div class="flex items-center justify-between gap-2.5">
-                    <a href="{{ route('customer.portal.dashboard') }}" class="portal-focus min-w-0 flex items-center rounded-xl pr-1" style="gap: 10px; text-decoration: none;">
-                        @if($portalLogoUrl)
-                            <img src="{{ $portalLogoUrl }}"
-                                 alt="{{ $portalBrand }}"
-                                 style="height: 38px; width: auto; max-width: 120px; object-fit: contain; flex-shrink: 0; border-radius: 6px;">
-                        @else
-                            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#e11d74] via-[#d80e6e] to-[#841268] text-white flex items-center justify-center font-extrabold text-sm shadow-[0_3px_10px_rgba(216,14,110,0.22)] ring-1 ring-white/25 flex-shrink-0">
-                                <i class="fas fa-wifi text-xs"></i>
-                            </div>
-                        @endif
-                        <div class="min-w-0" style="display: flex; flex-direction: column; justify-content: center; gap: 0;">
-                            <span style="font-size: 15px; font-weight: 800; color: {{ $portalAccent }}; line-height: 1.4; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                {{ $portalBrand }}
-                            </span>
-                            @if($portalTagline !== '')
-                                <span style="font-size: 10.5px; font-weight: 600; color: #475569; line-height: 1.4; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                    {{ $portalTagline }}
-                                </span>
-                            @endif
+    <div style="min-height: 100vh;">
+        {{-- Sticky Native-Style App Top Bar --}}
+        <header class="cp-app-topbar">
+            <div style="max-width: 672px; margin: 0 auto; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <a href="{{ route('customer.portal.dashboard') }}" class="portal-focus" style="display: flex; align-items: center; gap: 9px; min-width: 0; text-decoration: none;">
+                    @if($portalLogoUrl)
+                        <img src="{{ $portalLogoUrl }}"
+                             alt="{{ $portalBrand }}"
+                             style="height: 36px; width: auto; max-width: 110px; object-fit: contain; flex-shrink: 0; border-radius: 7px;">
+                    @else
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0284c7 0%, #0b2c52 100%); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0;">
+                            <i class="fas fa-wifi" style="font-size: 13px;"></i>
                         </div>
+                    @endif
+                    <div style="min-width: 0; display: flex; flex-direction: column; justify-content: center;">
+                        <span style="font-size: 14.5px; font-weight: 800; color: {{ $portalAccent }}; line-height: 1.38; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            {{ $portalBrand }}
+                        </span>
+                        @if($portalTagline !== '')
+                            <span style="font-size: 10px; font-weight: 600; color: #64748b; line-height: 1.35; padding: 0 0 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ $portalTagline }}
+                            </span>
+                        @endif
+                    </div>
+                </a>
+
+                <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                    <a href="{{ route('customer.portal.notifications') }}" aria-label="{{ __('নোটিফিকেশন') }}" class="cp-app-icon-btn portal-focus">
+                        <i class="fas fa-bell" style="font-size: 13px;" aria-hidden="true"></i>
+                        @if($unreadCustomerNotifications > 0)
+                            <span class="cp-notif-badge">{{ min($unreadCustomerNotifications, 99) }}</span>
+                        @endif
                     </a>
 
-                    <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                        <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.notifications') ? route('customer.portal.notifications') : route('customer.portal.dashboard') }}"
-                           aria-label="{{ __('Notifications') }}"
-                           title="{{ __('Notifications') }}"
-                           class="portal-focus relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95">
-                            <i class="fas fa-bell text-xs" aria-hidden="true"></i>
-                            @if($unreadCustomerNotifications > 0)
-                                <span aria-label="{{ trans_choice(':count unread notifications|:count unread notifications', $unreadCustomerNotifications, ['count' => $unreadCustomerNotifications]) }}"
-                                      class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#d80e6e] text-white text-[9px] font-extrabold flex items-center justify-center shadow-xs ring-2 ring-white">
-                                    {{ min($unreadCustomerNotifications, 99) }}
+                    <a href="{{ route('customer.portal.messages') }}" aria-label="{{ __('মেসেজ') }}" class="cp-app-icon-btn portal-focus">
+                        <i class="fas fa-comment-dots" style="font-size: 13px;" aria-hidden="true"></i>
+                    </a>
+
+                    <div style="position: relative;" id="portal-more-menu-wrap">
+                        <button type="button" id="portal-more-menu-btn" aria-expanded="false" aria-controls="portal-more-menu" aria-label="{{ __('আরও অপশন') }}" class="cp-app-icon-btn portal-focus">
+                            <i class="fas fa-ellipsis-vertical" style="font-size: 13px;" aria-hidden="true"></i>
+                        </button>
+
+                        <div id="portal-more-menu" class="cp-more-menu" style="display: none;">
+                            <a href="{{ route('locale.switch', ['lang' => app()->getLocale() === 'bn' ? 'en' : 'bn']) }}" class="cp-more-item" style="justify-content: space-between;">
+                                <span style="display: inline-flex; align-items: center; gap: 10px;">
+                                    <i class="fas fa-language" style="width: 16px; text-align: center; color: #0284c7;"></i>
+                                    <span>{{ __('ভাষা') }}</span>
                                 </span>
-                            @endif
-                        </a>
-
-                        <a href="{{ \Illuminate\Support\Facades\Route::has('customer.portal.messages') ? route('customer.portal.messages') : route('customer.portal.dashboard') }}"
-                           aria-label="{{ __('Messages') }}"
-                           title="{{ __('Messages') }}"
-                           class="portal-focus w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95">
-                            <i class="fas fa-comment-dots text-xs" aria-hidden="true"></i>
-                        </a>
-
-                        <div class="relative" id="portal-more-menu-wrap">
-                            <button type="button"
-                                    id="portal-more-menu-btn"
-                                    aria-expanded="false"
-                                    aria-controls="portal-more-menu"
-                                    aria-label="{{ __('More options') }}"
-                                    title="{{ __('More options') }}"
-                                    class="portal-focus w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fdf0f6] hover:bg-pink-100 border border-pink-100 text-[#c20d65] flex items-center justify-center transition active:scale-95 cursor-pointer">
-                                <i class="fas fa-ellipsis-vertical text-xs" aria-hidden="true"></i>
-                            </button>
-
-                            <div id="portal-more-menu"
-                                 class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-pink-100 shadow-xl py-1.5 z-50 text-xs">
-                                <a href="{{ route('locale.switch', ['lang' => app()->getLocale() === 'bn' ? 'en' : 'bn']) }}"
-                                   class="flex items-center justify-between px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
-                                    <span class="flex items-center gap-2.5">
-                                        <i class="fas fa-language w-4 text-center text-[#c20d65]"></i>
-                                        <span>{{ __('Language') }}</span>
-                                    </span>
-                                    <span class="rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#c20d65]">
-                                        {{ app()->getLocale() === 'bn' ? 'EN' : 'বাংলা' }}
-                                    </span>
-                                </a>
-
-                                <a href="{{ route('customer.portal.profile') }}"
-                                   class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
-                                    <i class="fas fa-user w-4 text-center text-[#c20d65]"></i>
-                                    <span>{{ __('Profile') }}</span>
-                                </a>
-
-                                <a href="{{ route('customer.portal.password.edit') }}"
-                                   class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
-                                    <i class="fas fa-key w-4 text-center text-[#c20d65]"></i>
-                                    <span>{{ __('Change Password') }}</span>
-                                </a>
-
-                                <a href="{{ route('customer.portal.about') }}"
-                                   class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-pink-50/70 hover:text-[#c20d65] transition">
-                                    <i class="fas fa-circle-info w-4 text-center text-[#c20d65]"></i>
-                                    <span>{{ __('About App') }}</span>
-                                </a>
-
-                                <div class="my-1 border-t border-slate-100"></div>
-
-                                <form method="POST" action="{{ route('customer.portal.logout') }}">
-                                    @csrf
-                                    <button type="submit"
-                                            class="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-600 hover:bg-rose-50 font-semibold transition cursor-pointer">
-                                        <i class="fas fa-arrow-right-from-bracket w-4 text-center"></i>
-                                        <span>{{ __('Logout') }}</span>
-                                    </button>
-                                </form>
-                            </div>
+                                <span style="border-radius: 9999px; background: #e0f2fe; padding: 2px 8px; font-size: 10px; font-weight: 800; color: #0369a1;">
+                                    {{ app()->getLocale() === 'bn' ? 'EN' : 'বাংলা' }}
+                                </span>
+                            </a>
+                            <a href="{{ route('customer.portal.profile') }}" class="cp-more-item">
+                                <i class="fas fa-user" style="width: 16px; text-align: center; color: #0284c7;"></i>
+                                <span>{{ __('প্রোফাইল') }}</span>
+                            </a>
+                            <a href="{{ route('customer.portal.password.edit') }}" class="cp-more-item">
+                                <i class="fas fa-key" style="width: 16px; text-align: center; color: #0284c7;"></i>
+                                <span>{{ __('পাসওয়ার্ড পরিবর্তন') }}</span>
+                            </a>
+                            <a href="{{ route('customer.portal.about') }}" class="cp-more-item">
+                                <i class="fas fa-circle-info" style="width: 16px; text-align: center; color: #0284c7;"></i>
+                                <span>{{ __('আমাদের সম্পর্কে') }}</span>
+                            </a>
+                            <div style="height: 1px; background: #f1f5f9; margin: 5px 0;"></div>
+                            <form method="POST" action="{{ route('customer.portal.logout') }}" style="margin: 0;">
+                                @csrf
+                                <button type="submit" class="cp-more-item danger">
+                                    <i class="fas fa-arrow-right-from-bracket" style="width: 16px; text-align: center;"></i>
+                                    <span>{{ __('লগআউট') }}</span>
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>
             </div>
         </header>
 
-        {{-- Desktop Navigation Strip (Above Hero so floating card never overlaps nav) --}}
-        <nav aria-label="{{ __('Customer portal navigation') }}" class="hidden sm:block border-b border-pink-100 bg-white/95 backdrop-blur">
-            <div class="mx-auto flex max-w-2xl items-center justify-between gap-1.5 overflow-x-auto px-4 py-2">
+        {{-- Desktop Navigation Strip --}}
+        <nav aria-label="{{ __('Customer portal navigation') }}" class="cp-desktop-nav">
+            <div style="max-width: 672px; margin: 0 auto; padding: 7px 14px; display: flex; align-items: center; justify-content: space-between; gap: 6px; overflow-x: auto;">
                 @foreach($navItems as [$label, $icon, $patterns, $routeName])
                     @php($isActive = request()->routeIs(...$patterns))
-                    <a href="{{ route($routeName) }}"
-                       class="flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ $isActive ? 'bg-pink-50 text-[#d80e6e] border border-pink-200/80' : 'text-slate-600 hover:bg-pink-50/40 hover:text-[#d80e6e]' }}"
-                       @if($isActive) aria-current="page" @endif>
+                    <a href="{{ route($routeName) }}" class="cp-desktop-nav-link {{ $isActive ? 'active' : '' }}" @if($isActive) aria-current="page" @endif>
                         @switch($icon)
-                            @case('home')
-                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/></svg>
-                                @break
-                            @case('internet')
-                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>
-                                @break
-                            @case('billing')
-                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18l-3-2-2.5 2-2.5-2-2.5 2-2.5-2-3 2V3Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
-                                @break
-                            @case('support')
-                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><path d="M21 15a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M3 15a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/><path d="M18 17v1a3 3 0 0 1-3 3h-3"/></svg>
-                                @break
-                            @case('account')
-                                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.75"/><path d="M7 18.2a5.5 5.5 0 0 1 10 0"/></svg>
-                                @break
+                            @case('home') <i class="fas fa-house" style="font-size: 12px;"></i> @break
+                            @case('internet') <i class="fas fa-wifi" style="font-size: 12px;"></i> @break
+                            @case('billing') <i class="fas fa-file-invoice" style="font-size: 12px;"></i> @break
+                            @case('support') <i class="fas fa-headset" style="font-size: 12px;"></i> @break
+                            @case('account') <i class="fas fa-circle-user" style="font-size: 12px;"></i> @break
                         @endswitch
-                        <span>{{ __($label) }}</span>
+                        <span>{{ $label }}</span>
                     </a>
                 @endforeach
             </div>
         </nav>
 
         @hasSection('hero')
-            <div class="portal-magenta-hero text-white rounded-b-[26px] shadow-md">
-                <div class="max-w-2xl mx-auto px-4 pt-3.5 pb-8">
+            <div class="portal-magenta-hero" style="color: #ffffff;">
+                <div style="position: relative; z-index: 1; max-width: 672px; margin: 0 auto; padding: 14px 16px 36px 16px;">
                     @yield('hero')
                 </div>
             </div>
         @endif
 
         {{-- Main Content --}}
-        <main id="portal-content" tabindex="-1" class="max-w-2xl mx-auto px-3.5 sm:px-4 pb-4 sm:pb-16 @hasSection('hero') -mt-6 @else pt-4 @endif">
+        <main id="portal-content" tabindex="-1" class="cp-main-container" style="@hasSection('hero') margin-top: -24px; position: relative; z-index: 10; @else padding-top: 14px; @endif">
             @if(session('success'))
-                <div role="status" class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 shadow-xs">
-                    <i class="fas fa-circle-check mr-1.5 text-emerald-600"></i>{{ session('success') }}
+                <div role="status" style="margin-bottom: 12px; border-radius: 12px; border: 1px solid #a7f3d0; background: #ecfdf5; padding: 10px 13px; font-size: 12.5px; font-weight: 600; color: #065f46; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-circle-check" style="color: #059669;"></i>
+                    <span>{{ session('success') }}</span>
                 </div>
             @endif
             @if(session('error'))
-                <div role="alert" class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 shadow-xs">
-                    <i class="fas fa-circle-exclamation mr-1.5 text-rose-600"></i>{{ session('error') }}
-                    <button type="button" onclick="window.location.reload()" class="ml-2 font-semibold underline">{{ __('Retry') }}</button>
+                <div role="alert" style="margin-bottom: 12px; border-radius: 12px; border: 1px solid #fecdd3; background: #fff1f2; padding: 10px 13px; font-size: 12.5px; font-weight: 600; color: #9f1239; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-circle-exclamation" style="color: #e11d48;"></i>
+                    <span>{{ session('error') }}</span>
                 </div>
             @endif
             @if($errors->any())
-                <div role="alert" tabindex="-1" class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 shadow-xs">
-                    <p class="font-semibold">{{ __('Please check the highlighted fields.') }}</p>
-                    <ul class="mt-1 list-disc pl-4">
+                <div role="alert" tabindex="-1" style="margin-bottom: 12px; border-radius: 12px; border: 1px solid #fecdd3; background: #fff1f2; padding: 10px 13px; font-size: 12px; color: #9f1239;">
+                    <p style="margin: 0; font-weight: 700;">{{ __('দয়া করে নিচের তথ্যগুলো যাচাই করুন।') }}</p>
+                    <ul style="margin: 4px 0 0 0; padding-left: 18px;">
                         @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
                     </ul>
                 </div>
@@ -227,52 +438,40 @@
             @yield('content')
         </main>
 
-        <footer class="hidden sm:block sm:fixed sm:bottom-0 sm:inset-x-0 z-30 border-t border-pink-100/80 bg-white/95 backdrop-blur-md">
-            <div class="mx-auto max-w-2xl px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-slate-500 text-center sm:text-left">
-                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-1.5 gap-y-0.5 leading-snug">
-                    <span>{{ $globalSettings['footer_copyright_text'] ?? ('© ' . date('Y') . ' SomitySoft SaaS. All rights reserved.') }}</span>
-                    @if(($globalSettings['show_developer_credit'] ?? '1') == '1' && !empty($globalSettings['footer_developed_by']))
-                        <span class="hidden sm:inline text-slate-300">|</span>
-                        <a href="{{ $globalSettings['footer_developer_url'] ?? 'https://www.deeptouchit.com' }}" target="_blank" rel="noopener noreferrer" class="font-bold text-[#c20d65] hover:underline">
-                            {{ $globalSettings['footer_developed_by'] }}
-                        </a>
-                    @endif
-                </div>
-                <div class="text-[10.5px] font-mono text-slate-400 flex-shrink-0">
-                    {{ $globalSettings['app_version'] ?? 'v3.2 Enterprise' }}
-                </div>
+        <footer class="cp-desktop-footer">
+            <div style="max-width: 672px; margin: 0 auto; padding: 9px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; color: #64748b;">
+                <span>&copy; {{ date('Y') }} {{ $portalBrand }}</span>
+                <span style="font-family: monospace; color: #94a3b8;">{{ __('সুরক্ষিত গ্রাহক পোর্টাল') }}</span>
             </div>
         </footer>
     </div>
 
-    {{-- Mobile 5-Tab Bottom App Navigation --}}
-    <nav aria-label="{{ __('Customer portal navigation') }}" class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200/80 safe-bottom sm:hidden shadow-[0_-4px_16px_rgba(15,23,42,0.05)]">
-        <div class="grid grid-cols-5">
+    {{-- Mobile Native 5-Tab Bottom App Navigation --}}
+    <nav aria-label="{{ __('Customer portal navigation') }}" class="cp-bottom-nav safe-bottom">
+        <div class="cp-bottom-grid">
             @foreach($navItems as [$label, $icon, $patterns, $routeName])
                 @php($isActive = request()->routeIs(...$patterns))
-                <a href="{{ route($routeName) }}"
-                   class="portal-focus relative flex flex-col items-center justify-end gap-1 h-14 pb-1.5 text-[11px] leading-none transition active:scale-95 {{ $isActive ? 'text-[#e10b72] font-semibold' : 'text-slate-500 font-medium hover:text-slate-800' }}"
-                   @if($isActive) aria-current="page" @endif>
-                    <span class="flex items-center justify-center transition {{ $isActive ? 'w-10 h-10 -mt-5 rounded-full bg-white shadow-md ring-4 ring-pink-50/90 text-[#e10b72]' : 'w-6 h-6' }}">
-                    @switch($icon)
-                        @case('home')
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="{{ $isActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isActive ? '1.5' : '1.9' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/></svg>
-                            @break
-                        @case('internet')
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.25" fill="currentColor" stroke="none"/></svg>
-                            @break
-                        @case('billing')
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="{{ $isActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isActive ? '1.5' : '1.9' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18l-3-2-2.5 2-2.5-2-2.5 2-2.5-2-3 2V3Z"/><path d="M8 8h8" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/><path d="M8 12h8" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/><path d="M8 16h5" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/></svg>
-                            @break
-                        @case('support')
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><path d="M21 15a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M3 15a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/><path d="M18 17v1a3 3 0 0 1-3 3h-3"/></svg>
-                            @break
-                        @case('account')
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="{{ $isActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isActive ? '1.5' : '1.9' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.75" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/><path d="M7 18.2a5.5 5.5 0 0 1 10 0" stroke="{{ $isActive ? '#ffffff' : 'currentColor' }}"/></svg>
-                            @break
-                    @endswitch
+                <a href="{{ route($routeName) }}" class="cp-bottom-tab portal-focus {{ $isActive ? 'active' : '' }}" @if($isActive) aria-current="page" @endif>
+                    <span class="cp-tab-icon-wrap">
+                        @switch($icon)
+                            @case('home')
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="{{ $isActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isActive ? '1.6' : '2' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/></svg>
+                                @break
+                            @case('internet')
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor" stroke="none"/></svg>
+                                @break
+                            @case('billing')
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18l-3-2-2.5 2-2.5-2-2.5 2-2.5-2-3 2V3Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
+                                @break
+                            @case('support')
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><path d="M21 15a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M3 15a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/><path d="M18 17v1a3 3 0 0 1-3 3h-3"/></svg>
+                                @break
+                            @case('account')
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="2.75"/><path d="M7 18.2a5.5 5.5 0 0 1 10 0"/></svg>
+                                @break
+                        @endswitch
                     </span>
-                    <span class="truncate max-w-full px-0.5">{{ __($label) }}</span>
+                    <span style="max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ $label }}</span>
                 </a>
             @endforeach
         </div>
@@ -288,20 +487,21 @@
 
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const isHidden = menu.classList.toggle('hidden');
-                btn.setAttribute('aria-expanded', (!isHidden).toString());
+                const isHidden = menu.style.display === 'none';
+                menu.style.display = isHidden ? 'block' : 'none';
+                btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
             });
 
             document.addEventListener('click', (e) => {
-                if (!wrap.contains(e.target) && !menu.classList.contains('hidden')) {
-                    menu.classList.add('hidden');
+                if (!wrap.contains(e.target) && menu.style.display !== 'none') {
+                    menu.style.display = 'none';
                     btn.setAttribute('aria-expanded', 'false');
                 }
             });
 
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && !menu.classList.contains('hidden')) {
-                    menu.classList.add('hidden');
+                if (e.key === 'Escape' && menu.style.display !== 'none') {
+                    menu.style.display = 'none';
                     btn.setAttribute('aria-expanded', 'false');
                 }
             });
@@ -315,12 +515,10 @@
             form.setAttribute('aria-busy', 'true');
             form.querySelectorAll('button[type="submit"], button:not([type])').forEach((button) => {
                 button.disabled = true;
-                button.classList.add('opacity-70', 'cursor-wait');
-                button.dataset.originalLabel = button.textContent;
-                button.textContent = '{{ __('Processing...') }}';
+                button.style.opacity = '0.7';
             });
         });
     </script>
-    <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/customer-portal-sw.js', { scope: '/portal/' }).catch(() => {})); }</script>
+    <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/customer-portal-sw.js', { scope: '/customer/' }).catch(() => {})); }</script>
 </body>
 </html>

@@ -8,13 +8,20 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
+        user-select: none;
     }
     .cpd-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
-        padding: 14px;
+        border-radius: 16px;
+        box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.16), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+        padding: 15px;
+    }
+    .cpd-btn-primary:active,
+    .cpd-btn-outline:active,
+    .cpd-quick-tile:active,
+    .cpd-list-row:active {
+        transform: scale(0.96);
     }
     .cpd-top-grid {
         display: grid;
@@ -78,8 +85,8 @@
     .cpd-quick-tile {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 10px 6px;
+        border-radius: 14px;
+        padding: 11px 6px 10px 6px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -87,12 +94,12 @@
         gap: 6px;
         text-align: center;
         text-decoration: none;
-        color: #1e293b;
+        color: #0f172a;
         font-size: 11px;
         font-weight: 700;
         line-height: 1.25;
-        box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.05);
-        transition: border-color 0.15s ease, transform 0.12s ease;
+        box-shadow: 0 4px 10px -6px rgba(15, 23, 42, 0.12);
+        transition: border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
     }
     .cpd-quick-tile:hover {
         border-color: #bae6fd;
@@ -212,15 +219,21 @@
 @endpush
 
 @section('hero')
-<div style="display: flex; align-items: center; gap: 12px; padding-bottom: 12px;">
-    <div style="width: 46px; height: 46px; border-radius: 9999px; background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.6); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0;">
-        {{ mb_strtoupper(mb_substr($customer->name ?? 'C', 0, 1, 'UTF-8'), 'UTF-8') }}
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+        <div style="width: 48px; height: 48px; border-radius: 9999px; background: linear-gradient(135deg, rgba(56,189,248,0.32), rgba(255,255,255,0.16)); border: 2px solid rgba(255,255,255,0.75); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 19px; flex-shrink: 0; box-shadow: 0 6px 16px rgba(0,0,0,0.18);">
+            {{ mb_strtoupper(mb_substr($customer->name ?? 'C', 0, 1, 'UTF-8'), 'UTF-8') }}
+        </div>
+        <div style="min-width: 0;">
+            <p style="margin: 0; font-size: 11.5px; color: #bae6fd; line-height: 1.25;">{{ __('স্বাগতম,') }}</p>
+            <h2 id="dashboard-title" style="margin: 0; font-size: 18.5px; font-weight: 800; color: #ffffff; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $customer->name }}</h2>
+            <p style="margin: 1px 0 0 0; font-size: 11.5px; color: #cbd5e1; font-family: 'Inter', monospace;">ID: {{ $customer->customer_id }}</p>
+        </div>
     </div>
-    <div style="min-width: 0;">
-        <p style="margin: 0; font-size: 11px; color: #bae6fd; line-height: 1.25;">{{ __('স্বাগতম,') }}</p>
-        <h2 id="dashboard-title" style="margin: 0; font-size: 18px; font-weight: 800; color: #ffffff; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $customer->name }}</h2>
-        <p style="margin: 1px 0 0 0; font-size: 11.5px; color: #cbd5e1; font-family: monospace;">{{ __('কাস্টমার আইডি') }}: {{ $customer->customer_id }}</p>
-    </div>
+    <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 9999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); font-size: 11px; font-weight: 700; color: #e0f2fe; flex-shrink: 0;">
+        <span style="width: 7px; height: 7px; border-radius: 9999px; background: {{ (isset($usageSummary['is_online']) ? (bool) $usageSummary['is_online'] : strtolower((string) ($customer->online_status ?? '')) === 'online') ? '#4ade80' : '#94a3b8' }};"></span>
+        <span>{{ (isset($usageSummary['is_online']) ? (bool) $usageSummary['is_online'] : strtolower((string) ($customer->online_status ?? '')) === 'online') ? __('অনলাইন') : __('অফলাইন') }}</span>
+    </span>
 </div>
 @endsection
 
