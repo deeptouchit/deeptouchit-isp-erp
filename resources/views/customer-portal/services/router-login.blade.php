@@ -108,19 +108,35 @@
     }
     .cpr-gw-tile {
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 7px;
-        height: 40px;
-        border-radius: 10px;
+        gap: 2px;
+        padding: 10px 8px;
+        border-radius: 11px;
         border: 1px solid #e2e8f0;
         background: #f8fafc;
         color: #0f172a;
+        text-decoration: none;
+        text-align: center;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .cpr-gw-brand {
+        font-size: 11px;
+        font-weight: 700;
+        color: #475569;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+    .cpr-gw-ip {
         font-size: 12.5px;
         font-weight: 800;
         font-family: 'Inter', monospace;
-        text-decoration: none;
-        transition: border-color 0.15s ease, background-color 0.15s ease;
+        color: #0b2c52;
+        line-height: 1.2;
     }
     .cpr-gw-tile:hover {
         border-color: #7dd3fc;
@@ -218,10 +234,19 @@
             </h3>
         </div>
         <div class="cpr-gw-grid">
-            @foreach (['192.168.0.1', '192.168.1.1', '192.168.31.1', '192.168.10.1', '192.168.2.1', '192.168.50.1', '192.168.100.1', '10.0.0.1'] as $gw)
+            @foreach ([
+                ['192.168.0.1', 'TP-Link / Tenda / D-Link'],
+                ['192.168.1.1', 'Netis / Linksys / ONU'],
+                ['192.168.31.1', 'Xiaomi / Mi Router'],
+                ['192.168.10.1', 'TOTOLINK / Cudy'],
+                ['192.168.2.1', 'Belkin / Edimax'],
+                ['192.168.50.1', 'ASUS Router'],
+                ['192.168.100.1', 'Huawei ONU'],
+                ['10.0.0.1', __('অন্যান্য রাউটার')],
+            ] as [$gw, $gwBrand])
                 <a href="http://{{ $gw }}" target="_blank" rel="noopener noreferrer" class="cpr-gw-tile">
-                    <i class="fas fa-wifi" style="font-size: 11px; color: #0284c7;"></i>
-                    <span>{{ $gw }}</span>
+                    <span class="cpr-gw-brand">{{ $gwBrand }}</span>
+                    <span class="cpr-gw-ip">{{ $gw }}</span>
                 </a>
             @endforeach
         </div>
