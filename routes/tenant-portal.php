@@ -11,6 +11,12 @@ Route::middleware(CustomerPortalNoStore::class)->group(function () {
     Route::get('/about', [PublicPortalPageController::class, 'about'])->name('tenant.portal.about');
     Route::get('/packages', [PublicPortalPageController::class, 'packages'])->name('tenant.portal.packages');
     Route::get('/services', [PublicPortalPageController::class, 'services'])->name('tenant.portal.services');
+    Route::get('/services/ftp', [PublicPortalPageController::class, 'serviceFtp'])->name('tenant.portal.services.ftp');
+    Route::get('/services/live-tv', [PublicPortalPageController::class, 'serviceLiveTv'])->name('tenant.portal.services.live-tv');
+    Route::get('/services/music', [PublicPortalPageController::class, 'serviceMusic'])->name('tenant.portal.services.music');
+    Route::get('/services/newspaper', [PublicPortalPageController::class, 'serviceNewspaper'])->name('tenant.portal.services.newspaper');
+    Route::get('/services/islamic-video', [PublicPortalPageController::class, 'serviceIslamicVideo'])->name('tenant.portal.services.islamic-video');
+    Route::get('/services/islamic-books', [PublicPortalPageController::class, 'serviceIslamicBooks'])->name('tenant.portal.services.islamic-books');
     Route::get('/new-connection', [PublicPortalPageController::class, 'newConnection'])->name('tenant.portal.new-connection');
     Route::get('/contact', [PublicPortalPageController::class, 'contact'])->name('tenant.portal.contact');
 });

@@ -36,6 +36,36 @@ class PublicPortalPageController extends Controller
         return $this->renderPage($request, 'tenant-portal.services');
     }
 
+    public function serviceFtp(Request $request): View
+    {
+        return $this->renderPage($request, 'tenant-portal.services.ftp');
+    }
+
+    public function serviceLiveTv(Request $request): View
+    {
+        return $this->renderPage($request, 'tenant-portal.services.live-tv');
+    }
+
+    public function serviceMusic(Request $request): View
+    {
+        return $this->renderPage($request, 'tenant-portal.services.music');
+    }
+
+    public function serviceNewspaper(Request $request): View
+    {
+        return $this->renderPage($request, 'tenant-portal.services.newspaper');
+    }
+
+    public function serviceIslamicVideo(Request $request): View
+    {
+        return $this->renderPage($request, 'tenant-portal.services.islamic-video');
+    }
+
+    public function serviceIslamicBooks(Request $request): View
+    {
+        return $this->renderPage($request, 'tenant-portal.services.islamic-books');
+    }
+
     public function newConnection(Request $request): View
     {
         $tenant = $this->resolveTenant($request);

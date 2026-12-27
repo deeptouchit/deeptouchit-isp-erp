@@ -207,7 +207,7 @@
 <section class="svc-container">
     <div class="svc-grid-3">
         {{-- 1. FTP Server --}}
-        <div class="svc-card">
+        <a href="{{ route('tenant.portal.services.ftp') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
             </div>
@@ -215,10 +215,10 @@
                 <h3 class="svc-card-title">{{ __('এফটিপি সার্ভার') }}</h3>
                 <p class="svc-card-desc">{{ __('হাই-স্পিড ডাউনলোড') }}</p>
             </div>
-        </div>
+        </a>
 
         {{-- 2. Live TV --}}
-        <div class="svc-card">
+        <a href="{{ route('tenant.portal.services.live-tv') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
             </div>
@@ -226,10 +226,10 @@
                 <h3 class="svc-card-title">{{ __('লাইভ টিভি') }}</h3>
                 <p class="svc-card-desc">{{ __('জনপ্রিয় সব চ্যানেল') }}</p>
             </div>
-        </div>
+        </a>
 
         {{-- 3. Music --}}
-        <div class="svc-card">
+        <a href="{{ route('tenant.portal.services.music') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             </div>
@@ -237,10 +237,10 @@
                 <h3 class="svc-card-title">{{ __('গান ও মিউজিক') }}</h3>
                 <p class="svc-card-desc">{{ __('লেটেস্ট কালেকশন') }}</p>
             </div>
-        </div>
+        </a>
 
         {{-- 4. Newspaper --}}
-        <div class="svc-card">
+        <a href="{{ route('tenant.portal.services.newspaper') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
             </div>
@@ -248,10 +248,10 @@
                 <h3 class="svc-card-title">{{ __('খবরের কাগজ') }}</h3>
                 <p class="svc-card-desc">{{ __('সব পত্রিকা একসাথে') }}</p>
             </div>
-        </div>
+        </a>
 
         {{-- 5. Islamic Video --}}
-        <div class="svc-card">
+        <a href="{{ route('tenant.portal.services.islamic-video') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
             </div>
@@ -259,10 +259,10 @@
                 <h3 class="svc-card-title">{{ __('ইসলামী ভিডিও') }}</h3>
                 <p class="svc-card-desc">{{ __('দ্বীনি আলোচনা') }}</p>
             </div>
-        </div>
+        </a>
 
         {{-- 6. Islamic Books --}}
-        <div class="svc-card">
+        <a href="{{ route('tenant.portal.services.islamic-books') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
             </div>
@@ -270,7 +270,7 @@
                 <h3 class="svc-card-title">{{ __('ইসলামী বই') }}</h3>
                 <p class="svc-card-desc">{{ __('পিডিএফ লাইব্রেরি') }}</p>
             </div>
-        </div>
+        </a>
     </div>
 </section>
 
