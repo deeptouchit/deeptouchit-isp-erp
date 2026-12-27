@@ -395,28 +395,76 @@
             flex-direction: column;
             min-height: 0;
         }
-        .tv-cats {
-            padding: 10px 12px;
+        .tv-cats-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
             border-bottom: 1px solid var(--tv-border);
+            background: var(--tv-panel);
+            padding: 6px 4px;
+            gap: 4px;
+        }
+        .tv-cats-nav {
+            width: 26px;
+            height: 26px;
+            border-radius: 9999px;
+            border: 1px solid var(--tv-border);
+            background: var(--tv-panel-2);
+            color: #e2e8f0;
+            font-size: 15px;
+            font-weight: 800;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        }
+        .tv-cats-nav:hover {
+            background: var(--tv-accent);
+            border-color: var(--tv-accent);
+            color: #0f172a;
+        }
+        .tv-cats-nav.is-hidden {
+            opacity: 0.25;
+            pointer-events: none;
+        }
+        .tv-cats {
+            flex: 1;
+            min-width: 0;
+            padding: 2px 4px;
             display: flex;
             flex-wrap: nowrap;
             overflow-x: auto;
             gap: 6px;
-            scrollbar-width: none;
+            scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: #334155 transparent;
+            cursor: grab;
         }
-        .tv-cats::-webkit-scrollbar { display: none; }
+        .tv-cats:active { cursor: grabbing; }
+        .tv-cats::-webkit-scrollbar { height: 4px; }
+        .tv-cats::-webkit-scrollbar-track { background: transparent; }
+        .tv-cats::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        .tv-cats::-webkit-scrollbar-thumb:hover { background: var(--tv-accent); }
         .tv-pill {
             border: 1px solid var(--tv-border);
             background: var(--tv-bg);
             color: #cbd5e1;
             font-family: inherit;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
-            padding: 5px 11px;
+            padding: 4px 10px;
             border-radius: 9999px;
             cursor: pointer;
             white-space: nowrap;
             flex-shrink: 0;
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+        .tv-pill:hover {
+            border-color: rgba(253, 188, 31, 0.7);
+            color: #ffffff;
         }
         .tv-pill.active {
             background: var(--tv-accent);
@@ -567,7 +615,11 @@
 
         {{-- Right: Independent Server Channel Sidebar --}}
         <aside class="tv-sidebar">
-            <div class="tv-cats" id="tv-cats"></div>
+            <div class="tv-cats-wrap">
+                <button type="button" id="tv-cats-prev" class="tv-cats-nav" aria-label="Scroll categories left">‹</button>
+                <div class="tv-cats" id="tv-cats"></div>
+                <button type="button" id="tv-cats-next" class="tv-cats-nav" aria-label="Scroll categories right">›</button>
+            </div>
             <div class="tv-list-wrap" id="tv-list-wrap">
                 <div class="tv-grid" id="tv-grid"></div>
                 <div id="tv-empty" class="tv-empty" style="display: none;">{{ __('কোনো চ্যানেল পাওয়া যায়নি।') }}</div>
@@ -597,7 +649,45 @@
         const directBtn = document.getElementById('tv-direct-btn');
 
         const catsWrap = document.getElementById('tv-cats');
+        const catsPrev = document.getElementById('tv-cats-prev');
+        const catsNext = document.getElementById('tv-cats-next');
         const grid = document.getElementById('tv-grid');
+
+        function updateCatArrows() {
+            if (!catsWrap || !catsPrev || !catsNext) return;
+            const maxScroll = Math.max(0, catsWrap.scrollWidth - catsWrap.clientWidth);
+            catsPrev.classList.toggle('is-hidden', catsWrap.scrollLeft <= 2);
+            catsNext.classList.toggle('is-hidden', catsWrap.scrollLeft >= maxScroll - 2);
+        }
+
+        if (catsPrev && catsNext && catsWrap) {
+            catsPrev.addEventListener('click', function () {
+                catsWrap.scrollBy({ left: -160, behavior: 'smooth' });
+            });
+            catsNext.addEventListener('click', function () {
+                catsWrap.scrollBy({ left: 160, behavior: 'smooth' });
+            });
+            catsWrap.addEventListener('scroll', updateCatArrows);
+            catsWrap.addEventListener('wheel', function (e) {
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.preventDefault();
+                    catsWrap.scrollLeft += e.deltaY;
+                }
+            }, { passive: false });
+            let isDown = false, startX = 0, scrollStart = 0;
+            catsWrap.addEventListener('mousedown', function (e) {
+                isDown = true;
+                startX = e.pageX - catsWrap.offsetLeft;
+                scrollStart = catsWrap.scrollLeft;
+            });
+            window.addEventListener('mouseup', function () { isDown = false; });
+            catsWrap.addEventListener('mousemove', function (e) {
+                if (!isDown) return;
+                e.preventDefault();
+                catsWrap.scrollLeft = scrollStart - ((e.pageX - catsWrap.offsetLeft) - startX);
+            });
+            window.addEventListener('resize', updateCatArrows);
+        }
         const emptyEl = document.getElementById('tv-empty');
         const searchInput = document.getElementById('tv-search-input');
         const srvButtons = Array.from(document.querySelectorAll('#tv-server-tabs .tv-srv-btn'));
@@ -739,6 +829,7 @@
                 });
                 catsWrap.appendChild(btn);
             });
+            setTimeout(updateCatArrows, 40);
         }
 
         function renderChannels() {
