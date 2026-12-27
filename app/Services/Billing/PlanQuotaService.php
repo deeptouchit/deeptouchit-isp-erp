@@ -66,6 +66,14 @@ class PlanQuotaService
             'column' => 'allow_live_tv_subdomain',
             'label' => 'Dedicated BDIX Live TV Subdomain',
         ],
+        'admin_mobile_app' => [
+            'column' => 'allow_admin_mobile_app',
+            'label' => 'Admin Mobile App Access',
+        ],
+        'customer_mobile_app' => [
+            'column' => 'allow_customer_mobile_app',
+            'label' => 'Customer Mobile App Access',
+        ],
     ];
 
     /**

@@ -112,6 +112,12 @@
                 <span class="px-2.5 py-1 rounded-md text-xs font-bold {{ $plan->allow_live_tv_subdomain ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' : 'bg-slate-100 text-slate-400 line-through' }}">
                     <i class="fas fa-tv text-[10px] mr-1"></i> BDIX Live TV Subdomain
                 </span>
+                <span class="px-2.5 py-1 rounded-md text-xs font-bold {{ $plan->allow_admin_mobile_app ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-400 line-through' }}">
+                    <i class="fas fa-mobile-screen-button text-[10px] mr-1"></i> Admin Mobile App
+                </span>
+                <span class="px-2.5 py-1 rounded-md text-xs font-bold {{ $plan->allow_customer_mobile_app ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400 line-through' }}">
+                    <i class="fas fa-mobile-alt text-[10px] mr-1"></i> Customer Mobile App
+                </span>
             </div>
         </div>
     </div>

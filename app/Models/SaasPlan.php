@@ -24,6 +24,8 @@ class SaasPlan extends Model
         'allow_wireguard' => 'boolean',
         'allow_snmp_monitoring' => 'boolean',
         'allow_live_tv_subdomain' => 'boolean',
+        'allow_admin_mobile_app' => 'boolean',
+        'allow_customer_mobile_app' => 'boolean',
     ];
 
     public function tenants()

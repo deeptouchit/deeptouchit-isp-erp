@@ -135,7 +135,7 @@
             <i class="fas fa-shield-halved text-cyan-600 text-xs"></i>
             <h2 class="text-xs font-bold text-slate-800">{{ __('Carrier Network & Feature Entitlements') }}</h2>
         </div>
-        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
             <label class="flex items-center gap-2.5 p-3 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition">
                 <input type="checkbox" name="allow_radius" value="1" {{ old('allow_radius', $plan->allow_radius ?? false) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
                 <div>
@@ -165,6 +165,22 @@
                 <div>
                     <span class="font-bold text-slate-800 block">{{ __('BDIX Live TV Subdomain') }}</span>
                     <span class="text-[10px] text-cyan-700">{{ __('Custom http://tv.domain DNS') }}</span>
+                </div>
+            </label>
+
+            <label class="flex items-center gap-2.5 p-3 rounded-md border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50 cursor-pointer transition">
+                <input type="checkbox" name="allow_admin_mobile_app" value="1" {{ old('allow_admin_mobile_app', $plan->allow_admin_mobile_app ?? false) ? 'checked' : '' }} class="rounded border-indigo-400 text-indigo-600 focus:ring-indigo-500">
+                <div>
+                    <span class="font-bold text-slate-800 block">{{ __('Admin Mobile App') }}</span>
+                    <span class="text-[10px] text-indigo-700">{{ __('Staff & billing app access') }}</span>
+                </div>
+            </label>
+
+            <label class="flex items-center gap-2.5 p-3 rounded-md border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 cursor-pointer transition">
+                <input type="checkbox" name="allow_customer_mobile_app" value="1" {{ old('allow_customer_mobile_app', $plan->allow_customer_mobile_app ?? false) ? 'checked' : '' }} class="rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500">
+                <div>
+                    <span class="font-bold text-slate-800 block">{{ __('Customer Mobile App') }}</span>
+                    <span class="text-[10px] text-emerald-700">{{ __('Subscriber portal app access') }}</span>
                 </div>
             </label>
         </div>

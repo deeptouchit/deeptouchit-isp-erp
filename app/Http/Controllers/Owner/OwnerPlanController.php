@@ -92,6 +92,8 @@ class OwnerPlanController extends Controller
             'allow_wireguard' => ['nullable', 'boolean'],
             'allow_snmp_monitoring' => ['nullable', 'boolean'],
             'allow_live_tv_subdomain' => ['nullable', 'boolean'],
+            'allow_admin_mobile_app' => ['nullable', 'boolean'],
+            'allow_customer_mobile_app' => ['nullable', 'boolean'],
             'features' => ['nullable', 'string'],
         ]);
 
@@ -124,6 +126,8 @@ class OwnerPlanController extends Controller
             'allow_wireguard' => $request->has('allow_wireguard'),
             'allow_snmp_monitoring' => $request->has('allow_snmp_monitoring'),
             'allow_live_tv_subdomain' => $request->boolean('allow_live_tv_subdomain'),
+            'allow_admin_mobile_app' => $request->boolean('allow_admin_mobile_app'),
+            'allow_customer_mobile_app' => $request->boolean('allow_customer_mobile_app'),
             'features' => $featuresArray,
             'is_active' => true,
             'sort_order' => SaasPlan::max('sort_order') + 1,
@@ -155,6 +159,8 @@ class OwnerPlanController extends Controller
             'allow_wireguard' => ['nullable', 'boolean'],
             'allow_snmp_monitoring' => ['nullable', 'boolean'],
             'allow_live_tv_subdomain' => ['nullable', 'boolean'],
+            'allow_admin_mobile_app' => ['nullable', 'boolean'],
+            'allow_customer_mobile_app' => ['nullable', 'boolean'],
             'features' => ['nullable', 'string'],
         ]);
 
@@ -181,6 +187,8 @@ class OwnerPlanController extends Controller
             'allow_wireguard' => $request->has('allow_wireguard'),
             'allow_snmp_monitoring' => $request->has('allow_snmp_monitoring'),
             'allow_live_tv_subdomain' => $request->boolean('allow_live_tv_subdomain'),
+            'allow_admin_mobile_app' => $request->boolean('allow_admin_mobile_app'),
+            'allow_customer_mobile_app' => $request->boolean('allow_customer_mobile_app'),
             'features' => $featuresArray,
         ]);
 
