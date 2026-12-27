@@ -230,6 +230,7 @@
         }
         .cp-form-header {
             margin-bottom: 24px;
+            text-align: center;
         }
         .cp-form-title {
             margin: 0;
