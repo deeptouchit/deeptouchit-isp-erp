@@ -58,12 +58,6 @@
                 {{ __('সেলফ কেয়ার') }}
             </a>
 
-            {{-- Offers Button (Desktop only) --}}
-            <a href="{{ route('tenant.portal.packages') }}" class="hidden lg:inline-flex relative items-center justify-center text-xs font-semibold whitespace-nowrap transition" style="height: 32px; padding: 0 12px; border-radius: 8px; background: #fdbc1f; color: #1a1a1a; box-shadow: 0 4px 14px rgba(253,188,35,0.4);">
-                <span class="absolute -top-0.5 -left-0.5 w-3 h-3 border-t-[3px] border-l-[3px] border-rose-500 rounded-tl-lg pointer-events-none"></span>
-                {{ __('অফারসমূহ') }}
-            </a>
-
             <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="{{ __('Menu') }}" class="lg:hidden p-2 rounded-md text-slate-800 hover:bg-slate-100">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
