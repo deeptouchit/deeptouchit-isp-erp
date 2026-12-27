@@ -133,7 +133,7 @@ class PublicPortalPageController extends Controller
         $tenant = $this->resolveTenant($request);
         $portal = $tenant->portalSetting;
 
-        $channels = Cache::remember('tenant_live_tv_channels_' . $tenant->id, 300, function () use ($portal) {
+        $servers = Cache::remember('tenant_live_tv_servers_v2_' . $tenant->id, 300, function () use ($portal) {
             $sources = [];
             foreach (($portal?->live_tv_servers ?? []) as $idx => $srv) {
                 $base = rtrim(trim((string) ($srv['base_url'] ?? '')), '/');
@@ -151,91 +151,84 @@ class PublicPortalPageController extends Controller
                     's2' => ['base' => 'http://172.20.5.50', 'label' => 'Server 2'],
                 ];
             }
-            $merged = [];
-            $seen = [];
 
+            $grouped = [];
             foreach ($sources as $key => $cfg) {
+                $serverChannels = [];
+                $serverCategories = [];
+
                 try {
-                    $response = Http::timeout(6)->get($cfg['base'].'/api/channels');
+                    $response = Http::timeout(6)->get($cfg['base'] . '/api/channels');
                     if (! $response->successful()) {
-                        Log::warning("Live TV API {$key} returned status ".$response->status());
-                        continue;
-                    }
-                    $list = $response->json();
-                    if (is_array($list) && isset($list['channels']) && is_array($list['channels'])) {
-                        $list = $list['channels'];
-                    }
-                    if (! is_array($list)) {
-                        continue;
-                    }
-
-                    foreach ($list as $ch) {
-                        if (! is_array($ch) || empty($ch['name']) || empty($ch['url'])) {
-                            continue;
+                        Log::warning("Live TV API {$key} returned status " . $response->status());
+                    } else {
+                        $list = $response->json();
+                        if (is_array($list) && isset($list['channels']) && is_array($list['channels'])) {
+                            $list = $list['channels'];
                         }
-                        $id = (string) ($ch['id'] ?? $ch['name']);
-                        $dedupeKey = strtolower(preg_replace('/[^a-z0-9]+/i', '', $id));
-                        if ($dedupeKey === '') {
-                            $dedupeKey = strtolower(trim((string) $ch['name']));
-                        }
+                        if (is_array($list)) {
+                            $num = 1;
+                            foreach ($list as $ch) {
+                                if (! is_array($ch) || empty($ch['name']) || empty($ch['url'])) {
+                                    continue;
+                                }
+                                $id = (string) ($ch['id'] ?? $ch['name']);
+                                $logoFile = basename((string) ($ch['logo'] ?? ''));
+                                $logoUrl = ($logoFile !== '' && preg_match('/^[a-zA-Z0-9._-]+$/', $logoFile))
+                                    ? route('tenant.portal.services.live-tv.logo', ['server' => $key, 'file' => $logoFile])
+                                    : '';
 
-                        $logoFile = basename((string) ($ch['logo'] ?? ''));
-                        $logoUrl = ($logoFile !== '' && preg_match('/^[a-zA-Z0-9._-]+$/', $logoFile))
-                            ? route('tenant.portal.services.live-tv.logo', ['server' => $key, 'file' => $logoFile])
-                            : '';
+                                $category = trim((string) ($ch['category'] ?? 'Others'));
+                                if ($category === '') {
+                                    $category = 'Others';
+                                }
 
-                        $category = trim((string) ($ch['category'] ?? 'Others'));
-                        if ($category === '') {
-                            $category = 'Others';
-                        }
+                                $streamUrl = str_replace(
+                                    ['http://10.99.99.99:8282/', 'http://172.20.5.50:8082/'],
+                                    ['http://stream1.tithidigital.com:8282/', 'http://stream2.tithidigital.com:8082/'],
+                                    (string) $ch['url']
+                                );
 
-                        $streamUrl = str_replace(
-                            ['http://10.99.99.99:8282/', 'http://172.20.5.50:8082/'],
-                            ['http://stream1.tithidigital.com:8282/', 'http://stream2.tithidigital.com:8082/'],
-                            (string) $ch['url']
-                        );
-
-                        // Keep unique entries, preferring first source (Server 1), and attach backup URL if duplicate
-                        if (isset($seen[$dedupeKey])) {
-                            $idx = $seen[$dedupeKey];
-                            if (empty($merged[$idx]['backup_url']) && $merged[$idx]['url'] !== $streamUrl) {
-                                $merged[$idx]['backup_url'] = $streamUrl;
+                                $serverCategories[$category] = ($serverCategories[$category] ?? 0) + 1;
+                                $serverChannels[] = [
+                                    'num' => $num++,
+                                    'id' => $id,
+                                    'name' => (string) $ch['name'],
+                                    'category' => $category,
+                                    'server' => $key,
+                                    'server_label' => $cfg['label'],
+                                    'server_home' => $cfg['base'] . '/',
+                                    'logo' => $logoUrl,
+                                    'url' => $streamUrl,
+                                ];
                             }
-                            continue;
                         }
-
-                        $seen[$dedupeKey] = count($merged);
-                        $merged[] = [
-                            'id' => $id,
-                            'name' => (string) $ch['name'],
-                            'category' => $category,
-                            'server' => $key,
-                            'server_label' => $cfg['label'],
-                            'server_home' => $cfg['base'].'/',
-                            'logo' => $logoUrl,
-                            'url' => $streamUrl,
-                            'backup_url' => '',
-                        ];
                     }
                 } catch (\Throwable $e) {
-                    Log::error("Live TV API {$key} exception: ".$e->getMessage());
+                    Log::error("Live TV API {$key} exception: " . $e->getMessage());
                 }
+
+                arsort($serverCategories);
+                $grouped[] = [
+                    'key' => $key,
+                    'label' => $cfg['label'],
+                    'base' => $cfg['base'] . '/',
+                    'channels' => $serverChannels,
+                    'categories' => $serverCategories,
+                    'total' => count($serverChannels),
+                ];
             }
 
-            return $merged;
+            return $grouped;
         });
 
-        $categories = [];
-        foreach ($channels as $ch) {
-            $cat = $ch['category'];
-            $categories[$cat] = ($categories[$cat] ?? 0) + 1;
-        }
-        arsort($categories);
+        $totalChannels = array_sum(array_column($servers, 'total'));
 
         return $this->renderPage($request, 'tenant-portal.services.live-tv', [
-            'channels' => $channels,
-            'categories' => $categories,
-            'totalChannels' => count($channels),
+            'servers' => $servers,
+            'channels' => $servers[0]['channels'] ?? [],
+            'categories' => $servers[0]['categories'] ?? [],
+            'totalChannels' => $totalChannels,
         ]);
     }
 
