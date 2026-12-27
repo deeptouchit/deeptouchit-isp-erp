@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TenantInternetPackage;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -40,7 +41,48 @@ class PublicPortalPageController extends Controller
 
     public function serviceFtp(Request $request): View
     {
-        return $this->renderPage($request, 'tenant-portal.services.ftp');
+        $cards = Cache::remember('flixhub_ftp_cards_v1', 3600, function () {
+            try {
+                $response = Http::timeout(8)->get('https://ftp.flixhub.net/api/cards');
+                if ($response->successful()) {
+                    $raw = $response->json('cards', []);
+                    if (is_array($raw)) {
+                        return array_values(array_map(function ($card) {
+                            $img = (string) ($card['image'] ?? '');
+                            if ($img !== '' && ! preg_match('#^https?://#i', $img)) {
+                                $img = 'https://ftp.flixhub.net/'.ltrim($img, '/');
+                            }
+                            $fallback = (string) ($card['fallback'] ?? '');
+                            if ($fallback !== '' && ! preg_match('#^https?://#i', $fallback)) {
+                                $fallback = 'https://ftp.flixhub.net/'.ltrim($fallback, '/');
+                            }
+
+                            return [
+                                'id' => (string) ($card['id'] ?? ''),
+                                'name' => (string) ($card['name'] ?? ''),
+                                'category' => strtolower((string) ($card['category'] ?? 'ftp')),
+                                'badge' => (string) ($card['badge'] ?? 'FTP'),
+                                'url' => (string) ($card['url'] ?? '#'),
+                                'image' => $img !== '' ? $img : $fallback,
+                                'fallback' => $fallback,
+                            ];
+                        }, array_filter($raw, fn ($c) => is_array($c) && ! empty($c['name']))));
+                    }
+                }
+                Log::warning('FlixHub FTP API returned non-success status: '.$response->status());
+            } catch (\Throwable $e) {
+                Log::error('FlixHub FTP API exception: '.$e->getMessage());
+            }
+
+            return [];
+        });
+
+        // Sort FTP servers first, then Live TV
+        usort($cards, fn ($a, $b) => ($a['category'] === 'tv') <=> ($b['category'] === 'tv'));
+
+        return $this->renderPage($request, 'tenant-portal.services.ftp', [
+            'cards' => $cards,
+        ]);
     }
 
     public function serviceLiveTv(Request $request): View
