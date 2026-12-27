@@ -74,6 +74,7 @@ Route::prefix('owner')->name('owner.')->group(function () {
         // 3. Tenant Management
         Route::get('/domains', [OwnerDomainController::class, 'index'])->name('domains.index');
         Route::post('/domains/{tenant}/verify-dns', [OwnerDomainController::class, 'verifyDns'])->name('domains.verify-dns');
+        Route::post('/domains/{tenant}/verify-live-tv-dns', [OwnerDomainController::class, 'verifyLiveTvDns'])->name('domains.verify-live-tv-dns');
         Route::post('/domains/{tenant}/issue-ssl', [OwnerDomainController::class, 'issueSsl'])->name('domains.issue-ssl');
 
         Route::get('/tenants/create', [OwnerTenantController::class, 'create'])

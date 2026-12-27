@@ -62,6 +62,10 @@ class PlanQuotaService
             'column' => 'allow_snmp_monitoring',
             'label' => 'SNMP OLT Monitoring',
         ],
+        'live_tv_subdomain' => [
+            'column' => 'allow_live_tv_subdomain',
+            'label' => 'Dedicated BDIX Live TV Subdomain',
+        ],
     ];
 
     /**

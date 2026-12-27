@@ -57,6 +57,7 @@
         allow_radius: false,
         allow_wireguard: false,
         allow_snmp_monitoring: true,
+        allow_live_tv_subdomain: false,
         features_str: '',
         action_url: ''
     },
@@ -80,6 +81,7 @@
         this.editData.allow_radius = !!plan.allow_radius;
         this.editData.allow_wireguard = !!plan.allow_wireguard;
         this.editData.allow_snmp_monitoring = plan.allow_snmp_monitoring !== false;
+        this.editData.allow_live_tv_subdomain = !!plan.allow_live_tv_subdomain;
         this.editData.features_str = Array.isArray(plan.features) ? plan.features.join(', ') : '';
         this.editData.action_url = '/owner/plans/' + plan.id;
         this.editModalOpen = true;
@@ -341,6 +343,10 @@
                                   :class="selectedPlan.allow_snmp_monitoring ? 'bg-violet-100 text-violet-800' : 'bg-slate-100 text-slate-400 line-through'">
                                 <i class="fas fa-chart-line text-[9px] mr-1"></i> SNMP Polling
                             </span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                                  :class="selectedPlan.allow_live_tv_subdomain ? 'bg-cyan-100 text-cyan-800' : 'bg-slate-100 text-slate-400 line-through'">
+                                <i class="fas fa-tv text-[9px] mr-1"></i> BDIX TV Subdomain
+                            </span>
                         </div>
                     </div>
 
@@ -467,7 +473,7 @@
                     <!-- Network Sub-Engine Quotas -->
                     <div class="sm:col-span-3 p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1.5">
                         <span class="font-bold text-slate-800 text-[10.5px] block">Carrier Network Sub-Engine Access:</span>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                             <label class="flex items-center gap-1.5 cursor-pointer">
                                 <input type="checkbox" name="allow_radius" value="1" class="rounded text-blue-600 focus:ring-0">
                                 <span class="font-medium text-slate-700">Enable RADIUS AAA</span>
@@ -479,6 +485,10 @@
                             <label class="flex items-center gap-1.5 cursor-pointer">
                                 <input type="checkbox" name="allow_snmp_monitoring" value="1" checked class="rounded text-blue-600 focus:ring-0">
                                 <span class="font-medium text-slate-700">Enable SNMP Polling</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" name="allow_live_tv_subdomain" value="1" class="rounded text-cyan-600 focus:ring-0">
+                                <span class="font-medium text-slate-700">Allow BDIX Live TV Subdomain</span>
                             </label>
                         </div>
                     </div>
@@ -596,7 +606,7 @@
                     <!-- Network Sub-Engine Quotas -->
                     <div class="sm:col-span-3 p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1.5">
                         <span class="font-bold text-slate-800 text-[10.5px] block">Carrier Network Sub-Engine Access:</span>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                             <label class="flex items-center gap-1.5 cursor-pointer">
                                 <input type="checkbox" name="allow_radius" value="1" x-model="editData.allow_radius" class="rounded text-blue-600 focus:ring-0">
                                 <span class="font-medium text-slate-700">Enable RADIUS AAA</span>
@@ -608,6 +618,10 @@
                             <label class="flex items-center gap-1.5 cursor-pointer">
                                 <input type="checkbox" name="allow_snmp_monitoring" value="1" x-model="editData.allow_snmp_monitoring" class="rounded text-blue-600 focus:ring-0">
                                 <span class="font-medium text-slate-700">Enable SNMP Polling</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" name="allow_live_tv_subdomain" value="1" x-model="editData.allow_live_tv_subdomain" class="rounded text-cyan-600 focus:ring-0">
+                                <span class="font-medium text-slate-700">Allow BDIX Live TV Subdomain</span>
                             </label>
                         </div>
                     </div>

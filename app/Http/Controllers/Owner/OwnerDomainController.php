@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Models\TenantPortalSetting;
+use App\Services\Billing\PlanQuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Process;
@@ -17,6 +19,7 @@ class OwnerDomainController extends Controller
         $status = trim((string) $request->query('domain_status', ''));
 
         $tenants = Tenant::query()
+            ->with(['plan', 'portalSetting'])
             ->when($search !== '', function ($q) use ($search): void {
                 $q->where(function ($sub) use ($search): void {
                     $sub->where('name', 'like', "%{$search}%")
@@ -41,6 +44,16 @@ class OwnerDomainController extends Controller
             $certPath = $targetDomain ? "/etc/letsencrypt/live/{$targetDomain}/fullchain.pem" : null;
             $tenant->ssl_active = ($tenant->ssl_expires_at && $tenant->ssl_expires_at->isFuture())
                 || ($certPath && @file_exists($certPath));
+
+            $tenant->live_tv_allowed = PlanQuotaService::hasFeature($tenant, 'live_tv_subdomain');
+            $tvUrl = trim((string) optional($tenant->portalSetting)->live_tv_portal_url);
+            $tvHost = $tvUrl !== '' ? strtolower((string) (parse_url($tvUrl, PHP_URL_HOST) ?: '')) : '';
+            if ($tvHost === '' && $targetDomain) {
+                $tvHost = 'tv.' . strtolower($targetDomain);
+            }
+            $tenant->live_tv_host = $tvHost !== '' ? $tvHost : null;
+            $tenant->live_tv_dns_status = (string) (optional($tenant->portalSetting)->live_tv_dns_status ?: 'pending');
+
             return $tenant;
         });
 
@@ -97,5 +110,57 @@ class OwnerDomainController extends Controller
         }
 
         return back()->with('error', __('SSL provisioning failed: ') . trim($result->errorOutput() ?: $result->output()));
+    }
+
+    public function verifyLiveTvDns(Tenant $tenant): RedirectResponse
+    {
+        if (! PlanQuotaService::hasFeature($tenant, 'live_tv_subdomain')) {
+            return back()->with('error', PlanQuotaService::featureLockedMessage($tenant, 'live_tv_subdomain'));
+        }
+
+        $setting = TenantPortalSetting::firstOrNew(['tenant_id' => $tenant->id]);
+        $tvUrl = trim((string) $setting->live_tv_portal_url);
+        $tvHost = $tvUrl !== '' ? strtolower((string) (parse_url($tvUrl, PHP_URL_HOST) ?: '')) : '';
+
+        if ($tvHost === '') {
+            $baseDomain = strtolower(trim((string) ($tenant->custom_domain ?: $tenant->domain)));
+            if ($baseDomain !== '') {
+                $tvHost = 'tv.' . $baseDomain;
+            }
+        }
+
+        if ($tvHost === '' || ! preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/', $tvHost)) {
+            return back()->with('error', __('Invalid or empty Live TV subdomain for this tenant.'));
+        }
+
+        $serverIp = (string) config('app.server_ip', '103.59.177.138');
+        $records = @dns_get_record($tvHost, DNS_A) ?: [];
+        $ips = array_values(array_filter(array_map(fn ($r) => $r['ip'] ?? null, $records)));
+
+        if (in_array($serverIp, $ips, true)) {
+            $setting->fill([
+                'live_tv_dns_status' => 'verified',
+                'live_tv_dns_verified_at' => now(),
+            ])->save();
+
+            return back()->with('success', __("Live TV DNS verified (Direct BDIX): {$tvHost} → {$serverIp}."));
+        }
+
+        if (! empty($ips)) {
+            $found = implode(', ', $ips);
+            $setting->fill([
+                'live_tv_dns_status' => 'proxied',
+                'live_tv_dns_verified_at' => null,
+            ])->save();
+
+            return back()->with('error', __("Live TV DNS mismatch/proxied for {$tvHost}: expected direct {$serverIp}, found {$found}. Switch DNS to Grey Cloud (DNS Only) for 0% Cloudflare bandwidth."));
+        }
+
+        $setting->fill([
+            'live_tv_dns_status' => 'mismatch',
+            'live_tv_dns_verified_at' => null,
+        ])->save();
+
+        return back()->with('error', __("Live TV DNS record not found for {$tvHost}: add A record pointing to {$serverIp} (DNS Only / Grey Cloud)."));
     }
 }

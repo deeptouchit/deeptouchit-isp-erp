@@ -23,6 +23,7 @@ class SaasPlan extends Model
         'allow_radius' => 'boolean',
         'allow_wireguard' => 'boolean',
         'allow_snmp_monitoring' => 'boolean',
+        'allow_live_tv_subdomain' => 'boolean',
     ];
 
     public function tenants()
