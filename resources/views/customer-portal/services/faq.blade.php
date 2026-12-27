@@ -47,9 +47,10 @@
         color: #0284c7; font-size: 14px; pointer-events: none;
     }
     .faqp-search {
-        width: 100%; height: 42px; padding: 0 38px 0 38px;
+        width: 100%; height: 44px; padding: 0 38px 0 38px;
         border-radius: 10px; border: 1px solid #cbd5e1;
         background: #f8fafc; color: #0f172a; font-size: 13.5px;
+        line-height: 1.4;
         outline: none; transition: border-color 0.15s ease, background-color 0.15s ease;
     }
     .faqp-search:focus {
@@ -66,16 +67,12 @@
     .faqp-clear-btn.is-visible { display: inline-flex; }
     .faqp-chips {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 7px;
-        overflow-x: auto;
-        padding-bottom: 2px;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
     }
-    .faqp-chips::-webkit-scrollbar { display: none; }
     .faqp-chip {
-        height: 30px;
+        height: 31px;
         padding: 0 12px;
         border-radius: 9999px;
         border: 1px solid #cbd5e1;
@@ -83,9 +80,13 @@
         color: #334155;
         font-size: 11.5px;
         font-weight: 700;
+        line-height: 1.4;
         white-space: nowrap;
         cursor: pointer;
         flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         transition: all 0.15s ease;
     }
     .faqp-chip.is-active {
@@ -260,6 +261,20 @@
     $categoryList = array_keys($groupedFaqs->all());
     $totalFaqs = $groupedFaqs->flatten(1)->count();
     $counter = 0;
+    $catBnMap = [
+        'Account & Security' => 'অ্যাকাউন্ট ও নিরাপত্তা',
+        'Billing & Payments' => 'বিল ও পেমেন্ট',
+        'Connection & Other Services' => 'সংযোগ ও অন্যান্য সেবা',
+        'Internet & Packages' => 'ইন্টারনেট ও প্যাকেজ',
+        'Support & Complaints' => 'সাপোর্ট ও অভিযোগ',
+        'Technical Support' => 'টেকনিক্যাল সাপোর্ট',
+    ];
+    $catLabel = static function (string $cat) use ($catBnMap): string {
+        if (app()->getLocale() === 'bn' && isset($catBnMap[$cat])) {
+            return $catBnMap[$cat];
+        }
+        return __($cat);
+    };
 @endphp
 
 @section('hero')
@@ -304,7 +319,7 @@
                 </button>
                 @foreach($categoryList as $cat)
                     <button type="button" class="faqp-chip" data-cat="{{ \Illuminate\Support\Str::slug($cat) ?: $loop->index }}" role="tab" aria-selected="false">
-                        {{ __($cat) }} ({{ $groupedFaqs[$cat]->count() }})
+                        {{ $catLabel($cat) }} ({{ $groupedFaqs[$cat]->count() }})
                     </button>
                 @endforeach
             </div>
@@ -333,7 +348,7 @@
                                 <div class="faqp-q-body">
                                     <span class="faqp-q-text">{{ $faq->localizedQuestion() }}</span>
                                     @if(count($categoryList) > 1)
-                                        <span class="faqp-cat-tag">{{ __($category) }}</span>
+                                        <span class="faqp-cat-tag">{{ $catLabel($category) }}</span>
                                     @endif
                                 </div>
                             </div>
