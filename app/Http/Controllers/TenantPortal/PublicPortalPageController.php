@@ -186,7 +186,11 @@ class PublicPortalPageController extends Controller
                             $category = 'Others';
                         }
 
-                        $streamUrl = (string) $ch['url'];
+                        $streamUrl = str_replace(
+                            ['http://10.99.99.99:8282/', 'http://172.20.5.50:8082/'],
+                            ['http://stream1.tithidigital.com:8282/', 'http://stream2.tithidigital.com:8082/'],
+                            (string) $ch['url']
+                        );
 
                         // Keep unique entries, preferring first source (Server 1), and attach backup URL if duplicate
                         if (isset($seen[$dedupeKey])) {
