@@ -1264,25 +1264,49 @@
                             <thead>
                                 <tr>
                                     <th class="w-8 text-center">#</th>
-                                    <th class="text-center">{{ __('Invoice') }}</th>
                                     <th class="text-center">{{ __('Payment Date & Time') }}</th>
+                                    <th class="text-center">{{ __('মাসের নাম') }}</th>
                                     <th class="text-center">{{ __('Amount') }}</th>
                                     <th class="text-center">{{ __('Collector') }}</th>
                                     <th class="text-center w-20 no-sort">{{ __('Receipt') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
+                                @php
+                                    $bnMonths = [
+                                        1 => 'জানুয়ারি', 2 => 'ফেব্রুয়ারি', 3 => 'মার্চ', 4 => 'এপ্রিল',
+                                        5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+                                        9 => 'সেপ্টেম্বর', 10 => 'অক্টোবর', 11 => 'নভেম্বর', 12 => 'ডিসেম্বর',
+                                    ];
+                                    $bnDigits = ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯'];
+                                @endphp
                                 @foreach($recentInvoices as $idx => $invoice)
-                                    @php($invoicePayment = $invoice->payments->first())
+                                    @php
+                                        $invoicePayment = $invoice->payments->first();
+                                        $monthDate = null;
+                                        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $invoice->billing_month)) {
+                                            $monthDate = \Carbon\Carbon::createFromFormat('!Y-m', (string) $invoice->billing_month);
+                                        } elseif ($invoice->issue_date) {
+                                            $monthDate = $invoice->issue_date;
+                                        } elseif ($invoicePayment?->paid_at) {
+                                            $monthDate = $invoicePayment->paid_at;
+                                        }
+                                        $monthLabel = '--';
+                                        if ($monthDate) {
+                                            $monthLabel = app()->getLocale() === 'bn'
+                                                ? (($bnMonths[$monthDate->month] ?? $monthDate->format('F')) . ' ' . strtr((string) $monthDate->year, $bnDigits))
+                                                : $monthDate->format('F Y');
+                                        }
+                                    @endphp
                                     <tr>
                                         <td class="text-center text-slate-400 font-mono whitespace-nowrap">{{ $idx + 1 }}</td>
-                                        <td class="font-mono font-bold text-slate-800 whitespace-nowrap">
-                                            <a href="{{ route('tenant.finance.invoices.print', $invoice->id) }}" target="_blank" class="hover:text-teal-700 hover:underline">
-                                                {{ $invoice->invoice_no }}
-                                            </a>
-                                        </td>
                                         <td class="text-center font-mono text-slate-600 text-[10.5px] whitespace-nowrap">
                                             {{ $invoicePayment?->paid_at?->format('d M Y, h:i A') ?? '--' }}
+                                        </td>
+                                        <td class="text-center font-bold text-slate-800 whitespace-nowrap">
+                                            <a href="{{ route('tenant.finance.invoices.print', $invoice->id) }}" target="_blank" class="hover:text-teal-700 hover:underline" title="{{ $invoice->invoice_no }}">
+                                                {{ $monthLabel }}
+                                            </a>
                                         </td>
                                         <td class="text-right font-mono font-bold text-slate-800 whitespace-nowrap">
                                             @currency($invoicePayment?->amount ?? 0)
