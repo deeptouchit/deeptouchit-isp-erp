@@ -1,32 +1,136 @@
 @extends('customer-portal.layouts.app')
 
-@section('title', __('Payment receipt'))
+@section('title', __('পেমেন্ট রিসিট'))
+
+@push('styles')
+<style>
+    .cprcp-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-bottom: 12px;
+    }
+    .cprcp-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.16), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+    .cprcp-amount-band {
+        background: #f8fafc;
+        border-bottom: 1px dashed #cbd5e1;
+        padding: 18px 16px;
+        text-align: center;
+    }
+    .cprcp-check {
+        width: 48px;
+        height: 48px;
+        border-radius: 9999px;
+        margin: 0 auto 8px auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+    .cprcp-rows {
+        padding: 4px 16px 12px 16px;
+        margin: 0;
+    }
+    .cprcp-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px dashed #e2e8f0;
+        font-size: 12.5px;
+    }
+    .cprcp-row:last-child {
+        border-bottom: 0;
+    }
+    .cprcp-dt {
+        color: #64748b;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .cprcp-dd {
+        margin: 0;
+        font-weight: 700;
+        color: #0f172a;
+        text-align: right;
+        word-break: break-word;
+    }
+    .cprcp-total-box {
+        background: #f0f9ff;
+        border-top: 1px solid #bae6fd;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .cprcp-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+    .cprcp-btn {
+        height: 42px;
+        border-radius: 11px;
+        font-size: 13px;
+        font-weight: 800;
+        font-family: inherit;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        cursor: pointer;
+    }
+    .cprcp-btn-outline {
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #1e293b;
+    }
+    .cprcp-btn-primary {
+        border: 0;
+        background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        color: #ffffff;
+        box-shadow: 0 6px 14px -5px rgba(2, 132, 199, 0.45);
+    }
+    @media print {
+        body { background: #ffffff !important; }
+        .cp-app-topbar, .cp-desktop-nav, .cp-bottom-nav, .cp-desktop-footer, .cprcp-actions, .portal-magenta-hero { display: none !important; }
+        .cp-main-container { margin-top: 0 !important; padding: 0 !important; max-width: 100% !important; }
+        .cprcp-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+    }
+</style>
+@endpush
 
 @section('hero')
 @php
+    $portal = $tenant->portalSetting ?? null;
+    $brandName = trim((string) ($portal?->brand_name_bn ?? '')) ?: ($tenant->company_name ?? $tenant->name);
     $status = strtolower((string) $payment->status);
     $isPending = in_array($status, ['pending', 'initiated'], true);
     $receiptNo = $payment->invoice_no ?: ($payment->receipt_no ?: ($payment->reference_no ?: 'PAY-' . str_pad((string) $payment->id, 6, '0', STR_PAD_LEFT)));
 @endphp
-<div class="flex items-center justify-between gap-3 pb-4">
-    <div class="flex items-center gap-3 min-w-0">
-        <div class="w-12 h-12 rounded-full bg-white/20 border-2 border-white/70 text-white flex items-center justify-center text-lg shadow-sm flex-shrink-0">
-            <i class="fas fa-receipt"></i>
-        </div>
-        <div class="min-w-0">
-            <p class="text-[11px] text-pink-100/95 leading-tight">{{ $tenant->company_name ?? $tenant->name }}</p>
-            <h2 class="text-base sm:text-lg font-extrabold text-white truncate leading-snug">{{ __('Payment receipt') }}</h2>
-            <p class="text-[11px] font-mono text-pink-100/90">{{ $receiptNo }}</p>
-        </div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px;">
+    <div style="min-width: 0;">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 800; color: #ffffff; line-height: 1.25;">{{ __('পেমেন্ট রিসিট') }}</h2>
+        <p style="margin: 2px 0 0 0; font-size: 11.5px; color: #bae6fd; font-family: 'Inter', monospace;">{{ $receiptNo }}</p>
     </div>
-    <span class="rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold shadow-2xs flex-shrink-0 {{ $isPending ? 'text-amber-700' : 'text-emerald-700' }}">
-        {{ $payment->status_badge['label'] }}
+    <span style="padding: 4px 11px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: {{ $isPending ? '#fef3c7' : '#dcfce7' }}; color: {{ $isPending ? '#b45309' : '#15803d' }}; flex-shrink: 0;">
+        {{ $isPending ? __('অপেক্ষমাণ') : __('পরিশোধিত') }}
     </span>
 </div>
 @endsection
 
 @section('content')
 @php
+    $portal = $tenant->portalSetting ?? null;
+    $brandName = trim((string) ($portal?->brand_name_bn ?? '')) ?: ($tenant->company_name ?? $tenant->name);
     $invoice = $payment->invoice;
     $customer = $payment->customer;
     $status = strtolower((string) $payment->status);
@@ -39,98 +143,98 @@
         : '—';
 @endphp
 
-<section class="space-y-3 pb-6">
-    {{-- Invoice / Receipt Card --}}
-    <article class="overflow-hidden rounded-2xl border border-pink-100/80 bg-white shadow-md print:border-0 print:shadow-none">
-
-        {{-- Customer & Payment Metadata --}}
-        <div class="grid gap-3 border-b border-pink-100/80 bg-pink-50/30 px-4 py-4 sm:grid-cols-2 sm:px-6">
-            <div class="rounded-lg border border-pink-100 bg-white p-3">
-                <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">{{ __('Received from') }}</p>
-                <p class="mt-1 text-sm font-bold text-slate-900">{{ $customer->name ?? __('Customer') }}</p>
-                <p class="mt-0.5 text-xs font-mono text-slate-500">ID: {{ $customer->customer_id ?? $customer->username ?? '—' }}</p>
-                @if(!empty($customer->phone))
-                    <p class="mt-0.5 text-xs font-mono text-slate-500">{{ $customer->phone }}</p>
-                @endif
+<section class="cprcp-wrap">
+    <article class="cprcp-card">
+        {{-- Top Paid Amount Band --}}
+        <div class="cprcp-amount-band">
+            <div class="cprcp-check" style="background: {{ $isPending ? '#fef3c7' : '#dcfce7' }}; color: {{ $isPending ? '#d97706' : '#16a34a' }};">
+                <i class="fas {{ $isPending ? 'fa-clock' : 'fa-check' }}"></i>
             </div>
-
-            <div class="rounded-lg border border-pink-100 bg-white p-3 sm:text-right">
-                <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">{{ __('Payment date') }}</p>
-                <p class="mt-1 text-sm font-bold text-slate-900">{{ $payment->paid_at?->format('d M Y, h:i A') ?? __('Pending') }}</p>
-                <p class="mt-0.5 text-xs text-slate-500">{{ __('Method') }}: <span class="font-semibold text-slate-700">{{ $payment->payment_method_name }}</span></p>
-                @if($invoice)
-                    <p class="mt-0.5 text-xs text-slate-500">{{ __('Billing period') }}: <span class="font-semibold text-slate-700">{{ $billingPeriod }}</span></p>
-                @endif
-            </div>
+            <p style="margin: 0; font-size: 12px; font-weight: 700; color: #475569;">
+                {{ $isPending ? __('লেনদেন প্রক্রিয়াধীন') : __('পেমেন্ট সফল হয়েছে') }}
+            </p>
+            <p style="margin: 4px 0 0 0; font-size: 28px; font-weight: 800; font-family: 'Inter', monospace; color: {{ $isPending ? '#b45309' : '#0b2c52' }}; line-height: 1.15;">
+                @currency($payment->amount)
+            </p>
+            <p style="margin: 4px 0 0 0; font-size: 11px; color: #64748b;">{{ $brandName }}</p>
         </div>
 
-        {{-- Line Items --}}
-        <div class="px-4 py-4 sm:px-6">
-            <div class="overflow-hidden rounded-lg border border-slate-200">
-                <table class="w-full text-xs sm:text-sm">
-                    <thead class="bg-slate-50 text-left text-[10px] uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th class="px-3 py-2.5 font-bold">{{ __('Description') }}</th>
-                            <th class="px-3 py-2.5 text-right font-bold">{{ __('Amount') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        <tr>
-                            <td class="px-3 py-3 text-slate-700">
-                                <div class="font-semibold text-slate-900">
-                                    {{ $invoice?->invoice_no ? __('Invoice :invoice', ['invoice' => $invoice->invoice_no]) : __('Internet service payment') }}
-                                </div>
-                                @if(!empty($payment->reference_no))
-                                    <div class="mt-0.5 text-[11px] font-mono text-slate-400">{{ __('Reference') }}: {{ $payment->reference_no }}</div>
-                                @endif
-                            </td>
-                            <td class="whitespace-nowrap px-3 py-3 text-right font-mono font-bold text-slate-900">
-                                @currency($payment->amount)
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+        {{-- Receipt Metadata Rows --}}
+        <dl class="cprcp-rows">
+            <div class="cprcp-row">
+                <dt class="cprcp-dt">{{ __('গ্রাহকের নাম') }}</dt>
+                <dd class="cprcp-dd">{{ $customer->name ?? __('গ্রাহক') }}</dd>
             </div>
-        </div>
-
-        {{-- Totals Summary --}}
-        <div class="border-t border-slate-100 bg-slate-50/60 px-4 py-4 sm:px-6">
-            <dl class="ml-auto max-w-xs space-y-1.5 text-xs sm:text-sm">
-                @if($invoice)
-                    <div class="flex items-center justify-between gap-4">
-                        <dt class="text-slate-500">{{ __('Invoice total') }}</dt>
-                        <dd class="font-mono font-semibold text-slate-800">@currency($invoice->total_payable)</dd>
-                    </div>
-                    <div class="flex items-center justify-between gap-4">
-                        <dt class="text-slate-500">{{ __('Paid to date') }}</dt>
-                        <dd class="font-mono font-semibold text-slate-800">@currency($invoicePaid ?: $payment->amount)</dd>
-                    </div>
-                @endif
-                <div class="flex items-center justify-between gap-4 border-t border-pink-200/80 pt-2 text-sm font-extrabold sm:text-base">
-                    <dt class="text-slate-900">{{ __('Paid amount') }}</dt>
-                    <dd class="font-mono text-[#c20d65]">@currency($payment->amount)</dd>
+            <div class="cprcp-row">
+                <dt class="cprcp-dt">{{ __('কাস্টমার আইডি') }}</dt>
+                <dd class="cprcp-dd" style="font-family: 'Inter', monospace;">{{ $customer->customer_id ?? $customer->username ?? '—' }}</dd>
+            </div>
+            @if(!empty($customer->phone))
+                <div class="cprcp-row">
+                    <dt class="cprcp-dt">{{ __('মোবাইল নম্বর') }}</dt>
+                    <dd class="cprcp-dd" style="font-family: 'Inter', monospace;">{{ $customer->phone }}</dd>
                 </div>
-            </dl>
+            @endif
+            <div class="cprcp-row">
+                <dt class="cprcp-dt">{{ __('পেমেন্ট তারিখ') }}</dt>
+                <dd class="cprcp-dd">{{ $payment->paid_at?->format('d M, Y h:i A') ?? __('অপেক্ষমাণ') }}</dd>
+            </div>
+            <div class="cprcp-row">
+                <dt class="cprcp-dt">{{ __('পেমেন্ট মাধ্যম') }}</dt>
+                <dd class="cprcp-dd">{{ $payment->payment_method_name }}</dd>
+            </div>
+            @if($invoice)
+                <div class="cprcp-row">
+                    <dt class="cprcp-dt">{{ __('ইনভয়েস নম্বর') }}</dt>
+                    <dd class="cprcp-dd" style="font-family: 'Inter', monospace;">{{ $invoice->invoice_no }}</dd>
+                </div>
+                <div class="cprcp-row">
+                    <dt class="cprcp-dt">{{ __('বিলিং মাস') }}</dt>
+                    <dd class="cprcp-dd">{{ $billingPeriod }}</dd>
+                </div>
+            @endif
+            @if(!empty($payment->reference_no))
+                <div class="cprcp-row">
+                    <dt class="cprcp-dt">{{ __('রেফারেন্স / TrxID') }}</dt>
+                    <dd class="cprcp-dd" style="font-family: 'Inter', monospace; color: #0369a1;">{{ $payment->reference_no }}</dd>
+                </div>
+            @endif
+            @if($invoice)
+                <div class="cprcp-row">
+                    <dt class="cprcp-dt">{{ __('মোট ইনভয়েস') }}</dt>
+                    <dd class="cprcp-dd" style="font-family: 'Inter', monospace;">@currency($invoice->total_payable)</dd>
+                </div>
+                <div class="cprcp-row">
+                    <dt class="cprcp-dt">{{ __('এ পর্যন্ত পরিশোধিত') }}</dt>
+                    <dd class="cprcp-dd" style="font-family: 'Inter', monospace; color: #15803d;">@currency($invoicePaid ?: $payment->amount)</dd>
+                </div>
+            @endif
+        </dl>
+
+        <div class="cprcp-total-box">
+            <span style="font-size: 13px; font-weight: 800; color: #0b2c52;">{{ __('পরিশোধিত টাকা') }}</span>
+            <span style="font-size: 18px; font-weight: 800; font-family: 'Inter', monospace; color: #15803d;">@currency($payment->amount)</span>
         </div>
 
         @if($isPending)
-            <div role="status" class="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 sm:px-6">
-                {{ __('This gateway transaction is still pending. Please retry later or contact support if it does not update.') }}
+            <div style="padding: 11px 16px; background: #fffbeb; border-top: 1px solid #fde68a; font-size: 12px; color: #92400e; line-height: 1.5;">
+                {{ __('এই লেনদেনটি এখনো প্রক্রিয়াধীন। কিছুক্ষণ পর রিফ্রেশ করুন অথবা আপডেট না হলে সাপোর্টে যোগাযোগ করুন।') }}
             </div>
         @else
-            <div class="border-t border-pink-100 bg-white px-4 py-3 text-center text-[11px] text-slate-400 sm:px-6">
-                {{ __('Thank you for your payment.') }}
+            <div style="padding: 10px 16px; text-align: center; font-size: 11.5px; color: #64748b; border-top: 1px solid #f1f5f9;">
+                {{ __('আপনার পেমেন্টের জন্য আন্তরিক ধন্যবাদ।') }}
             </div>
         @endif
     </article>
-</section>
 
-@push('styles')
-<style>
-@media print {
-    body { background: #fff !important; }
-    nav, aside, footer, header:not(article header) { display: none !important; }
-}
-</style>
-@endpush
+    <div class="cprcp-actions">
+        <a href="{{ route('customer.portal.payments') }}" class="cprcp-btn cprcp-btn-outline">
+            <span>← {{ __('সব পেমেন্ট') }}</span>
+        </a>
+        <button type="button" onclick="window.print()" class="cprcp-btn cprcp-btn-primary">
+            <i class="fas fa-print"></i>
+            <span>{{ __('প্রিন্ট রিসিট') }}</span>
+        </button>
+    </div>
+</section>
 @endsection
