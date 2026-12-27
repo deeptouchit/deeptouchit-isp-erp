@@ -932,6 +932,7 @@ class ResellerBandwidthController extends Controller
             }
 
             $tenantAdmins = User::where('tenant_id', $tenant->id)
+                ->where(fn ($q) => $q->whereNull('role')->orWhereNotIn('role', ['owner', 'super_admin']))
                 ->where(fn ($q) => $q->whereNull('reseller_id')->orWhere('reseller_id', 0))
                 ->get();
             $tenantAdmins = app(NotificationScopeService::class)->filterRecipients($tenantAdmins, 'ticket_activity');

@@ -43,6 +43,7 @@ class TicketReplyNotification extends Notification
             'ticket_number' => $this->ticket->ticket_number,
             'subject' => $this->ticket->subject,
             'type' => 'ticket_reply',
+            'recipient_type' => $this->recipientType,
             'sender_type' => $this->messageObj->sender_type,
             'message' => "New reply on ticket {$this->ticket->ticket_number} from {$senderName}",
             'snippet' => \Illuminate\Support\Str::limit($this->messageObj->message, 80),

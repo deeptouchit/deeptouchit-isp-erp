@@ -8,7 +8,9 @@
     $appLogo = $globalSettings['app_logo'] ?? null;
     $appName = $globalSettings['app_name'] ?? 'SomitySoft SaaS';
     $appShortName = $globalSettings['app_short_name'] ?? 'SomitySoft';
-    $unreadNotifsCount = $ownerUser ? $ownerUser->unreadNotifications()->count() : 0;
+    $unreadNotifsCount = $ownerUser
+        ? app(\App\Services\NotificationScopeService::class)->ownerUnreadCount($ownerUser)
+        : 0;
 @endphp
 
 <div class="min-h-screen flex flex-col bg-slate-100/70 text-slate-800 text-xs antialiased" 

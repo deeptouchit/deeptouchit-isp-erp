@@ -734,6 +734,9 @@ class CustomerPortalServicesController extends Controller
             $resellerEmail = trim((string) ($customer?->reseller?->email ?? ''));
             $recipients = User::query()
                 ->where('tenant_id', $tenant->id)
+                ->where(function ($q): void {
+                    $q->whereNull('role')->orWhereNotIn('role', ['owner', 'super_admin']);
+                })
                 ->where(function ($query) use ($resellerId, $resellerEmail): void {
                     $query->whereNull('reseller_id')
                         ->where(function ($q): void {

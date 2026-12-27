@@ -410,8 +410,8 @@ class TenantTicketController extends Controller
                         // Fail gracefully
                     }
                 }
-            } else {
-                // Notify Super Admins if tenant-to-owner ticket
+            } elseif (!$ticket->customer_id) {
+                // Notify Super Admins only if this is a true tenant-admin-to-owner ticket
                 $superAdmins = User::whereIn('role', ['owner', 'super_admin'])->get();
                 if ($superAdmins->isNotEmpty()) {
                     try {
@@ -751,6 +751,7 @@ class TenantTicketController extends Controller
             }
 
             $tenantAdmins = User::where('tenant_id', $tenant->id)
+                ->where(fn ($q) => $q->whereNull('role')->orWhereNotIn('role', ['owner', 'super_admin']))
                 ->where(fn ($q) => $q->whereNull('reseller_id')->orWhere('reseller_id', 0))
                 ->get();
             $tenantAdmins = app(NotificationScopeService::class)->filterRecipients($tenantAdmins, 'ticket_activity');
@@ -839,6 +840,7 @@ class TenantTicketController extends Controller
             ]);
 
             $tenantAdmins = User::where('tenant_id', $tenant->id)
+                ->where(fn ($q) => $q->whereNull('role')->orWhereNotIn('role', ['owner', 'super_admin']))
                 ->where(fn ($q) => $q->whereNull('reseller_id')->orWhere('reseller_id', 0))
                 ->get();
             $tenantAdmins = app(NotificationScopeService::class)->filterRecipients($tenantAdmins, 'ticket_status');
@@ -892,6 +894,7 @@ class TenantTicketController extends Controller
         }
 
         $tenantAdmins = User::where('tenant_id', $tenant->id)
+            ->where(fn ($q) => $q->whereNull('role')->orWhereNotIn('role', ['owner', 'super_admin']))
             ->where(fn ($q) => $q->whereNull('reseller_id')->orWhere('reseller_id', 0))
             ->get();
         $tenantAdmins = app(NotificationScopeService::class)->filterRecipients($tenantAdmins, 'ticket_status');
