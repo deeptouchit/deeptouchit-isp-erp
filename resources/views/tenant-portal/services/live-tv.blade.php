@@ -314,6 +314,58 @@
             object-fit: contain;
             display: block;
         }
+        /* Fullscreen Overlay Notice Ticker & Exit Button */
+        .tv-fs-ticker {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            height: 32px;
+            background: rgba(11, 18, 32, 0.88);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            align-items: center;
+            overflow: hidden;
+            pointer-events: auto;
+        }
+        .tv-fs-exit {
+            display: none;
+            position: absolute;
+            top: 40px;
+            right: 12px;
+            z-index: 22;
+            height: 32px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(15, 23, 42, 0.82);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            align-items: center;
+            gap: 5px;
+        }
+        .tv-fs-exit:hover {
+            background: var(--tv-accent);
+            border-color: var(--tv-accent);
+            color: #0f172a;
+        }
+        #tv-player-box:fullscreen .tv-fs-ticker,
+        #tv-player-box:-webkit-full-screen .tv-fs-ticker {
+            display: flex;
+        }
+        #tv-player-box:fullscreen .tv-fs-exit,
+        #tv-player-box:-webkit-full-screen .tv-fs-exit {
+            display: inline-flex;
+        }
+        #tv-player-box:fullscreen .tv-osd,
+        #tv-player-box:-webkit-full-screen .tv-osd {
+            top: 44px;
+        }
+
         .tv-osd {
             position: absolute;
             top: 16px;
@@ -710,7 +762,21 @@
         {{-- Left: Player Stage --}}
         <section class="tv-stage">
             <div class="tv-player-box" id="tv-player-box">
-                <video id="tv-video" class="tv-video" controls playsinline autoplay></video>
+                @if($hasTvNotice)
+                    <div class="tv-fs-ticker" role="status" aria-live="polite">
+                        <span class="tv-ticker-badge">
+                            <span class="tv-live-dot" style="background: #ffffff;"></span>
+                            {{ __('নোটিশ') }}
+                        </span>
+                        <div class="tv-ticker-track-wrap">
+                            <div class="tv-ticker-track">
+                                <span>{{ $portal->notice_text }}</span>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+                <button type="button" id="tv-fs-exit-btn" class="tv-fs-exit" tabindex="0">✕ {{ __('হাফ স্ক্রিন') }}</button>
+                <video id="tv-video" class="tv-video" controls controlsList="nofullscreen" playsinline autoplay></video>
                 <div id="tv-osd" class="tv-osd hidden"></div>
                 <div id="tv-overlay" class="tv-overlay hidden">
                     <h2 id="tv-overlay-title" class="tv-overlay-title">{{ __('সরাসরি BDIX স্ট্রিম') }}</h2>
@@ -823,6 +889,7 @@
         const prevBtn = document.getElementById('tv-prev-btn');
         const nextBtn = document.getElementById('tv-next-btn');
         const fsBtn = document.getElementById('tv-fs-btn');
+        const fsExitBtn = document.getElementById('tv-fs-exit-btn');
 
         let hls = null;
         let activeServerIdx = 0;
@@ -1060,13 +1127,25 @@
         function toggleFullscreen() {
             const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
             if (!fsEl) {
-                const req = video.requestFullscreen || video.webkitRequestFullscreen || video.webkitEnterFullscreen;
-                if (req) req.call(video);
+                const req = playerBox.requestFullscreen || playerBox.webkitRequestFullscreen;
+                if (req) {
+                    req.call(playerBox);
+                } else if (video.webkitEnterFullscreen) {
+                    video.webkitEnterFullscreen();
+                }
             } else {
                 const exit = document.exitFullscreen || document.webkitExitFullscreen;
                 if (exit) exit.call(document);
             }
         }
+
+        function syncFsLabel() {
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            if (fsBtn) fsBtn.textContent = isFs ? '✕ হাফ স্ক্রিন' : '⛶ ফুলস্ক্রিন';
+        }
+        document.addEventListener('fullscreenchange', syncFsLabel);
+        document.addEventListener('webkitfullscreenchange', syncFsLabel);
+        if (fsExitBtn) fsExitBtn.addEventListener('click', toggleFullscreen);
 
         srvButtons.forEach(function (btn) {
             btn.addEventListener('click', function () {
