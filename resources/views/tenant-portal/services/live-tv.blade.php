@@ -274,22 +274,44 @@
                 border-bottom: 1px solid var(--tv-border);
             }
             .tv-now-bar {
-                padding: 8px 10px;
+                padding: 10px 10px;
                 gap: 8px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .tv-now-left {
+                width: 100%;
+                min-width: 0;
             }
             .tv-now-name {
-                font-size: 13.5px;
-                max-width: 180px;
+                font-size: 14px;
+                max-width: 100%;
             }
             .tv-ctrl-row {
-                width: 100%;
-                display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 6px;
+                width: 100% !important;
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 8px !important;
             }
             .tv-ctrl-btn {
+                width: 100%;
+                height: 36px;
                 justify-content: center;
-                padding: 0 6px;
+                padding: 0 8px;
+                font-size: 12px;
+                border-radius: 8px;
+            }
+            .tv-cats-wrap {
+                padding: 7px 10px;
+                gap: 6px;
+            }
+            .tv-cats-nav {
+                width: 24px;
+                height: 24px;
+                font-size: 14px;
+            }
+            .tv-pill {
+                padding: 5px 11px;
                 font-size: 11.5px;
             }
         }
