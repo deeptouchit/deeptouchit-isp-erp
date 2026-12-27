@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\TenantInternetPackage;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class PublicPortalPageController extends Controller
@@ -58,7 +60,57 @@ class PublicPortalPageController extends Controller
 
     public function serviceIslamicVideo(Request $request): View
     {
-        return $this->renderPage($request, 'tenant-portal.services.islamic-video');
+        $path = resource_path('views/tenant-portal/services/islamic_videos.json');
+        $apiKey = (string) config('services.youtube.api_key', env('YOUTUBE_API_KEY', ''));
+        $uploadPlaylistId = (string) config('services.youtube.islamic_playlist_id', 'UUSCJ8zB-CPD0H5P3R67HzCw');
+
+        $videos = [];
+        $needsRefresh = ! file_exists($path) || filesize($path) === 0 || (time() - filemtime($path) > 86400);
+
+        if ($needsRefresh && $apiKey !== '') {
+            try {
+                $response = Http::timeout(10)->get('https://www.googleapis.com/youtube/v3/playlistItems', [
+                    'key' => $apiKey,
+                    'playlistId' => $uploadPlaylistId,
+                    'part' => 'snippet,contentDetails',
+                    'maxResults' => 50,
+                ]);
+
+                if ($response->successful()) {
+                    $items = $response->json('items', []);
+                    if (is_array($items) && count($items) > 0) {
+                        foreach ($items as $item) {
+                            $videoId = $item['contentDetails']['videoId'] ?? '';
+                            if ($videoId === '') {
+                                continue;
+                            }
+                            $videos[] = [
+                                'id' => $videoId,
+                                'title' => $item['snippet']['title'] ?? '',
+                                'thumbnail' => $item['snippet']['thumbnails']['high']['url']
+                                    ?? ($item['snippet']['thumbnails']['medium']['url'] ?? ''),
+                                'publishedAt' => $item['snippet']['publishedAt'] ?? '',
+                            ];
+                        }
+                        if (! empty($videos)) {
+                            file_put_contents($path, json_encode($videos, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+                        }
+                    }
+                } else {
+                    Log::error('YouTube API Error (islamic-video): '.$response->body());
+                }
+            } catch (\Throwable $e) {
+                Log::error('YouTube API Exception (islamic-video): '.$e->getMessage());
+            }
+        }
+
+        if (empty($videos) && file_exists($path) && filesize($path) > 0) {
+            $videos = json_decode((string) file_get_contents($path), true) ?? [];
+        }
+
+        return $this->renderPage($request, 'tenant-portal.services.islamic-video', [
+            'videos' => is_array($videos) ? $videos : [],
+        ]);
     }
 
     public function serviceIslamicBooks(Request $request): View
