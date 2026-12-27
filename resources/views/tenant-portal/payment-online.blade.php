@@ -37,9 +37,18 @@
         ? route('public.payment.slug.index', ['tenant' => $tenant->slug])
         : route('public.payment.index');
     $loginUrl = route('customer.portal.clean.login', ['tenant' => $tenant->slug]);
+    $portal = $portal ?? ($tenant->portalSetting ?? null);
     $brandName = $tenant->company_name ?: $tenant->name;
+    $displayBrandBn = trim((string) ($portal?->brand_name_bn ?? '')) ?: $brandName;
     $logoPath = trim((string) ($tenant->logo ?? $tenant->logo_path ?? $tenant->company_logo ?? ''));
-    $logoUrl = $logoPath !== '' ? asset('storage/' . ltrim($logoPath, '/')) : null;
+    $portalLogoPath = trim((string) ($portal?->portal_logo ?? ''));
+    $footerLogoPath = trim((string) ($portal?->footer_logo ?? ''));
+    $logoUrl = $portalLogoPath !== ''
+        ? asset('storage/' . ltrim($portalLogoPath, '/'))
+        : ($logoPath !== '' ? asset('storage/' . ltrim($logoPath, '/')) : asset('images/tenant-portal/bnlogo.png'));
+    $footerLogoUrl = $footerLogoPath !== ''
+        ? asset('storage/' . ltrim($footerLogoPath, '/'))
+        : $logoUrl;
 @endphp
 
 @section('content')

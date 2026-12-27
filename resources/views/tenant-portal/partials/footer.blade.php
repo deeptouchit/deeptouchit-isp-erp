@@ -13,14 +13,14 @@
                 <a href="{{ $homeUrl ?? url('/') }}" class="inline-flex items-center justify-center sm:justify-start" style="gap: 10px; text-decoration: none; max-width: 100%;">
                     <img src="{{ $footerLogoUrl ?? ($logoUrl ?? asset('images/tenant-portal/bnlogo.png')) }}" alt="{{ $footerBrandLabel }}" class="h-10 w-auto object-contain flex-shrink-0" style="max-width: 140px; border-radius: 6px; background: #ffffff; padding: 2px;">
                     @if($footerBrandLabel !== '' || $footerTagline !== '')
-                        <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; text-align: left;">
+                        <div style="display: flex; flex-direction: column; justify-content: center; gap: 0; min-width: 0; text-align: left;">
                             @if($footerBrandLabel !== '')
-                                <span style="font-size: 16px; font-weight: 800; color: #ffffff; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                <span style="font-size: 16px; font-weight: 800; color: #ffffff; line-height: 1.4; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                     {{ $footerBrandLabel }}
                                 </span>
                             @endif
                             @if($footerTagline !== '')
-                                <span style="font-size: 11px; font-weight: 600; color: #cbd5e1; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 2px solid {{ $footerAccent }}; padding-left: 6px;">
+                                <span style="font-size: 11px; font-weight: 600; color: #cbd5e1; line-height: 1.4; padding: 1px 0 1px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 2px solid {{ $footerAccent }};">
                                     {{ $footerTagline }}
                                 </span>
                             @endif

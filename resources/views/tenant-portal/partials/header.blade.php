@@ -11,14 +11,14 @@
         <a href="{{ $homeUrl }}" class="flex items-center min-w-0 shrink" style="gap: 10px; text-decoration: none;">
             <img src="{{ $logoUrl ?? asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $headerBrandLabel }}" class="h-9 sm:h-11 w-auto object-contain flex-shrink-0" style="max-width: 140px; border-radius: 6px;">
             @if($headerBrandLabel !== '' || $headerTagline !== '')
-                <div class="min-w-0" style="display: flex; flex-direction: column; justify-content: center; gap: 2px;">
+                <div class="min-w-0" style="display: flex; flex-direction: column; justify-content: center; gap: 0;">
                     @if($headerBrandLabel !== '')
-                        <span style="font-size: 16px; font-weight: 800; color: {{ $headerAccent }}; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        <span style="font-size: 16px; font-weight: 800; color: {{ $headerAccent }}; line-height: 1.4; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             {{ $headerBrandLabel }}
                         </span>
                     @endif
                     @if($headerTagline !== '')
-                        <span style="font-size: 11px; font-weight: 600; color: #475569; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        <span style="font-size: 11px; font-weight: 600; color: #475569; line-height: 1.4; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             {{ $headerTagline }}
                         </span>
                     @endif
