@@ -420,18 +420,18 @@
             <a href="{{ route('customer.portal.payments') }}" style="font-size: 11.5px; font-weight: 700; color: #0369a1; text-decoration: none;">{{ __('সব দেখুন') }} →</a>
         </div>
         @forelse($recentPayments as $payment)
-            <a href="{{ route('customer.portal.payment', ['payment' => $payment->id]) }}" class="cpb-row">
-                <div style="min-width: 0;">
-                    <p style="margin: 0; font-size: 12.5px; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            <a href="{{ route('customer.portal.payment', ['payment' => $payment->id]) }}" class="cpb-row" style="align-items: center;">
+                <div style="flex: 1; min-width: 0; padding-right: 6px;">
+                    <p style="margin: 0; font-size: 12.5px; font-weight: 700; color: #0f172a; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         {{ __('বিল পেমেন্ট') }} — {{ $payment->invoice_no ?? ('#' . $payment->id) }}
                     </p>
-                    <p style="margin: 1px 0 0 0; font-size: 11px; color: #64748b;">
+                    <p style="margin: 2px 0 0 0; font-size: 11px; color: #64748b; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         {{ $payment->payment_method_name }} · {{ $payment->paid_at?->format('d M, Y h:i A') ?? __('অপেক্ষমাণ') }}
                     </p>
                 </div>
-                <div style="display: flex; align-items: center; gap: 7px; flex-shrink: 0;">
-                    <span style="font-family: 'Inter', monospace; font-weight: 800; font-size: 12.5px; color: #15803d;">@currency($payment->amount)</span>
-                    <span class="cpb-badge" style="background: #dcfce7; color: #15803d;">{{ __('পরিশোধিত') }}</span>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0;">
+                    <span style="font-family: 'Inter', monospace; font-weight: 800; font-size: 13px; color: #15803d; white-space: nowrap; line-height: 1.2;">@currency($payment->amount)</span>
+                    <span class="cpb-badge" style="background: #dcfce7; color: #15803d; font-size: 10px; padding: 2px 8px;">{{ __('পরিশোধিত') }}</span>
                 </div>
             </a>
         @empty
