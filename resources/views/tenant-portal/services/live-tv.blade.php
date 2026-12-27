@@ -162,6 +162,55 @@
         }
         .tv-top-btn:hover { border-color: var(--tv-accent); color: #fff; }
 
+        /* Top News/Notice Ticker */
+        .tv-ticker {
+            display: flex;
+            align-items: center;
+            height: 30px;
+            background: #0b1220;
+            border-bottom: 1px solid var(--tv-border);
+            overflow: hidden;
+            position: relative;
+        }
+        .tv-ticker-badge {
+            flex-shrink: 0;
+            height: 100%;
+            padding: 0 12px;
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: 0.3px;
+            z-index: 2;
+        }
+        .tv-ticker-track-wrap {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        .tv-ticker-track {
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
+            will-change: transform;
+            animation: tvTickerScroll 28s linear infinite;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #fde68a;
+            padding-left: 100%;
+        }
+        .tv-ticker:hover .tv-ticker-track {
+            animation-play-state: paused;
+        }
+        @keyframes tvTickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+
         /* Main Cinema Layout */
         .tv-layout {
             display: grid;
@@ -174,6 +223,9 @@
                 grid-template-columns: minmax(0, 1fr) 360px;
                 height: calc(100vh - 54px);
                 overflow: hidden;
+            }
+            .tv-has-ticker .tv-layout {
+                height: calc(100vh - 84px);
             }
         }
         @media (min-width: 1400px) {
@@ -194,6 +246,9 @@
                 top: 52px;
                 z-index: 30;
                 border-bottom: 1px solid var(--tv-border);
+            }
+            .tv-has-ticker .tv-stage {
+                top: 82px;
             }
         }
         .tv-player-box {
@@ -550,7 +605,10 @@
         }
     </style>
 </head>
-<body>
+@php
+    $hasTvNotice = !empty($portal?->notice_enabled) && trim((string) ($portal?->notice_text ?? '')) !== '';
+@endphp
+<body class="{{ $hasTvNotice ? 'tv-has-ticker' : '' }}">
     {{-- Top Control Bar --}}
     <header class="tv-topbar">
         <a href="{{ $homeUrl ?? url('/') }}" class="tv-brand-wrap" tabindex="0">
@@ -576,6 +634,20 @@
             <a href="{{ route('tenant.portal.services') }}" class="tv-top-btn" tabindex="0">← {{ __('পোর্টাল') }}</a>
         </div>
     </header>
+
+    @if($hasTvNotice)
+        <div class="tv-ticker" role="status" aria-live="polite">
+            <span class="tv-ticker-badge">
+                <span class="tv-live-dot" style="background: #ffffff;"></span>
+                {{ __('নোটিশ') }}
+            </span>
+            <div class="tv-ticker-track-wrap">
+                <div class="tv-ticker-track">
+                    <span>{{ $portal->notice_text }}</span>
+                </div>
+            </div>
+        </div>
+    @endif
 
     <main class="tv-layout">
         {{-- Left: Player Stage --}}
