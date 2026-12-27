@@ -4,8 +4,28 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-6">
             {{-- Brand Info --}}
             <div class="lg:col-span-5 space-y-3 text-center sm:text-left">
-                <a href="{{ $homeUrl ?? url('/') }}" class="inline-flex items-center">
-                    <img src="{{ $footerLogoUrl ?? ($logoUrl ?? asset('images/tenant-portal/bnlogo.png')) }}" alt="{{ $displayBrandBn ?? ($brandName ?? config('app.name')) }}" class="h-9 w-auto object-contain">
+                @php
+                    $footerBrandLabel = trim((string) ($displayBrandBn ?? ($brandName ?? config('app.name'))));
+                    $footerTagline = trim((string) ($portal?->tagline ?? ''));
+                    $rawFooterAccent = trim((string) ($portal?->accent_color ?? ''));
+                    $footerAccent = preg_match('/^#[0-9a-fA-F]{3,8}$/', $rawFooterAccent) ? $rawFooterAccent : '#fdbc1f';
+                @endphp
+                <a href="{{ $homeUrl ?? url('/') }}" class="inline-flex items-center justify-center sm:justify-start" style="gap: 10px; text-decoration: none; max-width: 100%;">
+                    <img src="{{ $footerLogoUrl ?? ($logoUrl ?? asset('images/tenant-portal/bnlogo.png')) }}" alt="{{ $footerBrandLabel }}" class="h-10 w-auto object-contain flex-shrink-0" style="max-width: 140px; border-radius: 6px; background: #ffffff; padding: 2px;">
+                    @if($footerBrandLabel !== '' || $footerTagline !== '')
+                        <div style="display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; text-align: left;">
+                            @if($footerBrandLabel !== '')
+                                <span style="font-size: 16px; font-weight: 800; color: #ffffff; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    {{ $footerBrandLabel }}
+                                </span>
+                            @endif
+                            @if($footerTagline !== '')
+                                <span style="font-size: 11px; font-weight: 600; color: #cbd5e1; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 2px solid {{ $footerAccent }}; padding-left: 6px;">
+                                    {{ $footerTagline }}
+                                </span>
+                            @endif
+                        </div>
+                    @endif
                 </a>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
                     {{ $portal?->footer_description ?: __('দ্রুতগতির ফাইবার ব্রডব্যান্ড, স্থিতিশীল সংযোগ এবং ২৪/৭ নির্ভরযোগ্য কাস্টমার সাপোর্ট।') }}

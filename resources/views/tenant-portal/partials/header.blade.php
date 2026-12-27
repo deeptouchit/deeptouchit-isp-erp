@@ -1,16 +1,28 @@
 {{-- Top Navigation Bar --}}
 <header class="pp-header sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3" style="padding-top: 10px; padding-bottom: 10px;">
-        {{-- Brand Logo & Name (Dynamic from Tenant Portal Settings) --}}
+        {{-- Brand Logo, Name & Tagline (Dynamic from Tenant Portal Settings) --}}
         @php
             $headerBrandLabel = trim((string) ($displayBrandBn ?? ($brandName ?? '')));
+            $headerTagline = trim((string) ($portal?->tagline ?? ''));
+            $rawHeaderAccent = trim((string) ($portal?->accent_color ?? ''));
+            $headerAccent = preg_match('/^#[0-9a-fA-F]{3,8}$/', $rawHeaderAccent) ? $rawHeaderAccent : '#0f172a';
         @endphp
-        <a href="{{ $homeUrl }}" class="flex items-center min-w-0 shrink" style="gap: 8px; text-decoration: none;">
-            <img src="{{ $logoUrl ?? asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $headerBrandLabel }}" class="h-9 sm:h-10 w-auto object-contain flex-shrink-0" style="max-width: 140px;">
-            @if($headerBrandLabel !== '')
-                <span class="min-w-0" style="font-size: 16px; font-weight: 800; color: #0f172a; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                    {{ $headerBrandLabel }}
-                </span>
+        <a href="{{ $homeUrl }}" class="flex items-center min-w-0 shrink" style="gap: 10px; text-decoration: none;">
+            <img src="{{ $logoUrl ?? asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $headerBrandLabel }}" class="h-9 sm:h-11 w-auto object-contain flex-shrink-0" style="max-width: 140px; border-radius: 6px;">
+            @if($headerBrandLabel !== '' || $headerTagline !== '')
+                <div class="min-w-0" style="display: flex; flex-direction: column; justify-content: center; gap: 2px;">
+                    @if($headerBrandLabel !== '')
+                        <span style="font-size: 16px; font-weight: 800; color: {{ $headerAccent }}; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            {{ $headerBrandLabel }}
+                        </span>
+                    @endif
+                    @if($headerTagline !== '')
+                        <span style="font-size: 11px; font-weight: 600; color: #475569; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            {{ $headerTagline }}
+                        </span>
+                    @endif
+                </div>
             @endif
         </a>
 
