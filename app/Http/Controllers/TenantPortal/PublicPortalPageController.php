@@ -53,7 +53,7 @@ class PublicPortalPageController extends Controller
     {
         $tenant = $this->resolveTenant($request);
         $portal = $tenant->portalSetting;
-        $apiUrl = trim((string) ($portal?->ftp_api_url ?: 'https://ftp.flixhub.net/api/cards'));
+        $apiUrl = trim((string) ($portal?->ftp_api_url ?? ''));
 
         $cards = Cache::remember('tenant_ftp_cards_' . $tenant->id, 3600, function () use ($apiUrl, $portal) {
             $result = [];

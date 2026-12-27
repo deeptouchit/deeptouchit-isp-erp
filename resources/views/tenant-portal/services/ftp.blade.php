@@ -268,10 +268,21 @@
                    data-category="{{ $card['category'] }}"
                    data-name="{{ strtolower($card['name'] . ' ' . $card['badge']) }}">
                     <div class="ftp-thumb">
-                        <img src="{{ $card['image'] }}"
-                             alt="{{ $card['name'] }}"
-                             loading="lazy"
-                             onerror="this.onerror=null; this.src='{{ $card['fallback'] }}';">
+                        @if(!empty($card['image']))
+                            <img src="{{ $card['image'] }}"
+                                 alt="{{ $card['name'] }}"
+                                 loading="lazy"
+                                 onerror="this.onerror=null; this.src='{{ $card['fallback'] ?: '' }}'; if(!this.getAttribute('src')) this.style.display='none';">
+                        @else
+                            <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #334155 100%); color: #fdbc1f; padding: 12px; text-align: center; box-sizing: border-box;">
+                                @if($card['category'] === 'tv')
+                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+                                @else
+                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                                @endif
+                                <span style="font-size: 13px; font-weight: 800; color: #f8fafc; line-height: 1.2;">{{ $card['name'] }}</span>
+                            </div>
+                        @endif
                         <span class="ftp-card-badge {{ $card['category'] === 'tv' ? 'tv' : 'ftp' }}">
                             {{ $card['badge'] }}
                         </span>
