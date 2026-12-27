@@ -185,7 +185,7 @@ class PublicPortalPageController extends Controller
 
                                 $streamUrl = str_replace(
                                     ['http://10.99.99.99:8282/', 'http://172.20.5.50:8082/'],
-                                    ['http://stream1.tithidigital.com:8282/', 'http://stream2.tithidigital.com:8082/'],
+                                    ['/s1/', '/s2/'],
                                     (string) $ch['url']
                                 );
 
