@@ -12,7 +12,7 @@ class SmsTemplateRenderer
 {
     public function renderPayment(TenantCustomerPayment $payment): ?string
     {
-        $payment->loadMissing(['customer.tenant']);
+        $payment->loadMissing(['customer.tenant', 'invoice']);
         $customer = $payment->customer;
         $tenant = $customer?->tenant;
         if (! $customer || ! $tenant) return null;
@@ -24,17 +24,36 @@ class SmsTemplateRenderer
             ->first();
         if (! $template || (isset($template->send_sms) && ! $template->send_sms)) return null;
 
+        $billingMonthRaw = $payment->invoice?->billing_month;
+        try {
+            $billingMonth = $billingMonthRaw
+                ? Carbon::parse(strlen((string) $billingMonthRaw) === 7 ? $billingMonthRaw . '-01' : $billingMonthRaw)->format('M-Y')
+                : ($payment->paid_at ? Carbon::parse($payment->paid_at)->format('M-Y') : now()->format('M-Y'));
+        } catch (\Throwable) {
+            $billingMonth = (string) ($billingMonthRaw ?: now()->format('M-Y'));
+        }
+
+        $rawPortalHost = trim((string) ($tenant->custom_domain ?: $tenant->domain ?: parse_url((string) config('app.url'), PHP_URL_HOST) ?: ''));
+        $portalUrl = rtrim(preg_replace('#^https?://#i', '', $rawPortalHost) ?? '', '/');
+
+        $amountValue = (float) $payment->amount;
+        $formattedAmount = fmod($amountValue, 1.0) === 0.0
+            ? number_format($amountValue, 0, '.', '')
+            : number_format($amountValue, 2, '.', '');
+
         $body = (string) ($template->sms_body ?? $template->template_content ?? '');
         $tokens = [
             '{customer_name}' => $customer->name ?? '',
             '{customer_id}' => $customer->customer_id ?? '',
             '{username}' => $customer->username ?? '',
-            '{amount}' => number_format((float) $payment->amount, 2),
+            '{amount}' => $formattedAmount,
+            '{billing_month}' => $billingMonth,
             '{due_amount}' => number_format((float) $customer->due_amount, 2),
             '{balance}' => number_format((float) $customer->wallet_balance, 2),
             '{payment_method}' => $payment->payment_method_name ?? $payment->payment_method ?? '',
             '{receipt_no}' => $payment->receipt_no ?? '',
             '{company_name}' => $tenant->company_name ?? $tenant->name ?? '',
+            '{portal_url}' => $portalUrl,
             '{helpline}' => $tenant->phone ?? '',
             '{due_date}' => $customer->expiry_date ? Carbon::parse($customer->expiry_date)->format('d-m-Y') : '',
         ];
