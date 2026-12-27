@@ -265,9 +265,11 @@
 @section('content')
 @php
     $outstandingAmount = $currentInvoice ? (float) $currentInvoice->due_amount : (float) ($customer->due_amount ?? 0);
-    $dueDateObj = $currentInvoice?->due_date ?? $customer?->expiry_date;
-    $daysDiff = $dueDateObj ? (int) \Carbon\Carbon::today()->diffInDays($dueDateObj, false) : null;
     $isPaidState = $outstandingAmount <= 0;
+    $dueDateObj = $isPaidState
+        ? ($customer?->expiry_date ?? $currentInvoice?->due_date)
+        : ($currentInvoice?->due_date ?? $customer?->expiry_date);
+    $daysDiff = $dueDateObj ? (int) \Carbon\Carbon::today()->diffInDays($dueDateObj, false) : null;
 
     if ($isPaidState) {
         $dueBadgeText = __('পরিশোধিত');
