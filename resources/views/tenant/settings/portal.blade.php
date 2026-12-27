@@ -642,16 +642,16 @@
 
             <div class="pt-4 border-t border-slate-100">
                 <h2 class="text-xs font-bold text-slate-800 mb-3">{{ __('Announcement / Notice Bar') }}</h2>
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                    <div class="md:col-span-3">
-                        <label class="flex items-center gap-2 h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 text-xs font-semibold text-slate-700">
+                <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; width: 100%;">
+                    <div style="flex: 0 0 210px;">
+                        <label class="flex items-center gap-2 h-[34px] px-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 text-xs font-semibold text-slate-700 whitespace-nowrap">
                             <input type="checkbox" name="notice_enabled" value="1" {{ old('notice_enabled', $setting->notice_enabled) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
                             <span>{{ __('Enable Notice Bar') }}</span>
                         </label>
                     </div>
-                    <div class="md:col-span-9">
+                    <div style="flex: 1 1 320px; min-width: 0;">
                         <label for="notice_text" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Notice Text') }}</label>
-                        <input type="text" id="notice_text" name="notice_text" value="{{ old('notice_text', $setting->notice_text) }}" placeholder="{{ __('e.g. Scheduled maintenance tonight from 2 AM to 3 AM.') }}" class="h-[34px] w-full bg-slate-50 border @error('notice_text') border-rose-500 @else border-slate-200 @enderror rounded-lg text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                        <input type="text" id="notice_text" name="notice_text" value="{{ old('notice_text', $setting->notice_text) }}" placeholder="{{ __('e.g. Scheduled maintenance tonight from 2 AM to 3 AM.') }}" style="width: 100%;" class="h-[34px] bg-slate-50 border @error('notice_text') border-rose-500 @else border-slate-200 @enderror rounded-lg text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                         @error('notice_text') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
                     </div>
                 </div>
