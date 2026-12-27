@@ -111,10 +111,13 @@
                                 @else
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">{{ __('Pending') }}</span>
                                 @endif
+                                @if($tenant->live_tv_allowed && $tenant->live_tv_ip_lock_enabled)
+                                    <span class="ml-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-semibold" title="{{ __('IP Lock Active') }}"><i class="fas fa-shield-halved text-[9px]"></i></span>
+                                @endif
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <button type="button"
-                                        onclick="openDomainActionDrawer(event, {{ $tenant->id }}, '{{ route('owner.domains.verify-dns', $tenant) }}', '{{ route('owner.domains.verify-live-tv-dns', $tenant) }}', '{{ route('owner.domains.update-live-tv-subdomain', $tenant) }}', '{{ route('owner.domains.issue-ssl', $tenant) }}', '{{ route('owner.tenants.edit', $tenant) }}', {{ $tenant->live_tv_allowed ? 'true' : 'false' }}, @js($tenant->company_name ?: $tenant->name), @js($tenant->live_tv_portal_url ?: ($tenant->live_tv_host ? 'http://' . $tenant->live_tv_host : '')), @js($tenant->live_tv_open_mode ?: 'portal'), @js($tenant->live_tv_host ?: ''))"
+                                        onclick="openDomainActionDrawer(event, {{ $tenant->id }}, '{{ route('owner.domains.verify-dns', $tenant) }}', '{{ route('owner.domains.verify-live-tv-dns', $tenant) }}', '{{ route('owner.domains.update-live-tv-subdomain', $tenant) }}', '{{ route('owner.domains.issue-ssl', $tenant) }}', '{{ route('owner.tenants.edit', $tenant) }}', {{ $tenant->live_tv_allowed ? 'true' : 'false' }}, @js($tenant->company_name ?: $tenant->name), @js($tenant->live_tv_portal_url ?: ($tenant->live_tv_host ? 'http://' . $tenant->live_tv_host : '')), @js($tenant->live_tv_open_mode ?: 'portal'), @js($tenant->live_tv_host ?: ''), {{ $tenant->live_tv_ip_lock_enabled ? 'true' : 'false' }}, @js($tenant->live_tv_allowed_ips ?: ''), @js($tenant->live_tv_blocked_message ?: ''))"
                                         class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-600 inline-flex items-center justify-center cursor-pointer"
                                         aria-label="{{ __('Actions') }}">
                                     <i class="fas fa-ellipsis-v text-xs"></i>
@@ -200,6 +203,24 @@
                     <option value="subdomain">{{ __('Direct HTTP Subdomain (BDIX)') }}</option>
                 </select>
             </div>
+            <div class="pt-2 border-t border-slate-200 space-y-2.5">
+                <label class="flex items-center gap-2 p-2.5 rounded-md border border-indigo-200 bg-indigo-50/50 cursor-pointer hover:bg-indigo-50">
+                    <input type="checkbox" id="tv_modal_ip_lock" name="live_tv_ip_lock_enabled" value="1" class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
+                    <div>
+                        <span class="font-bold text-slate-800 block">{{ __('Enable Network IP Access Lock') }}</span>
+                        <span class="text-[10px] text-indigo-700">{{ __('Only allow this tenant\'s PPPoE / MikroTik IPs to stream.') }}</span>
+                    </div>
+                </label>
+                <div>
+                    <label for="tv_modal_allowed_ips" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Allowed IPs / CIDR Subnets') }}</label>
+                    <textarea id="tv_modal_allowed_ips" name="live_tv_allowed_ips" rows="3" placeholder="10.0.0.0/8&#10;172.16.0.0/12&#10;192.168.0.0/16&#10;103.59.177.136" class="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden"></textarea>
+                    <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('One per line or comma separated. Wildcard 0.0.0.0/0 is blocked.') }}</span>
+                </div>
+                <div>
+                    <label for="tv_modal_blocked_msg" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Blocked User Message (Optional)') }}</label>
+                    <input type="text" id="tv_modal_blocked_msg" name="live_tv_blocked_message" placeholder="এই লাইভ টিভি সেবা শুধুমাত্র আমাদের নেটওয়ার্কের গ্রাহকদের জন্য।" class="h-[34px] w-full rounded-md border border-slate-300 bg-slate-50 px-3 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                </div>
+            </div>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button type="button" onclick="closeTvSubdomainModal()" class="h-[32px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">{{ __('Cancel') }}</button>
                 <button type="submit" class="h-[32px] px-4 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white font-semibold cursor-pointer">{{ __('Save Subdomain') }}</button>
@@ -211,9 +232,9 @@
 
 @push('scripts')
 <script>
-let currentTvModalData = { actionUrl: '', tenantName: '', tvUrl: '', tvMode: 'portal', tvHost: '' };
+let currentTvModalData = { actionUrl: '', tenantName: '', tvUrl: '', tvMode: 'portal', tvHost: '', ipLock: false, allowedIps: '', blockedMsg: '' };
 
-function openDomainActionDrawer(event, tenantId, verifyUrl, verifyTvUrl, updateTvUrl, sslUrl, editUrl, tvAllowed, tenantName, tvUrl, tvMode, tvHost) {
+function openDomainActionDrawer(event, tenantId, verifyUrl, verifyTvUrl, updateTvUrl, sslUrl, editUrl, tvAllowed, tenantName, tvUrl, tvMode, tvHost, ipLock, allowedIps, blockedMsg) {
     event.stopPropagation();
     const drawer = document.getElementById('domain-action-drawer');
     document.getElementById('drawer-verify-form').action = verifyUrl;
@@ -224,7 +245,16 @@ function openDomainActionDrawer(event, tenantId, verifyUrl, verifyTvUrl, updateT
     document.getElementById('drawer-ssl-form').action = sslUrl;
     document.getElementById('drawer-edit-link').href = editUrl;
 
-    currentTvModalData = { actionUrl: updateTvUrl, tenantName: tenantName || '', tvUrl: tvUrl || '', tvMode: tvMode || 'portal', tvHost: tvHost || 'tv.domain.com' };
+    currentTvModalData = {
+        actionUrl: updateTvUrl,
+        tenantName: tenantName || '',
+        tvUrl: tvUrl || '',
+        tvMode: tvMode || 'portal',
+        tvHost: tvHost || 'tv.domain.com',
+        ipLock: !!ipLock,
+        allowedIps: allowedIps || '',
+        blockedMsg: blockedMsg || ''
+    };
 
     const rect = event.currentTarget.getBoundingClientRect();
     drawer.classList.remove('hidden');
@@ -239,6 +269,9 @@ function openTvSubdomainModal() {
     document.getElementById('tv-modal-host').textContent = currentTvModalData.tvHost;
     document.getElementById('tv_modal_url').value = currentTvModalData.tvUrl;
     document.getElementById('tv_modal_mode').value = currentTvModalData.tvMode;
+    document.getElementById('tv_modal_ip_lock').checked = !!currentTvModalData.ipLock;
+    document.getElementById('tv_modal_allowed_ips').value = currentTvModalData.allowedIps;
+    document.getElementById('tv_modal_blocked_msg').value = currentTvModalData.blockedMsg;
     document.getElementById('tv-subdomain-modal').classList.remove('hidden');
 }
 

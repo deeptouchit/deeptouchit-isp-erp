@@ -8479,5 +8479,13 @@
     "Support & Helpline Numbers": "Support & Helpline Numbers",
     "Add Number": "Add Number",
     "e.g. Billing / Support / Sales": "e.g. Billing / Support / Sales",
-    "Add multiple named numbers for support, billing, sales, and complaints.": "Add multiple named numbers for support, billing, sales, and complaints."
+    "Add multiple named numbers for support, billing, sales, and complaints.": "Add multiple named numbers for support, billing, sales, and complaints.",
+    "Enable Network IP Access Lock": "Enable Network IP Access Lock",
+    "Only allow this tenant's PPPoE / MikroTik IPs to stream.": "Only allow this tenant's PPPoE / MikroTik IPs to stream.",
+    "Allowed IPs / CIDR Subnets": "Allowed IPs / CIDR Subnets",
+    "One per line or comma separated. Wildcard 0.0.0.0/0 is blocked.": "One per line or comma separated. Wildcard 0.0.0.0/0 is blocked.",
+    "Blocked User Message (Optional)": "Blocked User Message (Optional)",
+    "IP Lock Active": "IP Lock Active",
+    "Network IP Access Lock (Managed by Platform Owner)": "Network IP Access Lock (Managed by Platform Owner)",
+    "Not Enabled": "Not Enabled"
 }

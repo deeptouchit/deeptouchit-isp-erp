@@ -8495,5 +8495,13 @@
     "Support & Helpline Numbers": "সাপোর্ট ও হেল্পলাইন নম্বরসমূহ",
     "Add Number": "নম্বর যোগ করুন",
     "e.g. Billing / Support / Sales": "যেমন: বিলিং / সাপোর্ট / নতুন সংযোগ",
-    "Add multiple named numbers for support, billing, sales, and complaints.": "সাপোর্ট, বিলিং, নতুন সংযোগ ও অভিযোগের জন্য নামসহ একাধিক নম্বর যোগ করুন।"
+    "Add multiple named numbers for support, billing, sales, and complaints.": "সাপোর্ট, বিলিং, নতুন সংযোগ ও অভিযোগের জন্য নামসহ একাধিক নম্বর যোগ করুন।",
+    "Enable Network IP Access Lock": "নেটওয়ার্ক IP অ্যাক্সেস লক চালু করুন",
+    "Only allow this tenant's PPPoE / MikroTik IPs to stream.": "শুধুমাত্র এই টেন্যান্টের PPPoE / MikroTik IP গুলো স্ট্রিম করতে পারবে।",
+    "Allowed IPs / CIDR Subnets": "অনুমোদিত IP / CIDR সাবনেট",
+    "One per line or comma separated. Wildcard 0.0.0.0/0 is blocked.": "প্রতি লাইনে বা কমা দিয়ে লিখুন। ওয়াইল্ডকার্ড 0.0.0.0/0 অনুমোদিত নয়।",
+    "Blocked User Message (Optional)": "ব্লক ইউজার মেসেজ (ঐচ্ছিক)",
+    "IP Lock Active": "IP লক সক্রিয়",
+    "Network IP Access Lock (Managed by Platform Owner)": "নেটওয়ার্ক IP অ্যাক্সেস লক (প্ল্যাটফর্ম ওনার কর্তৃক নিয়ন্ত্রিত)",
+    "Not Enabled": "চালু নয়"
 }

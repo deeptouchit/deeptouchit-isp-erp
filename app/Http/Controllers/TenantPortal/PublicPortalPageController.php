@@ -8,7 +8,9 @@ use App\Models\TenantConnectionRequest;
 use App\Models\TenantCoverageZone;
 use App\Models\TenantInternetPackage;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use App\Services\Billing\PlanQuotaService;
+use Symfony\Component\HttpFoundation\IpUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -223,13 +225,43 @@ class PublicPortalPageController extends Controller
         });
 
         $totalChannels = array_sum(array_column($servers, 'total'));
+        $brandBn = trim((string) ($portal?->brand_name_bn ?: ($tenant->company_name ?: $tenant->name)));
+        $defaultBlockedMsg = "এই লাইভ টিভি সেবা শুধুমাত্র {$brandBn} নেটওয়ার্কের গ্রাহকদের জন্য।";
 
         return $this->renderPage($request, 'tenant-portal.services.live-tv', [
             'servers' => $servers,
             'channels' => $servers[0]['channels'] ?? [],
             'categories' => $servers[0]['categories'] ?? [],
             'totalChannels' => $totalChannels,
+            'tvIpLockEnabled' => (bool) ($portal?->live_tv_ip_lock_enabled),
+            'tvBlockedMessage' => trim((string) ($portal?->live_tv_blocked_message ?: $defaultBlockedMsg)),
         ]);
+    }
+
+    public function tvAuth(Request $request): Response
+    {
+        $tenant = $this->resolveTenant($request);
+        $config = Cache::remember('tenant_live_tv_ip_lock_' . $tenant->id, 60, function () use ($tenant) {
+            $portal = $tenant->portalSetting;
+            $raw = (string) ($portal?->live_tv_allowed_ips ?? '');
+            $ips = preg_split('/[\s,;]+/', trim($raw), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+            return [
+                'enabled' => (bool) ($portal?->live_tv_ip_lock_enabled),
+                'ips' => array_values(array_filter($ips, fn ($ip) => $ip !== '0.0.0.0/0' && $ip !== '::/0')),
+            ];
+        });
+
+        if (! $config['enabled']) {
+            return response('OK', 200)->header('Cache-Control', 'no-store');
+        }
+
+        $clientIp = trim((string) ($request->header('X-Real-IP') ?: $request->ip()));
+        if ($clientIp !== '' && ! empty($config['ips']) && IpUtils::checkIp($clientIp, $config['ips'])) {
+            return response('OK', 200)->header('Cache-Control', 'no-store');
+        }
+
+        return response('Forbidden', 403)->header('Cache-Control', 'no-store');
     }
 
     public function serviceLiveTvLogo(string $server, string $file)

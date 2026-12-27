@@ -17,6 +17,7 @@ Route::middleware(CustomerPortalNoStore::class)->group(function () {
         ->whereIn('server', ['s1', 's2'])
         ->where('file', '[a-zA-Z0-9._-]+')
         ->name('tenant.portal.services.live-tv.logo');
+    Route::get('/_tv_auth', [PublicPortalPageController::class, 'tvAuth'])->name('tenant.portal.services.live-tv.auth');
     Route::get('/services/music', [PublicPortalPageController::class, 'serviceMusic'])->name('tenant.portal.services.music');
     Route::get('/services/newspaper', [PublicPortalPageController::class, 'serviceNewspaper'])->name('tenant.portal.services.newspaper');
     Route::get('/services/islamic-video', [PublicPortalPageController::class, 'serviceIslamicVideo'])->name('tenant.portal.services.islamic-video');

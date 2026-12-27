@@ -775,6 +775,17 @@
                         <span>{{ __('Point this DNS A record (Proxy: DNS Only / Grey Cloud) for 0% Cloudflare bandwidth:') }}</span>
                         <span class="font-mono bg-white border border-cyan-200 rounded px-1.5 py-0.5">Name: <strong>tv</strong> &rarr; IP: <strong>{{ $serverIp }}</strong></span>
                     </div>
+                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold flex items-center gap-1.5">
+                            <i class="fas fa-shield-halved text-indigo-600"></i>
+                            {{ __('Network IP Access Lock (Managed by Platform Owner)') }}
+                        </span>
+                        @if($setting->live_tv_ip_lock_enabled)
+                            <span class="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold">{{ __('Active') }}</span>
+                        @else
+                            <span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold">{{ __('Not Enabled') }}</span>
+                        @endif
+                    </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label for="live_tv_open_mode" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Live TV Opening Mode') }}</label>

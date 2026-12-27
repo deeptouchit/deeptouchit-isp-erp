@@ -863,6 +863,7 @@
     <script>
     (function () {
         const SERVERS = @json($servers);
+        const TV_BLOCKED_MESSAGE = @json($tvBlockedMessage ?? 'এই লাইভ টিভি সেবা শুধুমাত্র আমাদের নেটওয়ার্কের গ্রাহকদের জন্য।');
         if (!Array.isArray(SERVERS) || !SERVERS.length) return;
 
         const video = document.getElementById('tv-video');
@@ -977,6 +978,17 @@
                 });
                 hls.on(window.Hls.Events.ERROR, function (_, data) {
                     if (data && data.fatal) {
+                        const statusCode = data.response && data.response.code ? Number(data.response.code) : 0;
+                        if (statusCode === 403) {
+                            overlay.classList.remove('hidden');
+                            overlayTitle.textContent = 'নেটওয়ার্ক সীমাবদ্ধ';
+                            overlayText.textContent = TV_BLOCKED_MESSAGE;
+                            overlayOpen.style.display = 'none';
+                            overlayM3u.style.display = 'none';
+                            return;
+                        }
+                        overlayOpen.style.display = '';
+                        overlayM3u.style.display = '';
                         const detail = data.details ? ' (' + data.details + ')' : '';
                         showOverlay(
                             'স্ট্রিমে সংযোগ হয়নি',

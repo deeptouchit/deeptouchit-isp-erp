@@ -8,6 +8,7 @@ use App\Models\TenantPortalSetting;
 use App\Services\Billing\PlanQuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Process;
 use Illuminate\View\View;
 
@@ -55,6 +56,9 @@ class OwnerDomainController extends Controller
             $tenant->live_tv_portal_url = $tvUrl;
             $tenant->live_tv_open_mode = (string) (optional($tenant->portalSetting)->live_tv_open_mode ?: 'portal');
             $tenant->live_tv_dns_status = (string) (optional($tenant->portalSetting)->live_tv_dns_status ?: 'pending');
+            $tenant->live_tv_ip_lock_enabled = (bool) optional($tenant->portalSetting)->live_tv_ip_lock_enabled;
+            $tenant->live_tv_allowed_ips = (string) (optional($tenant->portalSetting)->live_tv_allowed_ips ?: '');
+            $tenant->live_tv_blocked_message = (string) (optional($tenant->portalSetting)->live_tv_blocked_message ?: '');
 
             return $tenant;
         });
@@ -175,6 +179,9 @@ class OwnerDomainController extends Controller
         $validated = $request->validate([
             'live_tv_portal_url' => ['nullable', 'url', 'max:500'],
             'live_tv_open_mode' => ['required', 'in:portal,subdomain'],
+            'live_tv_ip_lock_enabled' => ['nullable', 'boolean'],
+            'live_tv_allowed_ips' => ['nullable', 'string', 'max:2000'],
+            'live_tv_blocked_message' => ['nullable', 'string', 'max:500'],
         ]);
 
         $url = trim((string) ($validated['live_tv_portal_url'] ?? ''));
@@ -183,12 +190,43 @@ class OwnerDomainController extends Controller
         }
         $url = $url !== '' ? rtrim($url, '/') : null;
 
+        $ipLockEnabled = $request->boolean('live_tv_ip_lock_enabled');
+        $rawIps = (string) ($validated['live_tv_allowed_ips'] ?? '');
+        $tokens = preg_split('/[\s,;]+/', trim($rawIps), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $validIps = [];
+        foreach ($tokens as $entry) {
+            if ($entry === '0.0.0.0/0' || $entry === '::/0') {
+                return back()->with('error', __('Wildcard CIDR (0.0.0.0/0 or ::/0) is not allowed in Live TV IP Lock.'));
+            }
+            if (str_contains($entry, '/')) {
+                [$ip, $prefix] = array_pad(explode('/', $entry, 2), 2, '');
+                $isV4 = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false && ctype_digit($prefix) && (int) $prefix >= 8 && (int) $prefix <= 32;
+                $isV6 = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false && ctype_digit($prefix) && (int) $prefix >= 16 && (int) $prefix <= 128;
+                if (! $isV4 && ! $isV6) {
+                    return back()->with('error', __("Invalid CIDR entry in Allowed IPs: {$entry}"));
+                }
+            } else {
+                if (filter_var($entry, FILTER_VALIDATE_IP) === false) {
+                    return back()->with('error', __("Invalid IP address in Allowed IPs: {$entry}"));
+                }
+            }
+            $validIps[] = $entry;
+        }
+        $validIps = array_values(array_unique($validIps));
+
+        if ($ipLockEnabled && empty($validIps)) {
+            return back()->with('error', __('Please enter at least one valid IP or CIDR subnet when Network IP Lock is enabled.'));
+        }
+
         $setting = TenantPortalSetting::firstOrNew(['tenant_id' => $tenant->id]);
         $urlChanged = (string) ($setting->live_tv_portal_url ?? '') !== (string) ($url ?? '');
 
         $data = [
             'live_tv_portal_url' => $url,
             'live_tv_open_mode' => $validated['live_tv_open_mode'],
+            'live_tv_ip_lock_enabled' => $ipLockEnabled,
+            'live_tv_allowed_ips' => ! empty($validIps) ? implode("\n", $validIps) : null,
+            'live_tv_blocked_message' => trim((string) ($validated['live_tv_blocked_message'] ?? '')) ?: null,
         ];
         if ($urlChanged) {
             $data['live_tv_dns_status'] = 'pending';
@@ -196,7 +234,8 @@ class OwnerDomainController extends Controller
         }
 
         $setting->fill($data)->save();
+        Cache::forget('tenant_live_tv_ip_lock_' . $tenant->id);
 
-        return back()->with('success', __('Live TV subdomain settings updated successfully. Click Verify TV DNS after pointing the A record.'));
+        return back()->with('success', __('Live TV subdomain & IP lock settings updated successfully.'));
     }
 }
