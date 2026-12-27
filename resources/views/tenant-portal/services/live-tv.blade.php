@@ -197,7 +197,7 @@
             align-items: center;
             white-space: nowrap;
             will-change: transform;
-            animation: tvTickerScroll 28s linear infinite;
+            animation: tvTickerScroll 55s linear infinite;
             font-size: 12.5px;
             font-weight: 600;
             color: #ffffff;
