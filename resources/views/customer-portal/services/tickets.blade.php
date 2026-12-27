@@ -1,279 +1,493 @@
 @extends('customer-portal.layouts.app')
 
-@section('title', __('Support'))
+@section('title', __('সাপোর্ট ও সহায়তা'))
+
+@push('styles')
+<style>
+    .cps-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        user-select: none;
+    }
+    .cps-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.16), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+        padding: 14px;
+    }
+    .cps-search-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    .cps-search-icon {
+        position: absolute;
+        left: 14px;
+        color: #64748b;
+        font-size: 14px;
+        pointer-events: none;
+    }
+    .cps-search {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px 0 40px;
+        border-radius: 13px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 13.5px;
+        font-family: inherit;
+        outline: none;
+        box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.16);
+    }
+    .cps-search:focus {
+        border-color: #0284c7;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+    .cps-quick-contact {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+    .cps-contact-btn {
+        border-radius: 14px;
+        padding: 12px 11px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        text-decoration: none;
+        color: #ffffff;
+        box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.35);
+        transition: transform 0.1s ease, opacity 0.15s ease;
+        min-width: 0;
+    }
+    .cps-contact-btn:active,
+    .cps-cat-btn:active,
+    .cps-ticket-row:active {
+        transform: scale(0.97);
+    }
+    .cps-contact-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+    .cps-cat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .cps-cat-btn {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 13px;
+        padding: 12px 6px 10px 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+        cursor: pointer;
+        font-family: inherit;
+        color: #0f172a;
+        box-shadow: 0 4px 10px -6px rgba(15, 23, 42, 0.1);
+        transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .cps-cat-btn:hover {
+        border-color: #7dd3fc;
+    }
+    .cps-cat-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+    }
+    .cps-cat-label {
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #0f172a;
+    }
+    .cps-field {
+        margin-bottom: 11px;
+    }
+    .cps-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 4px;
+    }
+    .cps-input,
+    .cps-select,
+    .cps-textarea {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #0f172a;
+        font-size: 13.5px;
+        font-family: inherit;
+        outline: none;
+        padding: 0 12px;
+    }
+    .cps-input,
+    .cps-select {
+        height: 42px;
+    }
+    .cps-textarea {
+        padding: 10px 12px;
+        resize: vertical;
+    }
+    .cps-input:focus,
+    .cps-select:focus,
+    .cps-textarea:focus {
+        background: #ffffff;
+        border-color: #0284c7;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+    .cps-submit-btn {
+        width: 100%;
+        height: 42px;
+        border: 0;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        color: #ffffff;
+        font-size: 13.5px;
+        font-weight: 800;
+        font-family: inherit;
+        cursor: pointer;
+        box-shadow: 0 6px 14px -5px rgba(2, 132, 199, 0.5);
+    }
+    .cps-error {
+        margin: 4px 0 0 0;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #e11d48;
+    }
+    .cps-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 9px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .cps-ticket-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 12px;
+        border-radius: 13px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #0284c7;
+        text-decoration: none;
+        color: inherit;
+        box-shadow: 0 4px 10px -6px rgba(15, 23, 42, 0.1);
+    }
+    .cps-ticket-row.closed {
+        border-left-color: #16a34a;
+    }
+    .cps-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 8px;
+        border-radius: 9999px;
+        font-size: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .cps-faq-item {
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .cps-faq-item:last-child {
+        border-bottom: 0;
+    }
+    .cps-faq-summary {
+        list-style: none;
+        padding: 11px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        cursor: pointer;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .cps-faq-summary::-webkit-details-marker {
+        display: none;
+    }
+    .hidden {
+        display: none !important;
+    }
+    @media (max-width: 640px) {
+        .cps-input,
+        .cps-select,
+        .cps-textarea {
+            font-size: 16px;
+        }
+    }
+</style>
+@endpush
 
 @section('hero')
-<div class="relative flex items-end justify-between gap-2 pb-1">
-    <div class="min-w-0 z-10 pb-5">
-        <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">{{ __('Need Help?') }}</h2>
-        <p class="text-[11.5px] text-pink-100/95 mt-0.5">{{ __("We're here to support you 24/7") }}</p>
-        {{-- Curved Golden-Orange Underline --}}
-        <svg viewBox="0 0 110 12" class="w-24 h-2.5 mt-1.5" aria-hidden="true">
-            <path d="M2,8 Q50,1 106,6" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
-        </svg>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px;">
+    <div style="min-width: 0;">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 800; color: #ffffff; line-height: 1.25;">{{ __('সাহায্য ও সাপোর্ট') }}</h2>
+        <p style="margin: 2px 0 0 0; font-size: 11.5px; color: #bae6fd; line-height: 1.35;">{{ __('আমরা ২৪/৭ আপনার সহায়তায় আছি') }}</p>
     </div>
-
-    {{-- Support Agent Photo flush onto bottom of Hero --}}
-    <div class="relative w-36 sm:w-44 h-28 sm:h-32 flex items-end justify-end flex-shrink-0 -mb-2">
-        <svg viewBox="0 0 150 104" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-            <path d="M18,104 C12,68 44,30 96,24 C124,21 148,40 148,72 L148,104 Z" fill="#f97316"/>
-            <path d="M38,104 C42,74 68,50 108,46 C128,44 144,56 148,76 L148,104 Z" fill="#fb923c" fill-opacity="0.65"/>
-            <line x1="8" y1="20" x2="18" y2="27" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
-            <line x1="3" y1="34" x2="15" y2="34" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
-            <line x1="9" y1="47" x2="19" y2="42" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round"/>
-        </svg>
-        <img src="{{ asset('images/portal-support-agent.png') }}"
-             alt="{{ __('Customer Support') }}"
-             class="relative z-10 h-28 sm:h-32 w-auto object-contain object-bottom drop-shadow-sm">
+    <div style="width: 50px; height: 50px; border-radius: 14px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.26); display: flex; align-items: center; justify-content: center; color: #bae6fd; flex-shrink: 0;">
+        <i class="fas fa-headset" style="font-size: 22px;"></i>
     </div>
 </div>
 @endsection
 
 @section('content')
-<section class="space-y-3.5">
-    {{-- Floating Search Bar overlapping bottom of Hero --}}
-    <div class="relative z-20">
-        <i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 text-sm pointer-events-none" aria-hidden="true"></i>
+@php
+    $hasTicketErrors = $errors->hasAny(['subject', 'department', 'priority', 'message', 'attachment']);
+@endphp
+<section class="cps-wrap">
+    {{-- 1. Floating Search Bar --}}
+    <div class="cps-search-wrap">
+        <i class="fas fa-magnifying-glass cps-search-icon" aria-hidden="true"></i>
         <input type="search"
                id="support-live-search"
-               aria-label="{{ __('Search for help, issues or topics...') }}"
-               placeholder="{{ __('Search for help, issues or topics...') }}"
-               class="w-full h-11 pl-10 pr-4 rounded-2xl bg-white text-slate-800 placeholder:text-slate-400 text-xs sm:text-sm font-medium shadow-md border border-pink-100 focus:outline-none focus:ring-2 focus:ring-pink-300">
+               aria-label="{{ __('সাহায্য বা সমস্যা খুঁজুন...') }}"
+               placeholder="{{ __('সাহায্য বা সমস্যা খুঁজুন...') }}"
+               class="cps-search">
     </div>
 
-    {{-- 1. Report an Issue Categories (Direct on background, pastel tiles + chevrons) --}}
-    <div class="space-y-2.5">
-        <div class="px-0.5">
-            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">{{ __('Report an Issue') }}</h3>
-            <p class="text-[11px] text-slate-600 mt-0.5">{{ __('Select a category to create a support ticket') }}</p>
+    {{-- 2. Live Chat & Call Support (Always 2-col crisp row) --}}
+    <div class="cps-quick-contact">
+        <a href="{{ route('customer.portal.live-chat') }}"
+           class="cps-contact-btn"
+           style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);">
+            <span class="cps-contact-icon"><i class="fas fa-comment-dots"></i></span>
+            <div style="min-width: 0;">
+                <p style="margin: 0; font-size: 13px; font-weight: 800; line-height: 1.2;">{{ __('লাইভ চ্যাট') }}</p>
+                <p style="margin: 1px 0 0 0; font-size: 10px; color: #e0f2fe; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ __('সরাসরি কথা বলুন') }}</p>
+            </div>
+        </a>
+
+        <a href="{{ !empty($supportPhoneDial) ? 'tel:' . $supportPhoneDial : '#ticket-form' }}"
+           class="cps-contact-btn"
+           style="background: linear-gradient(135deg, #059669 0%, #047857 100%);">
+            <span class="cps-contact-icon"><i class="fas fa-phone"></i></span>
+            <div style="min-width: 0;">
+                <p style="margin: 0; font-size: 13px; font-weight: 800; line-height: 1.2;">{{ __('কল সাপোর্ট') }}</p>
+                <p style="margin: 1px 0 0 0; font-size: 10.5px; font-family: 'Inter', monospace; color: #d1fae5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ !empty($supportPhone) ? $supportPhone : __('২৪/৭ হেল্পডেস্ক') }}</p>
+            </div>
+        </a>
+    </div>
+
+    {{-- 3. Report an Issue Categories (3+3 grid) --}}
+    <div class="cps-card">
+        <div class="cps-head">
+            <div>
+                <h3 style="margin: 0; font-size: 13px; font-weight: 800; color: #0f172a;">{{ __('সমস্যা রিপোর্ট করুন') }}</h3>
+                <p style="margin: 1px 0 0 0; font-size: 11px; color: #64748b;">{{ __('ক্যাটাগরি বেছে নিয়ে দ্রুত টিকিট করুন') }}</p>
+            </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2">
+        <div class="cps-cat-grid">
             @foreach([
-                ['Internet Not Working', 'technical', 'wifi', 'bg-gradient-to-b from-[#fff5fa] to-[#ffe4f2] border-white ring-1 ring-pink-100/80 text-[#e10b72]'],
-                ['Slow Internet', 'technical', 'gauge', 'bg-gradient-to-b from-[#fff9f2] to-[#ffeedd] border-white ring-1 ring-amber-100/80 text-[#ea580c]'],
-                ['Package & Plan', 'general', 'layers', 'bg-gradient-to-b from-[#f9f5ff] to-[#eee3ff] border-white ring-1 ring-purple-100/80 text-[#7c3aed]'],
-                ['Billing & Payment', 'billing', 'card', 'bg-gradient-to-b from-[#fff5fa] to-[#ffe4f2] border-white ring-1 ring-pink-100/80 text-[#e10b72]'],
-                ['Router & Setup', 'technical', 'router', 'bg-gradient-to-b from-[#f9f5ff] to-[#eee3ff] border-white ring-1 ring-purple-100/80 text-[#7c3aed]'],
-                ['Other Issues', 'general', 'grid', 'bg-gradient-to-b from-[#fff9f2] to-[#ffeedd] border-white ring-1 ring-amber-100/80 text-[#ea580c]'],
-            ] as [$catLabel, $dept, $svgKind, $cls])
+                ['ইন্টারনেট নেই', 'technical', 'fa-wifi', '#ffe4e6', '#be123c'],
+                ['স্লো ইন্টারনেট', 'technical', 'fa-gauge-high', '#fef3c7', '#b45309'],
+                ['প্যাকেজ পরিবর্তন', 'general', 'fa-layer-group', '#ede9fe', '#6d28d9'],
+                ['বিল ও পেমেন্ট', 'billing', 'fa-credit-card', '#e0f2fe', '#0284c7'],
+                ['রাউটার সেটআপ', 'technical', 'fa-sliders', '#dcfce7', '#15803d'],
+                ['অন্যান্য সমস্যা', 'general', 'fa-circle-question', '#f1f5f9', '#334155'],
+            ] as [$catLabel, $dept, $iconCls, $bg, $fg])
                 <button type="button"
-                        onclick="
-                            const f = document.getElementById('ticket-form');
-                            f.classList.remove('hidden');
-                            f.querySelector('[name=department]').value = '{{ $dept }}';
-                            f.querySelector('[name=subject]').value = '{{ __($catLabel) }}';
-                            f.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        "
-                        class="support-searchable rounded-2xl border-2 p-2.5 text-left transition hover:shadow-sm shadow-2xs cursor-pointer flex items-center justify-between gap-1 {{ $cls }}">
-                    <div class="min-w-0">
-                        @if($svgKind === 'wifi')
-                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
-                        @elseif($svgKind === 'gauge')
-                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
-                        @elseif($svgKind === 'layers')
-                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-                        @elseif($svgKind === 'card')
-                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                        @elseif($svgKind === 'router')
-                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="14" width="20" height="6" rx="2"/><path d="M6 14V7M18 14V7"/><circle cx="7" cy="17" r="0.8" fill="currentColor"/><circle cx="11" cy="17" r="0.8" fill="currentColor"/></svg>
-                        @else
-                            <svg viewBox="0 0 24 24" class="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                        @endif
-                        <span class="text-[10.5px] font-bold text-slate-900 leading-tight block">{{ __($catLabel) }}</span>
-                    </div>
-                    <i class="fas fa-chevron-right text-[10px] opacity-80 flex-shrink-0" aria-hidden="true"></i>
+                        data-cat-dept="{{ $dept }}"
+                        data-cat-subject="{{ $catLabel }}"
+                        class="cps-cat-btn support-searchable">
+                    <span class="cps-cat-icon" style="background: {{ $bg }}; color: {{ $fg }};">
+                        <i class="fas {{ $iconCls }}"></i>
+                    </span>
+                    <span class="cps-cat-label">{{ $catLabel }}</span>
                 </button>
             @endforeach
         </div>
     </div>
 
-    {{-- 2. Create Support Ticket Form --}}
-    @php
-        $hasTicketErrors = $errors->hasAny(['subject', 'department', 'priority', 'message', 'attachment']);
-    @endphp
+    {{-- 4. Create Support Ticket Form --}}
     <form id="ticket-form"
           method="POST"
           action="{{ route('customer.portal.ticket.store') }}"
           enctype="multipart/form-data"
-          class="{{ $hasTicketErrors ? '' : 'hidden' }} rounded-2xl bg-white border border-pink-200 p-4 space-y-3 shadow-sm">
+          novalidate
+          class="cps-card {{ $hasTicketErrors ? '' : 'hidden' }}">
         @csrf
-        <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold text-slate-900">{{ __('Create Support Ticket') }}</h3>
-            <button type="button" onclick="document.getElementById('ticket-form').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xs cursor-pointer" aria-label="{{ __('Close') }}">
+        <div class="cps-head">
+            <h3 style="margin: 0; font-size: 13.5px; font-weight: 800; color: #0f172a;">{{ __('নতুন সাপোর্ট টিকিট') }}</h3>
+            <button type="button" id="closeTicketFormBtn" style="border: 0; background: #f1f5f9; color: #475569; width: 28px; height: 28px; border-radius: 8px; cursor: pointer;" aria-label="{{ __('বন্ধ করুন') }}">
                 <i class="fas fa-times"></i>
             </button>
         </div>
-        <input name="subject" value="{{ old('subject') }}" required placeholder="{{ __('Subject') }}" class="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
-        <div class="grid grid-cols-2 gap-2">
-            <select name="department" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
-                <option value="general" @selected(old('department') === 'general')>{{ __('General') }}</option>
-                <option value="technical" @selected(old('department') === 'technical')>{{ __('Technical') }}</option>
-                <option value="billing" @selected(old('department') === 'billing')>{{ __('Billing') }}</option>
-                <option value="payment_gateway" @selected(old('department') === 'payment_gateway')>{{ __('Payment Gateway') }}</option>
-            </select>
-            <select name="priority" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">
-                <option value="low" @selected(old('priority') === 'low')>{{ __('Low priority') }}</option>
-                <option value="medium" @selected(old('priority', 'medium') === 'medium')>{{ __('Medium priority') }}</option>
-                <option value="high" @selected(old('priority') === 'high')>{{ __('High priority') }}</option>
-            </select>
+
+        <div class="cps-field">
+            <label for="ticket-subject" class="cps-label">{{ __('বিষয় (Subject)') }}<span style="color: #e11d48; margin-left: 2px;">*</span></label>
+            <input id="ticket-subject" name="subject" value="{{ old('subject') }}" placeholder="{{ __('সমস্যার সংক্ষিপ্ত শিরোনাম লিখুন') }}" class="cps-input" @error('subject') style="border-color: #e11d48; background: #fff1f2;" @enderror>
+            @error('subject')<p class="cps-error">{{ $message }}</p>@enderror
         </div>
-        <textarea name="message" required maxlength="5000" rows="3" placeholder="{{ __('Describe your issue') }}" class="w-full p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-[#d80e6e] focus:outline-none">{{ old('message') }}</textarea>
-        <div>
-            <label for="ticket-attachment" class="block text-[11px] font-semibold text-slate-600 mb-1">{{ __('Attachment (optional)') }}</label>
-            <input id="ticket-attachment" name="attachment" type="file" accept=".jpg,.jpeg,.png,.pdf,.txt" class="w-full text-[11px] text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-pink-50 file:text-[#d80e6e] hover:file:bg-pink-100 cursor-pointer">
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px;" class="cps-field">
+            <div>
+                <label for="ticket-department" class="cps-label">{{ __('বিভাগ') }}</label>
+                <select id="ticket-department" name="department" class="cps-select">
+                    <option value="general" @selected(old('department') === 'general')>{{ __('সাধারণ') }}</option>
+                    <option value="technical" @selected(old('department') === 'technical')>{{ __('টেকনিক্যাল') }}</option>
+                    <option value="billing" @selected(old('department') === 'billing')>{{ __('বিলিং') }}</option>
+                    <option value="payment_gateway" @selected(old('department') === 'payment_gateway')>{{ __('পেমেন্ট গেটওয়ে') }}</option>
+                </select>
+            </div>
+            <div>
+                <label for="ticket-priority" class="cps-label">{{ __('অগ্রাধিকার') }}</label>
+                <select id="ticket-priority" name="priority" class="cps-select">
+                    <option value="low" @selected(old('priority') === 'low')>{{ __('কম') }}</option>
+                    <option value="medium" @selected(old('priority', 'medium') === 'medium')>{{ __('মাঝারি') }}</option>
+                    <option value="high" @selected(old('priority') === 'high')>{{ __('জরুরি') }}</option>
+                </select>
+            </div>
         </div>
-        <button type="submit" class="w-full h-9 rounded-full bg-gradient-to-r from-[#d80e6e] to-[#a9106b] text-white text-xs font-bold shadow-xs cursor-pointer">{{ __('Create ticket') }}</button>
+
+        <div class="cps-field">
+            <label for="ticket-message" class="cps-label">{{ __('বিস্তারিত বিবরণ') }}<span style="color: #e11d48; margin-left: 2px;">*</span></label>
+            <textarea id="ticket-message" name="message" maxlength="5000" rows="3" placeholder="{{ __('আপনার সমস্যাটি বিস্তারিত লিখুন...') }}" class="cps-textarea" @error('message') style="border-color: #e11d48; background: #fff1f2;" @enderror>{{ old('message') }}</textarea>
+            @error('message')<p class="cps-error">{{ $message }}</p>@enderror
+        </div>
+
+        <div class="cps-field">
+            <label for="ticket-attachment" class="cps-label">{{ __('ছবি বা ফাইল সংযুক্ত করুন (ঐচ্ছিক)') }}</label>
+            <input id="ticket-attachment" name="attachment" type="file" accept=".jpg,.jpeg,.png,.pdf,.txt" style="width: 100%; font-size: 12px; color: #475569;">
+            @error('attachment')<p class="cps-error">{{ $message }}</p>@enderror
+        </div>
+
+        <button type="submit" class="cps-submit-btn">{{ __('টিকিট জমা দিন') }}</button>
     </form>
 
-    {{-- 3. My Tickets --}}
-    <div class="space-y-2">
-        @if($tickets->isNotEmpty())
-            @foreach($tickets as $ticket)
+    {{-- 5. My Support Tickets --}}
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 2px;">
+            <h3 style="margin: 0; font-size: 13px; font-weight: 800; color: #0f172a;">{{ __('আমার টিকিটসমূহ') }}</h3>
+            <button type="button" id="openTicketFormBtn" style="border: 0; background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 9999px; cursor: pointer;">+ {{ __('নতুন টিকিট') }}</button>
+        </div>
+
+        @forelse($tickets as $ticket)
             @php
                 $tStatus = strtolower((string) $ticket->status);
                 $isClosed = in_array($tStatus, ['closed', 'resolved'], true);
                 if ($isClosed) {
-                    $statusBadgeClass = 'bg-emerald-50 border-emerald-200/70 text-emerald-700';
+                    $badgeBg = '#dcfce7'; $badgeColor = '#15803d'; $statusLabel = $tStatus === 'resolved' ? 'সমাধান হয়েছে' : 'বন্ধ';
                 } elseif ($tStatus === 'in_progress') {
-                    $statusBadgeClass = 'bg-amber-50 border-amber-200/70 text-amber-700';
+                    $badgeBg = '#fef3c7'; $badgeColor = '#b45309'; $statusLabel = 'চলমান';
                 } else {
-                    $statusBadgeClass = 'bg-pink-50 border-pink-200/70 text-[#d80e6e]';
-                }
-                if ($tStatus === 'in_progress') {
-                    $statusLabel = 'In Progress';
-                } elseif ($tStatus === 'open' || $tStatus === '') {
-                    $statusLabel = 'Pending';
-                } else {
-                    $statusLabel = ucfirst($tStatus);
+                    $badgeBg = '#e0f2fe'; $badgeColor = '#0369a1'; $statusLabel = 'অপেক্ষমাণ';
                 }
             @endphp
             <a href="{{ route('customer.portal.ticket', ['ticket' => $ticket->id]) }}"
-               class="support-searchable block rounded-2xl border border-pink-100/80 border-l-4 {{ $isClosed ? 'border-l-emerald-500' : 'border-l-[#ec0075]' }} bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition">
-                <div class="flex items-center justify-between gap-2.5">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-10 h-10 rounded-xl {{ $isClosed ? 'bg-emerald-50 text-emerald-600' : 'bg-pink-50 text-[#ec0075]' }} flex items-center justify-center flex-shrink-0">
-                            <i class="fas fa-ticket -rotate-45 text-lg"></i>
-                        </span>
-                        <div class="min-w-0">
-                            <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">{{ $isClosed ? __('Closed Ticket') : __('My Open Ticket') }}</p>
-                            <p class="text-[11px] text-slate-600 truncate mt-0.5">#{{ $ticket->ticket_number }} &middot; {{ $ticket->subject }}</p>
-                            <p class="text-[10px] text-slate-500 mt-0.5">{{ __('Opened') }}: {{ $ticket->created_at?->format('d M, h:i A') ?? $ticket->updated_at?->format('d M, h:i A') }}</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2 flex-shrink-0">
-                        <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold capitalize {{ $statusBadgeClass }}">
-                            <i class="{{ $isClosed ? 'fas fa-circle-check' : 'far fa-clock' }} text-[9px]"></i>
-                            <span>{{ __($statusLabel) }}</span>
-                        </span>
-                        <i class="fas fa-chevron-right text-slate-400 text-xs"></i>
-                    </div>
+               class="cps-ticket-row support-searchable {{ $isClosed ? 'closed' : '' }}">
+                <div style="flex: 1; min-width: 0; padding-right: 4px;">
+                    <p style="margin: 0; font-size: 12.5px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        {{ $ticket->subject }}
+                    </p>
+                    <p style="margin: 2px 0 0 0; font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        #{{ $ticket->ticket_number }} · {{ $ticket->created_at?->format('d M, h:i A') ?? $ticket->updated_at?->format('d M, h:i A') }}
+                    </p>
                 </div>
+                <span class="cps-badge" style="background: {{ $badgeBg }}; color: {{ $badgeColor }};">{{ $statusLabel }}</span>
             </a>
-        @endforeach
-        @else
-            <button type="button"
-                    onclick="const f = document.getElementById('ticket-form'); f.classList.remove('hidden'); f.scrollIntoView({ behavior: 'smooth', block: 'center' });"
-                    class="w-full text-left rounded-2xl border border-pink-100/80 border-l-4 border-l-[#ec0075] bg-white p-3.5 shadow-sm hover:border-[#ec0075]/50 transition cursor-pointer">
-                <div class="flex items-center justify-between gap-2.5">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-10 h-10 rounded-xl bg-pink-50 text-[#ec0075] flex items-center justify-center flex-shrink-0">
-                            <i class="fas fa-ticket -rotate-45 text-lg"></i>
-                        </span>
-                        <div class="min-w-0">
-                            <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">{{ __('My Open Ticket') }}</p>
-                            <p class="text-[11px] text-slate-500 truncate mt-0.5">{{ __('No open tickets — tap to create one') }}</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2 flex-shrink-0">
-                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
-                            <i class="fas fa-circle-check text-[9px]"></i>
-                            <span>{{ __('All Clear') }}</span>
-                        </span>
-                        <i class="fas fa-chevron-right text-slate-400 text-xs"></i>
-                    </div>
-                </div>
-            </button>
-        @endif
+        @empty
+            <div class="cps-card" style="text-align: center; padding: 18px 14px; color: #64748b;">
+                <p style="margin: 0; font-size: 12.5px; font-weight: 600;">{{ __('কোনো সাপোর্ট টিকিট নেই।') }}</p>
+            </div>
+        @endforelse
     </div>
 
-    {{-- 4. Two-Column Live Chat & Call Support --}}
-    <div class="grid grid-cols-2 gap-2.5">
-        <a href="{{ route('customer.portal.live-chat') }}"
-           class="rounded-2xl bg-gradient-to-r from-[#ec0075] to-[#b50966] hover:opacity-95 text-white p-3 shadow-sm flex items-center justify-between gap-2 text-left transition">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-9 h-9 rounded-full bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
-                    <i class="far fa-comment-dots text-sm"></i>
-                </span>
-                <div class="min-w-0 leading-tight">
-                    <p class="text-xs font-extrabold truncate">{{ __('Live Chat') }}</p>
-                    <p class="text-[9.5px] text-pink-100 truncate mt-0.5">{{ __('Chat with our support team') }}</p>
-                </div>
-            </div>
-            <i class="fas fa-chevron-right text-[11px] text-white/90 flex-shrink-0"></i>
-        </a>
-
-        <a href="{{ !empty($supportPhoneDial) ? 'tel:' . $supportPhoneDial : '#ticket-form' }}"
-           class="rounded-2xl bg-gradient-to-r from-[#f59e0b] to-[#ea580c] hover:opacity-95 text-white p-3 shadow-sm flex items-center justify-between gap-2 transition">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-9 h-9 rounded-full bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
-                    <i class="fas fa-phone text-sm"></i>
-                </span>
-                <div class="min-w-0 leading-tight">
-                    <p class="text-xs font-extrabold truncate">{{ __('Call Support') }}</p>
-                    <p class="text-[10px] font-mono text-amber-50 truncate mt-0.5">{{ !empty($supportPhone) ? $supportPhone : __('24/7 Helpdesk') }}</p>
-                </div>
-            </div>
-            <i class="fas fa-chevron-right text-[11px] text-white/90 flex-shrink-0"></i>
-        </a>
-    </div>
-
-    {{-- 5. Frequently Asked Questions (FAQ) --}}
-    <div class="space-y-2">
-        <div class="flex items-center justify-between px-0.5">
-            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">{{ __('Frequently Asked Questions (FAQ)') }}</h3>
-            <a href="{{ route('customer.portal.faq') }}" class="text-[11px] font-bold text-[#c20d65] hover:underline">{{ __('View All') }}</a>
+    {{-- 6. Frequently Asked Questions (FAQ) --}}
+    @if($dashboardFaqs->isNotEmpty())
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 2px;">
+            <h3 style="margin: 0; font-size: 13px; font-weight: 800; color: #0f172a;">{{ __('সাধারণ প্রশ্নোত্তর (FAQ)') }}</h3>
+            <a href="{{ route('customer.portal.faq') }}" style="font-size: 11.5px; font-weight: 700; color: #0369a1; text-decoration: none;">{{ __('সব দেখুন') }} →</a>
         </div>
-        <div class="rounded-2xl bg-white border border-pink-100/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
+        <div class="cps-card" style="padding: 0; overflow: hidden;">
             @foreach($dashboardFaqs as $faq)
-                <details class="support-searchable group">
-                    <summary class="list-none px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-pink-50/30 transition">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-6 h-6 rounded-full border border-pink-300 bg-pink-50/70 text-[#ec0075] inline-flex items-center justify-center text-[11px] font-bold flex-shrink-0">?</span>
-                            <span class="text-[11.5px] font-bold text-slate-800 truncate">{{ $faq->localizedQuestion() }}</span>
-                        </div>
-                        <i class="fas fa-chevron-right text-[10px] text-slate-400 group-open:rotate-90 transition-transform flex-shrink-0"></i>
+                <details class="cps-faq-item support-searchable">
+                    <summary class="cps-faq-summary">
+                        <span style="display: flex; align-items: center; gap: 9px; min-width: 0;">
+                            <span style="width: 24px; height: 24px; border-radius: 9999px; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0;">?</span>
+                            <span style="min-width: 0;">{{ $faq->localizedQuestion() }}</span>
+                        </span>
+                        <i class="fas fa-chevron-right" style="font-size: 10px; color: #94a3b8; flex-shrink: 0;"></i>
                     </summary>
-                    <p class="px-12 pb-3 text-[11px] text-slate-600 leading-relaxed">{{ $faq->localizedAnswer() }}</p>
+                    <p style="margin: 0; padding: 0 14px 12px 47px; font-size: 12px; color: #475569; line-height: 1.5;">
+                        {{ $faq->localizedAnswer() }}
+                    </p>
                 </details>
             @endforeach
         </div>
     </div>
+    @endif
 </section>
 @endsection
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const input = document.getElementById('support-live-search');
-    if (input) {
-        input.addEventListener('input', () => {
-            const q = input.value.trim().toLowerCase();
+    const form = document.getElementById('ticket-form');
+    const openBtn = document.getElementById('openTicketFormBtn');
+    const closeBtn = document.getElementById('closeTicketFormBtn');
+
+    const showForm = (dept, subject) => {
+        if (!form) return;
+        form.classList.remove('hidden');
+        if (dept) {
+            const deptEl = form.querySelector('[name="department"]');
+            if (deptEl) deptEl.value = dept;
+        }
+        if (subject) {
+            const subjEl = form.querySelector('[name="subject"]');
+            if (subjEl) subjEl.value = subject;
+        }
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    if (openBtn) openBtn.addEventListener('click', () => showForm());
+    if (closeBtn && form) closeBtn.addEventListener('click', () => form.classList.add('hidden'));
+
+    document.querySelectorAll('[data-cat-subject]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            showForm(btn.getAttribute('data-cat-dept'), btn.getAttribute('data-cat-subject'));
+        });
+    });
+
+    const searchInput = document.getElementById('support-live-search');
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
             document.querySelectorAll('.support-searchable').forEach((el) => {
                 el.classList.toggle('hidden', q !== '' && !el.textContent.toLowerCase().includes(q));
             });
-        });
-    }
-
-    const faqToggleAll = document.getElementById('faq-toggle-all');
-    if (faqToggleAll) {
-        faqToggleAll.addEventListener('click', () => {
-            const items = document.querySelectorAll('details.support-searchable');
-            const anyClosed = Array.from(items).some((item) => !item.open);
-            items.forEach((item) => {
-                item.open = anyClosed;
-            });
-            faqToggleAll.textContent = anyClosed ? @json(__('Collapse All')) : @json(__('View All'));
         });
     }
 });
