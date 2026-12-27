@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Tenant\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Models\TenantPortalSetting;
 use App\Http\Controllers\Tenant\Concerns\ResolvesActiveTenant;
+use App\Models\TenantPortalSetting;
+use App\Services\Billing\PlanQuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -31,7 +32,11 @@ class TenantPortalSettingController extends Controller
             ]
         );
 
-        return view('tenant.settings.portal', compact('tenant', 'setting'));
+        $canUseTvSubdomain = PlanQuotaService::hasFeature($tenant, 'live_tv_subdomain');
+        $tvSubdomainLockedMsg = $canUseTvSubdomain ? '' : PlanQuotaService::featureLockedMessage($tenant, 'live_tv_subdomain');
+        $serverIp = (string) config('app.server_ip', '103.59.177.138');
+
+        return view('tenant.settings.portal', compact('tenant', 'setting', 'canUseTvSubdomain', 'tvSubdomainLockedMsg', 'serverIp'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -96,6 +101,8 @@ class TenantPortalSettingController extends Controller
             'live_tv_servers' => ['nullable', 'array', 'max:10'],
             'live_tv_servers.*.label' => ['nullable', 'string', 'max:80'],
             'live_tv_servers.*.base_url' => ['nullable', 'url', 'max:500'],
+            'live_tv_open_mode' => ['nullable', 'in:portal,subdomain'],
+            'live_tv_portal_url' => ['nullable', 'url', 'max:500'],
 
             'youtube_channel_name' => ['nullable', 'string', 'max:150'],
             'youtube_channel_url' => ['nullable', 'url', 'max:500'],
@@ -169,6 +176,26 @@ class TenantPortalSettingController extends Controller
             ];
         }
         $data['live_tv_servers'] = $tvRows;
+
+        // Server-side plan guard for Dedicated BDIX Live TV Subdomain
+        if (PlanQuotaService::hasFeature($tenant, 'live_tv_subdomain')) {
+            $tvOpenMode = ($validated['live_tv_open_mode'] ?? 'portal') === 'subdomain' ? 'subdomain' : 'portal';
+            $tvPortalUrl = trim((string) ($validated['live_tv_portal_url'] ?? ''));
+            if ($tvPortalUrl !== '' && ! preg_match('#^https?://#i', $tvPortalUrl)) {
+                return back()->withErrors(['live_tv_portal_url' => __('Live TV Subdomain URL must start with http:// or https://.')])->withInput();
+            }
+            $tvPortalUrl = $tvPortalUrl !== '' ? rtrim($tvPortalUrl, '/') : null;
+
+            $data['live_tv_open_mode'] = $tvOpenMode;
+            $data['live_tv_portal_url'] = $tvPortalUrl;
+
+            if ((string) ($setting->live_tv_portal_url ?? '') !== (string) ($tvPortalUrl ?? '')) {
+                $data['live_tv_dns_status'] = 'pending';
+                $data['live_tv_dns_verified_at'] = null;
+            }
+        } else {
+            $data['live_tv_open_mode'] = 'portal';
+        }
 
         // Handle Header / Bengali Logo upload or removal
         if ($request->boolean('remove_portal_logo') && $setting->portal_logo) {

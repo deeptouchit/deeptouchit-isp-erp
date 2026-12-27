@@ -8478,5 +8478,18 @@
     "Newspaper": "খবরের কাগজ",
     "Islamic Video": "ইসলামী ভিডিও",
     "Islamic Books": "ইসলামী বই",
-    "Tenant portal settings saved successfully.": "টেন্যান্ট পোর্টাল সেটিং সফলভাবে সংরক্ষিত হয়েছে।"
+    "Tenant portal settings saved successfully.": "টেন্যান্ট পোর্টাল সেটিং সফলভাবে সংরক্ষিত হয়েছে।",
+    "Dedicated BDIX Live TV Subdomain": "ডেডিকেটেড BDIX লাইভ টিভি সাবডোমেইন",
+    "Plan Locked": "প্ল্যান লকড",
+    "DNS Verified (Direct BDIX)": "DNS যাচাইকৃত (Direct BDIX)",
+    "DNS Proxied! Switch to Grey Cloud": "DNS Proxied! Grey Cloud করুন",
+    "DNS Mismatch": "DNS মিসম্যাচ",
+    "DNS Pending Verification": "DNS যাচাই অপেক্ষমাণ",
+    "Point this DNS A record (Proxy: DNS Only / Grey Cloud) for 0% Cloudflare bandwidth:": "০% Cloudflare ব্যান্ডউইথের জন্য এই DNS A রেকর্ডটি (DNS Only / Grey Cloud) পয়েন্ট করুন:",
+    "Live TV Opening Mode": "লাইভ টিভি ওপেনিং মোড",
+    "Portal Page (/services/live-tv)": "পোর্টাল পেজ (/services/live-tv)",
+    "Dedicated HTTP Subdomain (BDIX)": "ডেডিকেটেড HTTP সাবডোমেইন (BDIX)",
+    "Live TV Subdomain URL": "লাইভ টিভি সাবডোমেইন URL",
+    "Use http:// (not https://) for direct BDIX playback without mixed-content blocking.": "সরাসরি BDIX প্লেব্যাকের জন্য https:// নয়, http:// ব্যবহার করুন।",
+    "Live TV Subdomain URL must start with http:// or https://.": "লাইভ টিভি সাবডোমেইন URL অবশ্যই http:// অথবা https:// দিয়ে শুরু হতে হবে।"
 }

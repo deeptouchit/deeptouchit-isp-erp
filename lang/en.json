@@ -8462,5 +8462,18 @@
     "Newspaper": "Newspaper",
     "Islamic Video": "Islamic Video",
     "Islamic Books": "Islamic Books",
-    "Tenant portal settings saved successfully.": "Tenant portal settings saved successfully."
+    "Tenant portal settings saved successfully.": "Tenant portal settings saved successfully.",
+    "Dedicated BDIX Live TV Subdomain": "Dedicated BDIX Live TV Subdomain",
+    "Plan Locked": "Plan Locked",
+    "DNS Verified (Direct BDIX)": "DNS Verified (Direct BDIX)",
+    "DNS Proxied! Switch to Grey Cloud": "DNS Proxied! Switch to Grey Cloud",
+    "DNS Mismatch": "DNS Mismatch",
+    "DNS Pending Verification": "DNS Pending Verification",
+    "Point this DNS A record (Proxy: DNS Only / Grey Cloud) for 0% Cloudflare bandwidth:": "Point this DNS A record (Proxy: DNS Only / Grey Cloud) for 0% Cloudflare bandwidth:",
+    "Live TV Opening Mode": "Live TV Opening Mode",
+    "Portal Page (/services/live-tv)": "Portal Page (/services/live-tv)",
+    "Dedicated HTTP Subdomain (BDIX)": "Dedicated HTTP Subdomain (BDIX)",
+    "Live TV Subdomain URL": "Live TV Subdomain URL",
+    "Use http:// (not https://) for direct BDIX playback without mixed-content blocking.": "Use http:// (not https://) for direct BDIX playback without mixed-content blocking.",
+    "Live TV Subdomain URL must start with http:// or https://.": "Live TV Subdomain URL must start with http:// or https://."
 }

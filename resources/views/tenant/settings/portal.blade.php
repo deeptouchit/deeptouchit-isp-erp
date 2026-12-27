@@ -720,6 +720,52 @@
                 </div>
             </div>
 
+            {{-- Dedicated BDIX Live TV Subdomain --}}
+            <div class="pt-4 border-t border-slate-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-xs font-bold text-slate-800">{{ __('Dedicated BDIX Live TV Subdomain') }}</h2>
+                    @if(!$canUseTvSubdomain)
+                        <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">{{ __('Plan Locked') }}</span>
+                    @elseif($setting->live_tv_dns_status === 'verified')
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">{{ __('DNS Verified (Direct BDIX)') }}</span>
+                    @elseif($setting->live_tv_dns_status === 'proxied')
+                        <span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold">{{ __('DNS Proxied! Switch to Grey Cloud') }}</span>
+                    @elseif($setting->live_tv_dns_status === 'mismatch')
+                        <span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">{{ __('DNS Mismatch') }}</span>
+                    @else
+                        <span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold">{{ __('DNS Pending Verification') }}</span>
+                    @endif
+                </div>
+
+                @if(!$canUseTvSubdomain)
+                    <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                        <i class="fas fa-lock mr-1.5"></i>{{ $tvSubdomainLockedMsg }}
+                    </div>
+                @else
+                    <div class="p-2.5 rounded-lg bg-cyan-50/70 border border-cyan-200 text-[11px] text-cyan-900 flex flex-wrap items-center gap-2">
+                        <i class="fas fa-circle-info text-cyan-600"></i>
+                        <span>{{ __('Point this DNS A record (Proxy: DNS Only / Grey Cloud) for 0% Cloudflare bandwidth:') }}</span>
+                        <span class="font-mono bg-white border border-cyan-200 rounded px-1.5 py-0.5">Name: <strong>tv</strong> &rarr; IP: <strong>{{ $serverIp }}</strong></span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="live_tv_open_mode" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Live TV Opening Mode') }}</label>
+                            <select id="live_tv_open_mode" name="live_tv_open_mode" class="h-[34px] w-full bg-slate-50 px-3 rounded-lg border @error('live_tv_open_mode') border-rose-500 @else border-slate-200 @enderror text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                <option value="portal" {{ old('live_tv_open_mode', $setting->live_tv_open_mode ?: 'portal') === 'portal' ? 'selected' : '' }}>{{ __('Portal Page (/services/live-tv)') }}</option>
+                                <option value="subdomain" {{ old('live_tv_open_mode', $setting->live_tv_open_mode) === 'subdomain' ? 'selected' : '' }}>{{ __('Dedicated HTTP Subdomain (BDIX)') }}</option>
+                            </select>
+                            @error('live_tv_open_mode') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="live_tv_portal_url" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Live TV Subdomain URL') }}</label>
+                            <input type="url" id="live_tv_portal_url" name="live_tv_portal_url" value="{{ old('live_tv_portal_url', $setting->live_tv_portal_url) }}" placeholder="http://tv.tithidigital.com" class="h-[34px] w-full bg-slate-50 px-3 rounded-lg border @error('live_tv_portal_url') border-rose-500 @else border-slate-200 @enderror text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                            <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Use http:// (not https://) for direct BDIX playback without mixed-content blocking.') }}</span>
+                            @error('live_tv_portal_url') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                @endif
+            </div>
+
             {{-- Service Toggles --}}
             <div class="pt-4 border-t border-slate-100">
                 <h2 class="text-xs font-bold text-slate-800 mb-3">{{ __('Digital Services Visibility') }}</h2>
