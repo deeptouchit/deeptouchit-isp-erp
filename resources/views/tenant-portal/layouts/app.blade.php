@@ -7,7 +7,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <title>@yield('title', __('অনলাইন বিল পরিশোধ') . ' - ' . ($tenant->company_name ?? $tenant->name))</title>
+    <title>@yield('title', ($portal?->meta_title ?: ($displayBrandBn ?? ($tenant->company_name ?? $tenant->name))))</title>
+    @if(!empty($portal?->meta_description))
+        <meta name="description" content="{{ $portal->meta_description }}">
+    @endif
+    @if(!empty($faviconUrl))
+        <link rel="icon" href="{{ $faviconUrl }}">
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
     <style>
@@ -431,6 +437,11 @@
     </style>
 </head>
 <body class="public-payment-page min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col font-sans">
+    @if(!empty($portal?->notice_enabled) && !empty($portal?->notice_text))
+        <div style="background: #0f172a; color: #fde68a; font-size: 12px; font-weight: 600; text-align: center; padding: 6px 12px; border-bottom: 1px solid #334155;">
+            {{ $portal->notice_text }}
+        </div>
+    @endif
     @include('tenant-portal.partials.header')
 
     @yield('content')

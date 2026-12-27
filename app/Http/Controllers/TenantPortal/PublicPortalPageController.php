@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\TenantPortal;
 
 use App\Http\Controllers\Controller;
-use App\Models\TenantInternetPackage;
 use App\Models\Tenant;
+use App\Models\TenantInternetPackage;
+use App\Services\Billing\PlanQuotaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -15,6 +16,10 @@ class PublicPortalPageController extends Controller
 {
     public function home(Request $request): View
     {
+        if ($request->attributes->get('is_live_tv_subdomain')) {
+            return $this->serviceLiveTv($request);
+        }
+
         return $this->renderPage($request, 'tenant-portal.home', [
             'packages' => $this->activePackages($this->resolveTenant($request)),
         ]);
@@ -41,40 +46,75 @@ class PublicPortalPageController extends Controller
 
     public function serviceFtp(Request $request): View
     {
-        $cards = Cache::remember('flixhub_ftp_cards_v1', 3600, function () {
-            try {
-                $response = Http::timeout(8)->get('https://ftp.flixhub.net/api/cards');
-                if ($response->successful()) {
-                    $raw = $response->json('cards', []);
-                    if (is_array($raw)) {
-                        return array_values(array_map(function ($card) {
-                            $img = (string) ($card['image'] ?? '');
-                            if ($img !== '' && ! preg_match('#^https?://#i', $img)) {
-                                $img = 'https://ftp.flixhub.net/'.ltrim($img, '/');
-                            }
-                            $fallback = (string) ($card['fallback'] ?? '');
-                            if ($fallback !== '' && ! preg_match('#^https?://#i', $fallback)) {
-                                $fallback = 'https://ftp.flixhub.net/'.ltrim($fallback, '/');
-                            }
+        $tenant = $this->resolveTenant($request);
+        $portal = $tenant->portalSetting;
+        $apiUrl = trim((string) ($portal?->ftp_api_url ?: 'https://ftp.flixhub.net/api/cards'));
 
-                            return [
-                                'id' => (string) ($card['id'] ?? ''),
-                                'name' => (string) ($card['name'] ?? ''),
-                                'category' => strtolower((string) ($card['category'] ?? 'ftp')),
-                                'badge' => (string) ($card['badge'] ?? 'FTP'),
-                                'url' => (string) ($card['url'] ?? '#'),
-                                'image' => $img !== '' ? $img : $fallback,
-                                'fallback' => $fallback,
-                            ];
-                        }, array_filter($raw, fn ($c) => is_array($c) && ! empty($c['name']))));
+        $cards = Cache::remember('tenant_ftp_cards_' . $tenant->id, 3600, function () use ($apiUrl, $portal) {
+            $result = [];
+
+            if ($apiUrl !== '') {
+                try {
+                    $response = Http::timeout(8)->get($apiUrl);
+                    if ($response->successful()) {
+                        $raw = $response->json('cards', []);
+                        $apiOrigin = '';
+                        $parts = parse_url($apiUrl);
+                        if (! empty($parts['scheme']) && ! empty($parts['host'])) {
+                            $apiOrigin = $parts['scheme'] . '://' . $parts['host'] . '/';
+                        }
+                        if (is_array($raw)) {
+                            foreach ($raw as $card) {
+                                if (! is_array($card) || empty($card['name'])) {
+                                    continue;
+                                }
+                                $img = (string) ($card['image'] ?? '');
+                                if ($img !== '' && ! preg_match('#^https?://#i', $img) && $apiOrigin !== '') {
+                                    $img = $apiOrigin . ltrim($img, '/');
+                                }
+                                $fallback = (string) ($card['fallback'] ?? '');
+                                if ($fallback !== '' && ! preg_match('#^https?://#i', $fallback) && $apiOrigin !== '') {
+                                    $fallback = $apiOrigin . ltrim($fallback, '/');
+                                }
+                                $result[] = [
+                                    'id' => (string) ($card['id'] ?? ''),
+                                    'name' => (string) ($card['name'] ?? ''),
+                                    'category' => strtolower((string) ($card['category'] ?? 'ftp')),
+                                    'badge' => (string) ($card['badge'] ?? 'FTP'),
+                                    'url' => (string) ($card['url'] ?? '#'),
+                                    'image' => $img !== '' ? $img : $fallback,
+                                    'fallback' => $fallback,
+                                ];
+                            }
+                        }
+                    } else {
+                        Log::warning('FTP API returned non-success status: ' . $response->status());
                     }
+                } catch (\Throwable $e) {
+                    Log::error('FTP API exception: ' . $e->getMessage());
                 }
-                Log::warning('FlixHub FTP API returned non-success status: '.$response->status());
-            } catch (\Throwable $e) {
-                Log::error('FlixHub FTP API exception: '.$e->getMessage());
             }
 
-            return [];
+            // Append custom tenant FTP/TV servers configured in Admin Portal Settings
+            foreach (($portal?->ftp_custom_servers ?? []) as $idx => $custom) {
+                $name = trim((string) ($custom['name'] ?? ''));
+                $url = trim((string) ($custom['url'] ?? ''));
+                if ($name === '' || $url === '') {
+                    continue;
+                }
+                $cat = strtolower((string) ($custom['category'] ?? 'ftp')) === 'tv' ? 'tv' : 'ftp';
+                $result[] = [
+                    'id' => 'custom-' . $idx,
+                    'name' => $name,
+                    'category' => $cat,
+                    'badge' => trim((string) ($custom['badge'] ?? '')) ?: ($cat === 'tv' ? 'LIVE TV' : 'FTP'),
+                    'url' => $url,
+                    'image' => '',
+                    'fallback' => '',
+                ];
+            }
+
+            return $result;
         });
 
         // Sort FTP servers first, then Live TV
@@ -87,11 +127,27 @@ class PublicPortalPageController extends Controller
 
     public function serviceLiveTv(Request $request): View
     {
-        $channels = Cache::remember('bdix_live_tv_channels_v1', 300, function () {
-            $sources = [
-                's1' => ['base' => 'http://10.99.99.99', 'label' => 'Server 1'],
-                's2' => ['base' => 'http://172.20.5.50', 'label' => 'Server 2'],
-            ];
+        $tenant = $this->resolveTenant($request);
+        $portal = $tenant->portalSetting;
+
+        $channels = Cache::remember('tenant_live_tv_channels_' . $tenant->id, 300, function () use ($portal) {
+            $sources = [];
+            foreach (($portal?->live_tv_servers ?? []) as $idx => $srv) {
+                $base = rtrim(trim((string) ($srv['base_url'] ?? '')), '/');
+                if ($base === '') {
+                    continue;
+                }
+                $sources['s' . ($idx + 1)] = [
+                    'base' => $base,
+                    'label' => trim((string) ($srv['label'] ?? '')) ?: ('Server ' . ($idx + 1)),
+                ];
+            }
+            if (empty($sources)) {
+                $sources = [
+                    's1' => ['base' => 'http://10.99.99.99', 'label' => 'Server 1'],
+                    's2' => ['base' => 'http://172.20.5.50', 'label' => 'Server 2'],
+                ];
+            }
             $merged = [];
             $seen = [];
 
@@ -230,9 +286,11 @@ class PublicPortalPageController extends Controller
 
     public function serviceIslamicVideo(Request $request): View
     {
+        $tenant = $this->resolveTenant($request);
+        $portal = $tenant->portalSetting;
         $path = resource_path('views/tenant-portal/services/islamic_videos.json');
         $apiKey = (string) config('services.youtube.api_key', env('YOUTUBE_API_KEY', ''));
-        $uploadPlaylistId = (string) config('services.youtube.islamic_playlist_id', 'UUSCJ8zB-CPD0H5P3R67HzCw');
+        $uploadPlaylistId = trim((string) ($portal?->youtube_playlist_id ?: config('services.youtube.islamic_playlist_id', 'UUSCJ8zB-CPD0H5P3R67HzCw')));
 
         $videos = [];
         $needsRefresh = ! file_exists($path) || filesize($path) === 0 || (time() - filemtime($path) > 86400);
@@ -305,13 +363,51 @@ class PublicPortalPageController extends Controller
     private function renderPage(Request $request, string $view, array $extra = []): View
     {
         $tenant = $this->resolveTenant($request);
+        $tenant->loadMissing(['plan', 'portalSetting']);
+        $portal = $tenant->portalSetting;
+
         $brandName = $tenant->company_name ?: $tenant->name;
-        $logoPath = trim((string) ($tenant->logo ?? $tenant->logo_path ?? $tenant->company_logo ?? ''));
+        $displayBrandBn = trim((string) ($portal?->brand_name_bn ?: ''))
+            ?: (str_contains(strtolower($brandName), 'tithi') ? 'তিথি ডিজিটাল কমিউনিকেশন' : $brandName);
+
+        $fallbackLogo = trim((string) ($tenant->logo ?? $tenant->logo_path ?? $tenant->company_logo ?? ''));
+        $portalLogoPath = trim((string) ($portal?->portal_logo ?? ''));
+        $footerLogoPath = trim((string) ($portal?->footer_logo ?? ''));
+        $faviconPath = trim((string) ($portal?->favicon ?? ''));
+
+        $logoUrl = $portalLogoPath !== ''
+            ? asset('storage/' . ltrim($portalLogoPath, '/'))
+            : ($fallbackLogo !== '' ? asset('storage/' . ltrim($fallbackLogo, '/')) : asset('images/tenant-portal/bnlogo.png'));
+
+        $footerLogoUrl = $footerLogoPath !== ''
+            ? asset('storage/' . ltrim($footerLogoPath, '/'))
+            : $logoUrl;
+
+        $faviconUrl = $faviconPath !== '' ? asset('storage/' . ltrim($faviconPath, '/')) : null;
+
+        $useTvSubdomain = PlanQuotaService::hasFeature($tenant, 'live_tv_subdomain')
+            && ($portal?->live_tv_open_mode === 'subdomain')
+            && ($portal?->live_tv_dns_status === 'verified')
+            && ! empty($portal?->live_tv_portal_url);
+
+        $liveTvLink = $useTvSubdomain
+            ? (string) $portal->live_tv_portal_url
+            : route('tenant.portal.services.live-tv');
 
         return view($view, array_merge([
             'tenant' => $tenant,
+            'portal' => $portal,
             'brandName' => $brandName,
-            'logoUrl' => $logoPath !== '' ? asset('storage/' . ltrim($logoPath, '/')) : null,
+            'displayBrandBn' => $displayBrandBn,
+            'logoUrl' => $logoUrl,
+            'footerLogoUrl' => $footerLogoUrl,
+            'faviconUrl' => $faviconUrl,
+            'portalPhone' => trim((string) ($portal?->portal_phone ?: $tenant->phone ?: '')),
+            'portalEmail' => trim((string) ($portal?->portal_email ?: $tenant->email ?: '')),
+            'portalAddress' => trim((string) ($portal?->portal_address ?: $tenant->address ?: '')),
+            'liveTvLink' => $liveTvLink,
+            'liveTvExternal' => $useTvSubdomain,
+            'isTvSubdomain' => (bool) $request->attributes->get('is_live_tv_subdomain', false),
             'homeUrl' => route('tenant.portal.home'),
             'loginUrl' => route('customer.portal.clean.login', ['tenant' => $tenant->slug]),
             'isSlugRoute' => false,
@@ -320,7 +416,7 @@ class PublicPortalPageController extends Controller
 
     private function resolveTenant(Request $request): Tenant
     {
-        $tenant = $request->attributes->get('tenant');
+        $tenant = $request->attributes->get('resolved_tenant') ?: $request->attributes->get('tenant');
         if ($tenant instanceof Tenant) {
             return $tenant;
         }

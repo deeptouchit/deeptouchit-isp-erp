@@ -8,14 +8,14 @@
         <h1 class="text-2xl font-extrabold text-slate-900">{{ __('নতুন সংযোগের জন্য যোগাযোগ করুন') }}</h1>
         <p class="mt-2 text-sm text-slate-600">{{ __('নতুন ইন্টারনেট সংযোগ নিতে নিচের তথ্য ব্যবহার করে আমাদের সাথে যোগাযোগ করুন।') }}</p>
         <div class="mt-6 space-y-3 text-sm text-slate-700">
-            @if(!empty($tenant->phone))
-                <p><strong>{{ __('ফোন') }}:</strong> {{ $tenant->phone }}</p>
+            @if(!empty($portalPhone ?: $tenant->phone))
+                <p><strong>{{ __('ফোন') }}:</strong> {{ $portalPhone ?: $tenant->phone }}</p>
             @endif
-            @if(!empty($tenant->email))
-                <p><strong>{{ __('ইমেইল') }}:</strong> {{ $tenant->email }}</p>
+            @if(!empty($portalEmail ?: $tenant->email))
+                <p><strong>{{ __('ইমেইল') }}:</strong> {{ $portalEmail ?: $tenant->email }}</p>
             @endif
-            @if(!empty($tenant->address))
-                <p><strong>{{ __('ঠিকানা') }}:</strong> {{ $tenant->address }}</p>
+            @if(!empty($portalAddress ?: $tenant->address))
+                <p><strong>{{ __('ঠিকানা') }}:</strong> {{ $portalAddress ?: $tenant->address }}</p>
             @endif
         </div>
         <div class="mt-6 flex flex-wrap gap-3">

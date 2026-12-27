@@ -203,9 +203,10 @@
     </div>
 </section>
 
-{{-- 6 Digital Services Grid --}}
+{{-- 6 Digital Services Grid (Dynamic Visibility & BDIX TV Subdomain Link) --}}
 <section class="svc-container">
     <div class="svc-grid-3">
+        @if(!$portal || $portal->show_ftp)
         {{-- 1. FTP Server --}}
         <a href="{{ route('tenant.portal.services.ftp') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
@@ -216,9 +217,11 @@
                 <p class="svc-card-desc">{{ __('হাই-স্পিড ডাউনলোড') }}</p>
             </div>
         </a>
+        @endif
 
+        @if(!$portal || $portal->show_live_tv)
         {{-- 2. Live TV --}}
-        <a href="{{ route('tenant.portal.services.live-tv') }}" class="svc-card" style="text-decoration: none;">
+        <a href="{{ $liveTvLink ?? route('tenant.portal.services.live-tv') }}" @if(!empty($liveTvExternal)) target="_blank" rel="noopener noreferrer" @endif class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
             </div>
@@ -227,7 +230,9 @@
                 <p class="svc-card-desc">{{ __('জনপ্রিয় সব চ্যানেল') }}</p>
             </div>
         </a>
+        @endif
 
+        @if(!$portal || $portal->show_music)
         {{-- 3. Music --}}
         <a href="{{ route('tenant.portal.services.music') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
@@ -238,7 +243,9 @@
                 <p class="svc-card-desc">{{ __('লেটেস্ট কালেকশন') }}</p>
             </div>
         </a>
+        @endif
 
+        @if(!$portal || $portal->show_newspaper)
         {{-- 4. Newspaper --}}
         <a href="{{ route('tenant.portal.services.newspaper') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
@@ -249,7 +256,9 @@
                 <p class="svc-card-desc">{{ __('সব পত্রিকা একসাথে') }}</p>
             </div>
         </a>
+        @endif
 
+        @if(!$portal || $portal->show_islamic_video)
         {{-- 5. Islamic Video --}}
         <a href="{{ route('tenant.portal.services.islamic-video') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
@@ -260,7 +269,9 @@
                 <p class="svc-card-desc">{{ __('দ্বীনি আলোচনা') }}</p>
             </div>
         </a>
+        @endif
 
+        @if(!$portal || $portal->show_islamic_books)
         {{-- 6. Islamic Books --}}
         <a href="{{ route('tenant.portal.services.islamic-books') }}" class="svc-card" style="text-decoration: none;">
             <div class="svc-icon">
@@ -271,6 +282,7 @@
                 <p class="svc-card-desc">{{ __('পিডিএফ লাইব্রেরি') }}</p>
             </div>
         </a>
+        @endif
     </div>
 </section>
 

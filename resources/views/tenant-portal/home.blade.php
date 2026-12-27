@@ -69,14 +69,70 @@
 
 @section('content')
 @php
-    $displayBrandBn = str_contains(strtolower($brandName), 'tithi') ? 'তিথি ডিজিটাল কমিউনিকেশন' : $brandName;
+    $displayBrandBn = $displayBrandBn ?? (str_contains(strtolower($brandName), 'tithi') ? 'তিথি ডিজিটাল কমিউনিকেশন' : $brandName);
+    $dynamicSlides = collect($portal?->hero_slides ?? [])
+        ->filter(fn ($s) => is_array($s) && !isset($s['is_active']) ? true : !empty($s['is_active']))
+        ->values();
 @endphp
 <section id="hero-slider" class="relative overflow-hidden border-b border-amber-100/80 pt-8 pb-6 sm:pt-10 sm:pb-8" style="background: linear-gradient(135deg, #fffdf8 0%, #fff8e7 50%, #ffffff 100%);">
     <canvas id="hero-network-canvas" class="absolute inset-0 z-0 pointer-events-none w-full h-full"></canvas>
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div class="relative overflow-hidden">
             <div id="hero-slides-track" class="flex transition-transform duration-500 ease-out">
-                {{-- Slide 1: Refer & Earn --}}
+                @if($dynamicSlides->isNotEmpty())
+                    @foreach($dynamicSlides as $sIdx => $slide)
+                        @php
+                            $sImg = !empty($slide['image']) ? asset('storage/' . ltrim($slide['image'], '/')) : '';
+                            $sBtn1Url = trim((string) ($slide['primary_btn_url'] ?? ''));
+                            $sBtn2Url = trim((string) ($slide['secondary_btn_url'] ?? ''));
+                        @endphp
+                        <div class="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                            <div class="lg:col-span-6 text-center lg:text-left">
+                                @if(!empty($slide['badge']))
+                                    <span class="inline-flex items-center px-3.5 py-1 rounded-full bg-amber-100/80 border border-amber-200 text-amber-800 text-xs font-bold mb-4">
+                                        {{ $slide['badge'] }}
+                                    </span>
+                                @endif
+                                @if($sIdx === 0)
+                                    <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-tight text-slate-900">
+                                        {{ $slide['title_line1'] ?? '' }}
+                                        @if(!empty($slide['title_highlight']))<br><span style="color:#f59e0b;">{{ $slide['title_highlight'] }}</span>@endif
+                                    </h1>
+                                @else
+                                    <h2 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-tight text-slate-900">
+                                        {{ $slide['title_line1'] ?? '' }}
+                                        @if(!empty($slide['title_highlight']))<br><span style="color:#f59e0b;">{{ $slide['title_highlight'] }}</span>@endif
+                                    </h2>
+                                @endif
+                                @if(!empty($slide['description']))
+                                    <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
+                                        {{ $slide['description'] }}
+                                    </p>
+                                @endif
+                                @if(!empty($slide['primary_btn_text']) || !empty($slide['secondary_btn_text']))
+                                    <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                                        @if(!empty($slide['primary_btn_text']))
+                                            <a href="{{ $sBtn1Url !== '' ? $sBtn1Url : '#' }}" class="px-5 py-3 rounded-xl text-white text-sm font-bold shadow-md transition" style="background: linear-gradient(90deg, #fdbc23, #f97316);">
+                                                {{ $slide['primary_btn_text'] }} →
+                                            </a>
+                                        @endif
+                                        @if(!empty($slide['secondary_btn_text']))
+                                            <a href="{{ $sBtn2Url !== '' ? $sBtn2Url : '#' }}" class="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold shadow-sm transition">
+                                                {{ $slide['secondary_btn_text'] }}
+                                            </a>
+                                        @endif
+                                    </div>
+                                @endif
+                            </div>
+                            <div class="lg:col-span-6 flex justify-center">
+                                @if($sImg !== '')
+                                    <img src="{{ $sImg }}" alt="{{ $slide['title_line1'] ?? $displayBrandBn }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                @else
+                {{-- Slide 1: Refer & Earn (Fallback) --}}
                 <div class="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                     <div class="lg:col-span-6 text-center lg:text-left">
                         <span class="inline-flex items-center px-3.5 py-1 rounded-full bg-amber-100/80 border border-amber-200 text-amber-800 text-xs font-bold mb-4">
@@ -201,6 +257,7 @@
                         <img src="{{ asset('images/tenant-portal/05.png') }}" alt="{{ __('অনলাইন বিল পেমেন্ট') }}" class="w-full max-w-lg h-auto object-contain rounded-2xl">
                     </div>
                 </div>
+                @endif
             </div>
         </div>
     </div>

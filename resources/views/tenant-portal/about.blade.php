@@ -20,27 +20,31 @@
 
 @section('content')
 @php
-    $displayBrandBn = str_contains(strtolower($brandName), 'tithi') ? 'তিথি ডিজিটাল কমিউনিকেশন' : $brandName;
+    $displayBrandBn = $displayBrandBn ?? (str_contains(strtolower($brandName), 'tithi') ? 'তিথি ডিজিটাল কমিউনিকেশন' : $brandName);
+    $foundedYear = $portal?->founded_year ?: '২০০৫';
+    $aboutBadge = $portal?->about_badge ?: __('২০০৫ সাল থেকে ঐতিহ্যবাহী দুর্গাহাটায় বিশ্বস্ত সেবা');
+    $aboutDesc = $portal?->about_description ?: __('২০০৫ সাল থেকে ঐতিহ্যবাহী দুর্গাহাটায় তিথি ডিজিটাল কমিউনিকেশন নিরবচ্ছিন্নভাবে আইটি সাপোর্ট ও ডিজিটাল সেবা দিয়ে আসছে। কেবল নেটওয়ার্কের পাশাপাশি উচ্চ-গতির ফাইবার ইন্টারনেট, ডিজিটাল স্টুডিও, কম্পিউটার কম্পোজ এবং ফটোকপি সেবার মাধ্যমে আমরা এলাকার মানুষের দৈনন্দিন ডিজিটাল চাহিদা পূরণ করে যাচ্ছি।');
+    $aboutTitle = $portal?->about_title ?: __('এক ছাদের নিচে সকল ডিজিটাল সমাধান');
 @endphp
 
 {{-- About Hero Section --}}
 <section class="border-b border-amber-100/80" style="background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 52%, #ffffff 100%); padding-top: 48px; padding-bottom: 48px;">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center">
         <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold mb-4 shadow-sm" style="background: #fef9c3; border: 1px solid #fde68a; color: #1e293b;">
-            {{ __('২০০৫ সাল থেকে ঐতিহ্যবাহী দুর্গাহাটায় বিশ্বস্ত সেবা') }}
+            {{ $aboutBadge }}
         </span>
         <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-slate-900 leading-tight">
             {{ __('আমাদের সম্পর্কে —') }}
             <span style="background: linear-gradient(90deg, #fdbc23, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">{{ $displayBrandBn }}</span>
         </h1>
         <p class="mt-4 text-sm sm:text-base text-slate-600 font-medium leading-relaxed max-w-3xl mx-auto">
-            {{ __('২০০৫ সাল থেকে ঐতিহ্যবাহী দুর্গাহাটায় তিথি ডিজিটাল কমিউনিকেশন নিরবচ্ছিন্নভাবে আইটি সাপোর্ট ও ডিজিটাল সেবা দিয়ে আসছে। কেবল নেটওয়ার্কের পাশাপাশি উচ্চ-গতির ফাইবার ইন্টারনেট, ডিজিটাল স্টুডিও, কম্পিউটার কম্পোজ এবং ফটোকপি সেবার মাধ্যমে আমরা এলাকার মানুষের দৈনন্দিন ডিজিটাল চাহিদা পূরণ করে যাচ্ছি।') }}
+            {{ $aboutDesc }}
         </p>
 
         {{-- Milestone Strip --}}
         <div class="mt-8 grid grid-cols-3 gap-4 max-w-xl mx-auto pt-4 border-t border-amber-200/60">
             <div>
-                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900">২০০৫</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $foundedYear }}</div>
                 <div class="text-xs font-bold text-slate-600">{{ __('পথচলার শুরু') }}</div>
             </div>
             <div>
@@ -62,7 +66,7 @@
             <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold mb-3 shadow-sm" style="background: #fef9c3; border: 1px solid #fde68a; color: #1e293b;">
                 {{ __('আমাদের মূল কার্যক্রম') }}
             </span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ __('এক ছাদের নিচে সকল ডিজিটাল সমাধান') }}</h2>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $aboutTitle }}</h2>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

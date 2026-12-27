@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Setting;
 use App\Models\Tenant;
+use App\Services\Billing\PlanQuotaService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -17,6 +18,7 @@ class ResolveTenantFromHost
         $baseHost = Str::lower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
         $ownerHost = Str::lower(trim((string) config('app.owner_domain')));
         $tenant = null;
+        $isLiveTvSubdomain = false;
 
         if ($host !== '' && $host !== $baseHost && $host !== 'www.' . $baseHost && ($ownerHost === '' || $host !== $ownerHost)) {
             $tenant = Tenant::query()
@@ -38,6 +40,33 @@ class ResolveTenantFromHost
                     }
                 })->first();
 
+            // Fallback: Match Dedicated BDIX Live TV Subdomain (e.g. http://tv.tithidigital.com)
+            if (! $tenant && Str::startsWith($host, 'tv.')) {
+                $parentDomain = Str::after($host, 'tv.');
+                $candidate = Tenant::query()
+                    ->with(['plan', 'portalSetting'])
+                    ->where(function ($query): void {
+                        $query->where('status', 'active')
+                            ->orWhere(function ($trial): void {
+                                $trial->where('status', 'trial')
+                                    ->whereNotNull('subscription_expires_at')
+                                    ->where('subscription_expires_at', '>', now());
+                            });
+                    })
+                    ->where(function ($query) use ($parentDomain, $host): void {
+                        $query->whereRaw('LOWER(custom_domain) = ?', [$parentDomain])
+                            ->orWhereRaw('LOWER(domain) = ?', [$parentDomain])
+                            ->orWhereHas('portalSetting', function ($ps) use ($host): void {
+                                $ps->whereRaw('LOWER(live_tv_portal_url) LIKE ?', ['%://' . $host . '%']);
+                            });
+                    })->first();
+
+                if ($candidate && PlanQuotaService::hasFeature($candidate, 'live_tv_subdomain')) {
+                    $tenant = $candidate;
+                    $isLiveTvSubdomain = true;
+                }
+            }
+
             if (!$tenant) {
                 return response()->view('errors.maintenance', [
                     'maintenanceMessage' => __('This domain is being connected to its service. Please try again shortly.'),
@@ -50,6 +79,7 @@ class ResolveTenantFromHost
         }
 
         $request->attributes->set('resolved_tenant', $tenant);
+        $request->attributes->set('is_live_tv_subdomain', $isLiveTvSubdomain);
 
         return $next($request);
     }

@@ -5,11 +5,27 @@
             {{-- Brand Info --}}
             <div class="lg:col-span-5 space-y-3 text-center sm:text-left">
                 <a href="{{ $homeUrl ?? url('/') }}" class="inline-flex items-center">
-                    <img src="{{ asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $brandName ?? config('app.name') }}" class="h-9 w-auto object-contain">
+                    <img src="{{ $footerLogoUrl ?? ($logoUrl ?? asset('images/tenant-portal/bnlogo.png')) }}" alt="{{ $displayBrandBn ?? ($brandName ?? config('app.name')) }}" class="h-9 w-auto object-contain">
                 </a>
                 <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
-                    {{ __('দ্রুতগতির ফাইবার ব্রডব্যান্ড, স্থিতিশীল সংযোগ এবং ২৪/৭ নির্ভরযোগ্য কাস্টমার সাপোর্ট।') }}
+                    {{ $portal?->footer_description ?: __('দ্রুতগতির ফাইবার ব্রডব্যান্ড, স্থিতিশীল সংযোগ এবং ২৪/৭ নির্ভরযোগ্য কাস্টমার সাপোর্ট।') }}
                 </p>
+                @if(!empty($portal?->facebook_url) || !empty($portal?->whatsapp_number) || !empty($portal?->messenger_url) || !empty($portal?->youtube_url))
+                    <div class="flex items-center justify-center sm:justify-start gap-2 pt-1">
+                        @if(!empty($portal?->facebook_url))
+                            <a href="{{ $portal->facebook_url }}" target="_blank" rel="noopener noreferrer" style="color: #cbd5e1; background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 6px; font-size: 11px; text-decoration: none;">Facebook</a>
+                        @endif
+                        @if(!empty($portal?->whatsapp_number))
+                            <a href="https://wa.me/{{ preg_replace('/\D+/', '', $portal->whatsapp_number) }}" target="_blank" rel="noopener noreferrer" style="color: #86efac; background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 6px; font-size: 11px; text-decoration: none;">WhatsApp</a>
+                        @endif
+                        @if(!empty($portal?->messenger_url))
+                            <a href="{{ $portal->messenger_url }}" target="_blank" rel="noopener noreferrer" style="color: #93c5fd; background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 6px; font-size: 11px; text-decoration: none;">Messenger</a>
+                        @endif
+                        @if(!empty($portal?->youtube_url))
+                            <a href="{{ $portal->youtube_url }}" target="_blank" rel="noopener noreferrer" style="color: #fca5a5; background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 6px; font-size: 11px; text-decoration: none;">YouTube</a>
+                        @endif
+                    </div>
+                @endif
             </div>
 
             {{-- Quick Links --}}
@@ -27,14 +43,17 @@
             <div class="lg:col-span-4 text-center sm:text-left">
                 <h4 class="text-xs font-bold uppercase tracking-wider mb-3" style="color: #ffffff;">{{ __('যোগাযোগ') }}</h4>
                 <ul class="space-y-2 text-xs sm:text-sm" style="color: #94a3b8;">
-                    @if(!empty($tenant->phone))
-                        <li>{{ __('হেল্পলাইন') }}: <span style="color: #f8fafc; font-weight: 600;">{{ $tenant->phone }}</span></li>
+                    @if(!empty($portalPhone ?? $tenant->phone))
+                        <li>{{ __('হেল্পলাইন') }}: <span style="color: #f8fafc; font-weight: 600;">{{ $portalPhone ?? $tenant->phone }}</span></li>
                     @endif
-                    @if(!empty($tenant->email))
-                        <li>{{ __('ইমেইল') }}: <span style="color: #f8fafc; font-weight: 600;">{{ $tenant->email }}</span></li>
+                    @if(!empty($portalEmail ?? $tenant->email))
+                        <li>{{ __('ইমেইল') }}: <span style="color: #f8fafc; font-weight: 600;">{{ $portalEmail ?? $tenant->email }}</span></li>
                     @endif
-                    @if(!empty($tenant->address))
-                        <li>{{ __('ঠিকানা') }}: <span style="color: #e2e8f0;">{{ $tenant->address }}</span></li>
+                    @if(!empty($portalAddress ?? $tenant->address))
+                        <li>{{ __('ঠিকানা') }}: <span style="color: #e2e8f0;">{{ $portalAddress ?? $tenant->address }}</span></li>
+                    @endif
+                    @if(!empty($portal?->office_hours))
+                        <li>{{ __('সময়') }}: <span style="color: #e2e8f0;">{{ $portal->office_hours }}</span></li>
                     @endif
                 </ul>
             </div>
@@ -42,7 +61,7 @@
 
         {{-- Copyright Bar --}}
         <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 text-center">
-            <p>&copy; {{ date('Y') }} {{ $brandName ?? config('app.name') }}. {{ __('সর্বস্বত্ব সংরক্ষিত।') }}</p>
+            <p>&copy; {{ date('Y') }} {{ $displayBrandBn ?? ($brandName ?? config('app.name')) }}. {{ __('সর্বস্বত্ব সংরক্ষিত।') }}</p>
             <p>{{ __('কারিগরি সহায়তায়') }} <a href="https://www.deeptouchit.com/" target="_blank" rel="noopener noreferrer" style="color: #fdbc1f; font-weight: 700;" class="hover:underline">{{ __('ডিপটাচ আইটি (DeepTouch IT)') }}</a></p>
         </div>
     </div>
