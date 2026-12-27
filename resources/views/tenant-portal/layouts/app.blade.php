@@ -101,6 +101,14 @@
             border: 1px solid #fdbc1f;
             box-shadow: 0 4px 12px rgba(253, 188, 31, 0.35);
         }
+        .hdr-login-btn-desktop {
+            display: none;
+        }
+        @media (min-width: 1024px) {
+            .hdr-login-btn-desktop {
+                display: inline-flex;
+            }
+        }
 
         /* Speed Finder (#speed-matcher) */
         .sf-section {

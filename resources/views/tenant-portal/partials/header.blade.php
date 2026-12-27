@@ -54,7 +54,7 @@
         {{-- Right Actions + Mobile Menu Toggle --}}
         <div class="flex items-center gap-2 flex-shrink-0">
             {{-- Customer Portal Login Button (Desktop only) --}}
-            <a href="{{ $loginUrl }}" class="hidden lg:inline-flex items-center justify-center bg-white hover:bg-amber-50 text-slate-900 text-xs font-semibold whitespace-nowrap transition" style="height: 34px; padding: 0 14px; gap: 6px; border-radius: 8px; border: 1px solid #fdbc1f;">
+            <a href="{{ $loginUrl }}" class="hdr-login-btn-desktop items-center justify-center bg-white hover:bg-amber-50 text-slate-900 text-xs font-semibold whitespace-nowrap transition" style="height: 34px; padding: 0 14px; gap: 6px; border-radius: 8px; border: 1px solid #fdbc1f; align-items: center; justify-content: center; text-decoration: none; color: #0f172a; background: #ffffff;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
                 <span>{{ __('গ্রাহক লগইন') }}</span>
             </a>
