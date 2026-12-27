@@ -9,12 +9,13 @@ use Illuminate\Support\Facades\DB;
 
 class AggregateCustomerTraffic extends Command
 {
-    protected $signature = 'network:aggregate-customer-traffic {--tenant=}';
+    protected $signature = 'network:aggregate-customer-traffic {--tenant=} {--backfill-null-deltas : Persist computed deltas for legacy NULL rows}';
     protected $description = 'Aggregate monthly customer traffic and prune raw samples older than 31 days.';
 
     public function handle(): int
     {
         $tenantId = $this->option('tenant') ? (int) $this->option('tenant') : null;
+        $backfill = (bool) $this->option('backfill-null-deltas');
         $table = (new TenantCustomerTrafficSample)->getTable();
         $now = now();
 
@@ -39,6 +40,7 @@ class AggregateCustomerTraffic extends Command
 
         $processed = 0;
         $fallbackGroups = 0;
+        $backfilledRows = 0;
 
         foreach ($summaryQuery->cursor() as $row) {
             $rxBytes = (int) $row->rx_bytes;
@@ -52,7 +54,7 @@ class AggregateCustomerTraffic extends Command
                 $previous = [];
 
                 $groupCursor = DB::table($table)
-                    ->select(['router_id', 'rx_bytes', 'tx_bytes', 'rx_delta_bytes', 'tx_delta_bytes'])
+                    ->select(['id', 'router_id', 'rx_bytes', 'tx_bytes', 'rx_delta_bytes', 'tx_delta_bytes'])
                     ->where('tenant_id', $row->tenant_id)
                     ->where('customer_id', $row->customer_id)
                     ->where('billing_month', $row->billing_month)
@@ -67,14 +69,26 @@ class AggregateCustomerTraffic extends Command
                     $currentRx = (int) $sample->rx_bytes;
                     $currentTx = (int) $sample->tx_bytes;
 
-                    $rxBytes += $sample->rx_delta_bytes !== null
+                    $rxDelta = $sample->rx_delta_bytes !== null
                         ? (int) $sample->rx_delta_bytes
                         : ($previousRx !== null && $currentRx >= $previousRx ? $currentRx - $previousRx : $currentRx);
 
-                    $txBytes += $sample->tx_delta_bytes !== null
+                    $txDelta = $sample->tx_delta_bytes !== null
                         ? (int) $sample->tx_delta_bytes
                         : ($previousTx !== null && $currentTx >= $previousTx ? $currentTx - $previousTx : $currentTx);
 
+                    if ($backfill && ($sample->rx_delta_bytes === null || $sample->tx_delta_bytes === null)) {
+                        DB::table($table)
+                            ->where('id', $sample->id)
+                            ->update([
+                                'rx_delta_bytes' => $rxDelta,
+                                'tx_delta_bytes' => $txDelta,
+                            ]);
+                        $backfilledRows++;
+                    }
+
+                    $rxBytes += $rxDelta;
+                    $txBytes += $txDelta;
                     $previous[$routerKey] = ['rx' => $currentRx, 'tx' => $currentTx];
                 }
             }
@@ -113,7 +127,7 @@ class AggregateCustomerTraffic extends Command
         } while ($deleted === 5000);
 
         $peakMb = round(memory_get_peak_usage(true) / 1048576, 1);
-        $this->info("Aggregated {$processed} groups (fallback: {$fallbackGroups}), pruned {$pruned} samples. Peak RAM: {$peakMb} MB");
+        $this->info("Aggregated {$processed} groups (fallback: {$fallbackGroups}, backfilled: {$backfilledRows}), pruned {$pruned} samples. Peak RAM: {$peakMb} MB");
 
         return self::SUCCESS;
     }
