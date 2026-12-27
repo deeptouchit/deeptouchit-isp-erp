@@ -260,6 +260,127 @@
         .cp-desktop-footer {
             display: none;
         }
+        /* Slide-Over Mobile App Drawer */
+        .cp-drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(7, 25, 47, 0.52);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+        .cp-drawer-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .cp-drawer-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 61;
+            width: min(300px, 86vw);
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -12px 0 36px rgba(7, 25, 47, 0.24);
+            transform: translateX(100%);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            overflow: hidden;
+        }
+        .cp-drawer-panel.open {
+            transform: translateX(0);
+        }
+        .cp-drawer-head {
+            background: linear-gradient(145deg, #07192f 0%, #0b2c52 60%, #0e4376 100%);
+            color: #ffffff;
+            padding: 16px 16px 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .cp-drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 12px 18px 12px;
+        }
+        .cp-drawer-section-label {
+            margin: 12px 8px 5px 8px;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+        }
+        .cp-drawer-section-label:first-child {
+            margin-top: 2px;
+        }
+        .cp-drawer-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 11px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1e293b;
+            text-decoration: none;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+        .cp-drawer-link:hover,
+        .cp-drawer-link.active {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+        .cp-drawer-link-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+        .cp-drawer-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: #f1f5f9;
+            color: #0369a1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+        .cp-drawer-link.active .cp-drawer-icon {
+            background: #0284c7;
+            color: #ffffff;
+        }
+        .cp-drawer-footer {
+            padding: 10px 12px max(12px, env(safe-area-inset-bottom)) 12px;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+        .cp-drawer-logout {
+            width: 100%;
+            height: 42px;
+            border-radius: 10px;
+            border: 1px solid #fecdd3;
+            background: #fff1f2;
+            color: #be123c;
+            font-size: 13.5px;
+            font-weight: 800;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+        }
         .cp-main-container {
             max-width: 672px;
             margin: 0 auto;
@@ -283,7 +404,128 @@
                 backdrop-filter: blur(10px);
                 border-top: 1px solid #e2e8f0;
             }
-            .cp-main-container {
+            /* Slide-Over Mobile App Drawer */
+        .cp-drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(7, 25, 47, 0.52);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+        .cp-drawer-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .cp-drawer-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 61;
+            width: min(300px, 86vw);
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -12px 0 36px rgba(7, 25, 47, 0.24);
+            transform: translateX(100%);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            overflow: hidden;
+        }
+        .cp-drawer-panel.open {
+            transform: translateX(0);
+        }
+        .cp-drawer-head {
+            background: linear-gradient(145deg, #07192f 0%, #0b2c52 60%, #0e4376 100%);
+            color: #ffffff;
+            padding: 16px 16px 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .cp-drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 12px 18px 12px;
+        }
+        .cp-drawer-section-label {
+            margin: 12px 8px 5px 8px;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+        }
+        .cp-drawer-section-label:first-child {
+            margin-top: 2px;
+        }
+        .cp-drawer-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 11px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1e293b;
+            text-decoration: none;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+        .cp-drawer-link:hover,
+        .cp-drawer-link.active {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+        .cp-drawer-link-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+        .cp-drawer-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: #f1f5f9;
+            color: #0369a1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+        .cp-drawer-link.active .cp-drawer-icon {
+            background: #0284c7;
+            color: #ffffff;
+        }
+        .cp-drawer-footer {
+            padding: 10px 12px max(12px, env(safe-area-inset-bottom)) 12px;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+        .cp-drawer-logout {
+            width: 100%;
+            height: 42px;
+            border-radius: 10px;
+            border: 1px solid #fecdd3;
+            background: #fff1f2;
+            color: #be123c;
+            font-size: 13.5px;
+            font-weight: 800;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .cp-main-container {
                 padding: 0 16px 72px 16px;
             }
         }
@@ -308,83 +550,134 @@
     @endphp
 
     <div style="min-height: 100vh;">
-        {{-- Sticky Native-Style App Top Bar --}}
+        {{-- Sticky Native-Style App Top Bar (Full Brand Name + Single Menu Trigger) --}}
+        @php
+            $drawerCustomer = auth('customer')->user()?->customer ?? null;
+            $drawerName = trim((string) ($drawerCustomer?->name ?? __('গ্রাহক')));
+            $drawerCode = trim((string) ($drawerCustomer?->customer_id ?? ''));
+            $drawerInitial = mb_strtoupper(mb_substr($drawerName, 0, 1, 'UTF-8'), 'UTF-8');
+        @endphp
         <header class="cp-app-topbar">
-            <div style="max-width: 672px; margin: 0 auto; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                <a href="{{ route('customer.portal.dashboard') }}" class="portal-focus" style="display: flex; align-items: center; gap: 9px; min-width: 0; text-decoration: none;">
+            <div style="max-width: 672px; margin: 0 auto; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <a href="{{ route('customer.portal.dashboard') }}" class="portal-focus" style="display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; text-decoration: none;">
                     @if($portalLogoUrl)
                         <img src="{{ $portalLogoUrl }}"
                              alt="{{ $portalBrand }}"
-                             style="height: 36px; width: auto; max-width: 110px; object-fit: contain; flex-shrink: 0; border-radius: 7px;">
+                             style="height: 36px; width: auto; max-width: 100px; object-fit: contain; flex-shrink: 0; border-radius: 7px;">
                     @else
                         <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0284c7 0%, #0b2c52 100%); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0;">
                             <i class="fas fa-wifi" style="font-size: 13px;"></i>
                         </div>
                     @endif
                     <div style="min-width: 0; display: flex; flex-direction: column; justify-content: center;">
-                        <span style="font-size: 14.5px; font-weight: 800; color: {{ $portalAccent }}; line-height: 1.38; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        <span style="font-size: 15px; font-weight: 800; color: {{ $portalAccent }}; line-height: 1.38; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             {{ $portalBrand }}
                         </span>
                         @if($portalTagline !== '')
-                            <span style="font-size: 10px; font-weight: 600; color: #64748b; line-height: 1.35; padding: 0 0 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            <span style="font-size: 10.5px; font-weight: 600; color: #64748b; line-height: 1.35; padding: 0 0 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                 {{ $portalTagline }}
                             </span>
                         @endif
                     </div>
                 </a>
 
-                <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                    <a href="{{ route('customer.portal.notifications') }}" aria-label="{{ __('নোটিফিকেশন') }}" class="cp-app-icon-btn portal-focus">
-                        <i class="fas fa-bell" style="font-size: 13px;" aria-hidden="true"></i>
-                        @if($unreadCustomerNotifications > 0)
-                            <span class="cp-notif-badge">{{ min($unreadCustomerNotifications, 99) }}</span>
-                        @endif
-                    </a>
-
-                    <a href="{{ route('customer.portal.messages') }}" aria-label="{{ __('মেসেজ') }}" class="cp-app-icon-btn portal-focus">
-                        <i class="fas fa-comment-dots" style="font-size: 13px;" aria-hidden="true"></i>
-                    </a>
-
-                    <div style="position: relative;" id="portal-more-menu-wrap">
-                        <button type="button" id="portal-more-menu-btn" aria-expanded="false" aria-controls="portal-more-menu" aria-label="{{ __('আরও অপশন') }}" class="cp-app-icon-btn portal-focus">
-                            <i class="fas fa-ellipsis-vertical" style="font-size: 13px;" aria-hidden="true"></i>
-                        </button>
-
-                        <div id="portal-more-menu" class="cp-more-menu" style="display: none;">
-                            <a href="{{ route('locale.switch', ['lang' => app()->getLocale() === 'bn' ? 'en' : 'bn']) }}" class="cp-more-item" style="justify-content: space-between;">
-                                <span style="display: inline-flex; align-items: center; gap: 10px;">
-                                    <i class="fas fa-language" style="width: 16px; text-align: center; color: #0284c7;"></i>
-                                    <span>{{ __('ভাষা') }}</span>
-                                </span>
-                                <span style="border-radius: 9999px; background: #e0f2fe; padding: 2px 8px; font-size: 10px; font-weight: 800; color: #0369a1;">
-                                    {{ app()->getLocale() === 'bn' ? 'EN' : 'বাংলা' }}
-                                </span>
-                            </a>
-                            <a href="{{ route('customer.portal.profile') }}" class="cp-more-item">
-                                <i class="fas fa-user" style="width: 16px; text-align: center; color: #0284c7;"></i>
-                                <span>{{ __('প্রোফাইল') }}</span>
-                            </a>
-                            <a href="{{ route('customer.portal.password.edit') }}" class="cp-more-item">
-                                <i class="fas fa-key" style="width: 16px; text-align: center; color: #0284c7;"></i>
-                                <span>{{ __('পাসওয়ার্ড পরিবর্তন') }}</span>
-                            </a>
-                            <a href="{{ route('customer.portal.about') }}" class="cp-more-item">
-                                <i class="fas fa-circle-info" style="width: 16px; text-align: center; color: #0284c7;"></i>
-                                <span>{{ __('আমাদের সম্পর্কে') }}</span>
-                            </a>
-                            <div style="height: 1px; background: #f1f5f9; margin: 5px 0;"></div>
-                            <form method="POST" action="{{ route('customer.portal.logout') }}" style="margin: 0;">
-                                @csrf
-                                <button type="submit" class="cp-more-item danger">
-                                    <i class="fas fa-arrow-right-from-bracket" style="width: 16px; text-align: center;"></i>
-                                    <span>{{ __('লগআউট') }}</span>
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
+                <button type="button"
+                        id="cpDrawerOpenBtn"
+                        aria-expanded="false"
+                        aria-controls="cpAppDrawer"
+                        aria-label="{{ __('মেনু খুলুন') }}"
+                        class="cp-app-icon-btn portal-focus"
+                        style="width: 38px; height: 38px; flex-shrink: 0;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                        <line x1="4" y1="7" x2="20" y2="7"/>
+                        <line x1="4" y1="12" x2="20" y2="12"/>
+                        <line x1="4" y1="17" x2="20" y2="17"/>
+                    </svg>
+                    @if($unreadCustomerNotifications > 0)
+                        <span class="cp-notif-badge">{{ min($unreadCustomerNotifications, 99) }}</span>
+                    @endif
+                </button>
             </div>
         </header>
+
+        {{-- Native Slide-Over App Drawer --}}
+        <div id="cpDrawerBackdrop" class="cp-drawer-backdrop" aria-hidden="true"></div>
+        <aside id="cpAppDrawer" class="cp-drawer-panel" role="dialog" aria-modal="true" aria-label="{{ __('গ্রাহক পোর্টাল মেনু') }}">
+            <div class="cp-drawer-head">
+                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                    <div style="width: 40px; height: 40px; border-radius: 9999px; background: rgba(56,189,248,0.28); border: 1.5px solid rgba(255,255,255,0.65); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0;">
+                        {{ $drawerInitial }}
+                    </div>
+                    <div style="min-width: 0;">
+                        <p style="margin: 0; font-size: 14px; font-weight: 800; color: #ffffff; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $drawerName }}</p>
+                        @if($drawerCode !== '')
+                            <p style="margin: 0; font-size: 11px; color: #bae6fd; font-family: 'Inter', monospace;">ID: {{ $drawerCode }}</p>
+                        @endif
+                    </div>
+                </div>
+                <button type="button" id="cpDrawerCloseBtn" aria-label="{{ __('বন্ধ করুন') }}" style="width: 32px; height: 32px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.1); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <div class="cp-drawer-body">
+                <p class="cp-drawer-section-label">{{ __('মূল মেনু') }}</p>
+                <a href="{{ route('customer.portal.dashboard') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.dashboard') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-house"></i></span><span>{{ __('হোম') }}</span></span>
+                </a>
+                <a href="{{ route('customer.portal.invoices') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.invoices', 'customer.portal.invoice', 'customer.portal.payment.*') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-file-invoice-dollar"></i></span><span>{{ __('বিল ও পেমেন্ট') }}</span></span>
+                </a>
+                <a href="{{ route('customer.portal.package') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.package', 'customer.portal.package.*') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-gauge-high"></i></span><span>{{ __('আমার ইন্টারনেট') }}</span></span>
+                </a>
+                <a href="{{ route('customer.portal.payments') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.payments', 'customer.portal.payment') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-receipt"></i></span><span>{{ __('পেমেন্ট হিস্ট্রি') }}</span></span>
+                </a>
+                <a href="{{ route('customer.portal.tickets') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.tickets', 'customer.portal.ticket', 'customer.portal.live-chat', 'customer.portal.faq') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-headset"></i></span><span>{{ __('সাপোর্ট টিকিট') }}</span></span>
+                </a>
+                <a href="{{ route('customer.portal.router-login') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.router-login') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-wifi"></i></span><span>{{ __('রাউটার লগইন') }}</span></span>
+                </a>
+
+                <p class="cp-drawer-section-label">{{ __('ইনবক্স ও আপডেট') }}</p>
+                <a href="{{ route('customer.portal.notifications') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.notifications') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-bell"></i></span><span>{{ __('নোটিফিকেশন') }}</span></span>
+                    @if($unreadCustomerNotifications > 0)
+                        <span style="min-width: 20px; height: 20px; padding: 0 6px; border-radius: 9999px; background: #e11d48; color: #ffffff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;">{{ min($unreadCustomerNotifications, 99) }}</span>
+                    @endif
+                </a>
+                <a href="{{ route('customer.portal.messages') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.messages') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-comment-dots"></i></span><span>{{ __('মেসেজ') }}</span></span>
+                </a>
+
+                <p class="cp-drawer-section-label">{{ __('অ্যাকাউন্ট ও সেটিংস') }}</p>
+                <a href="{{ route('customer.portal.profile') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.profile') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-user"></i></span><span>{{ __('প্রোফাইল') }}</span></span>
+                </a>
+                <a href="{{ route('customer.portal.password.edit') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.password.*') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-key"></i></span><span>{{ __('পাসওয়ার্ড পরিবর্তন') }}</span></span>
+                </a>
+                <a href="{{ route('locale.switch', ['lang' => app()->getLocale() === 'bn' ? 'en' : 'bn']) }}" class="cp-drawer-link">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-language"></i></span><span>{{ __('ভাষা পরিবর্তন') }}</span></span>
+                    <span style="border-radius: 9999px; background: #e0f2fe; padding: 2px 9px; font-size: 10.5px; font-weight: 800; color: #0369a1;">{{ app()->getLocale() === 'bn' ? 'EN' : 'বাংলা' }}</span>
+                </a>
+                <a href="{{ route('customer.portal.about') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.about') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-circle-info"></i></span><span>{{ __('আমাদের সম্পর্কে') }}</span></span>
+                </a>
+            </div>
+
+            <div class="cp-drawer-footer">
+                <form method="POST" action="{{ route('customer.portal.logout') }}" style="margin: 0;">
+                    @csrf
+                    <button type="submit" class="cp-drawer-logout">
+                        <i class="fas fa-arrow-right-from-bracket"></i>
+                        <span>{{ __('লগআউট') }}</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
 
         {{-- Desktop Navigation Strip --}}
         <nav aria-label="{{ __('Customer portal navigation') }}" class="cp-desktop-nav">
@@ -480,30 +773,24 @@
     @stack('scripts')
     <script>
         (function () {
-            const wrap = document.getElementById('portal-more-menu-wrap');
-            const btn = document.getElementById('portal-more-menu-btn');
-            const menu = document.getElementById('portal-more-menu');
-            if (!wrap || !btn || !menu) return;
+            const openBtn = document.getElementById('cpDrawerOpenBtn');
+            const closeBtn = document.getElementById('cpDrawerCloseBtn');
+            const backdrop = document.getElementById('cpDrawerBackdrop');
+            const drawer = document.getElementById('cpAppDrawer');
+            if (!openBtn || !drawer || !backdrop) return;
 
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const isHidden = menu.style.display === 'none';
-                menu.style.display = isHidden ? 'block' : 'none';
-                btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
-            });
+            function setOpen(open) {
+                drawer.classList.toggle('open', open);
+                backdrop.classList.toggle('open', open);
+                openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                document.body.style.overflow = open ? 'hidden' : '';
+            }
 
-            document.addEventListener('click', (e) => {
-                if (!wrap.contains(e.target) && menu.style.display !== 'none') {
-                    menu.style.display = 'none';
-                    btn.setAttribute('aria-expanded', 'false');
-                }
-            });
-
+            openBtn.addEventListener('click', () => setOpen(true));
+            if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
+            backdrop.addEventListener('click', () => setOpen(false));
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && menu.style.display !== 'none') {
-                    menu.style.display = 'none';
-                    btn.setAttribute('aria-expanded', 'false');
-                }
+                if (e.key === 'Escape' && drawer.classList.contains('open')) setOpen(false);
             });
         })();
     </script>
