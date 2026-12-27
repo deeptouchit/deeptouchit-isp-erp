@@ -1054,16 +1054,15 @@ class CustomerPaymentService
 
     private function creditAdvanceBalance(TenantCustomer $customer, float $overpayment): void
     {
+        // Business model rule (validity/invoice-based ISP billing):
+        // Do NOT park payments in a stranded one-way tenant_customers.wallet_balance bucket.
+        // Only record in advance_amount if that dedicated column explicitly exists.
         if ($overpayment <= 0) {
             return;
         }
 
         if (Schema::hasColumn('tenant_customers', 'advance_amount')) {
             $customer->advance_amount = round((float) ($customer->advance_amount ?? 0) + $overpayment, 2);
-        } elseif (Schema::hasColumn('tenant_customers', 'wallet_balance')) {
-            $customer->wallet_balance = round((float) ($customer->wallet_balance ?? 0) + $overpayment, 2);
-        } elseif (Schema::hasColumn('tenant_customers', 'balance')) {
-            $customer->balance = round((float) ($customer->balance ?? 0) + $overpayment, 2);
         }
     }
 
