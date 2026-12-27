@@ -7,15 +7,32 @@
         .public-payment-page { background: #fffdf8; font-family: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, sans-serif !important; }
         .public-payment-page *, .public-payment-page button, .public-payment-page input { font-family: inherit; }
         .public-payment-page .pp-header { box-shadow: 0 8px 24px rgba(15, 23, 42, .06); }
-        .public-payment-page .pp-hero { background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 52%, #ffffff 100%); color: #0f172a; border-bottom: 1px solid #fef3c7; }
-        .public-payment-page .pp-hero h1 { letter-spacing: -.03em; text-shadow: none; }
+        .public-payment-page .pp-hero {
+            background-color: #7dd3fc;
+            background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.34) 46%, rgba(255, 255, 255, 0.0) 100%), url('{{ asset('images/tenant-portal/payment-hero-bg.jpg') }}');
+            background-size: cover;
+            background-position: right center;
+            background-repeat: no-repeat;
+            color: #0f172a;
+            border-bottom: 1px solid #bae6fd;
+            min-height: 210px;
+            display: flex;
+            align-items: center;
+        }
+        .public-payment-page .pp-hero h1 { letter-spacing: -.03em; text-shadow: 0 1px 0 rgba(255,255,255,0.6); }
         .public-payment-page .pp-card { border-color: #fde68a; box-shadow: 0 16px 40px rgba(253, 188, 35, .12); }
         .public-payment-page .pp-card-header { background: linear-gradient(90deg, #fdbc1f, #f97316); color: #0f172a; }
         .public-payment-page input:focus { box-shadow: 0 0 0 4px rgba(253, 188, 31, .2); border-color: #f59e0b; }
         @media (max-width: 640px) {
-            .public-payment-page .pp-hero { padding-top: 1.25rem; padding-bottom: 2.75rem; }
+            .public-payment-page .pp-hero {
+                min-height: 145px;
+                padding-top: 1.5rem;
+                padding-bottom: 2.75rem;
+                background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.48) 60%, rgba(255, 255, 255, 0.16) 100%), url('{{ asset('images/tenant-portal/payment-hero-bg.jpg') }}');
+                background-position: 78% center;
+            }
             .public-payment-page .pp-hero h1 { font-size: 1.55rem; }
-            .public-payment-page .pp-hero p { font-size: .72rem; }
+            .public-payment-page .pp-hero p { font-size: .78rem; }
             .public-payment-page .pp-card { border-radius: 14px; box-shadow: 0 10px 28px rgba(16, 54, 92, .09); }
             .public-payment-page .pp-card-header { padding: .8rem 1rem; }
             .public-payment-page .pp-content { padding-left: .75rem; padding-right: .75rem; }
@@ -54,61 +71,24 @@
 @section('content')
 
 {{-- Hero Wave Banner --}}
-<section class="pp-hero relative overflow-hidden pt-6 pb-10 sm:pt-12 sm:pb-20">
-    {{-- Subtle Wave Glow --}}
-    <div class="pointer-events-none absolute inset-0 opacity-30" style="background: radial-gradient(circle at 78% 35%, #fde68a, transparent 52%);"></div>
-
-    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 flex flex-row items-center justify-between gap-3 sm:gap-6">
+<section class="pp-hero relative overflow-hidden pt-8 pb-12 sm:pt-12 sm:pb-20">
+    <div class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-6">
         <div class="flex-1 min-w-0 flex items-start gap-2.5 sm:gap-4">
-            <div class="hidden sm:block w-1.5 h-16 rounded-full flex-shrink-0 mt-1" style="background: #f59e0b;"></div>
+            <div class="hidden sm:block w-1.5 h-16 rounded-full flex-shrink-0 mt-1" style="background: #0284c7;"></div>
             <div class="min-w-0 w-full text-center sm:text-left">
                 <h1 class="text-[22px] sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900">
                     <span>{{ __('অনলাইন বিল') }}</span>
-                    <span style="color: #f59e0b;">{{ __('পরিশোধ') }}</span>
+                    <span style="color: #0369a1;">{{ __('পরিশোধ') }}</span>
                 </h1>
-                <p class="mt-2 text-[11px] sm:text-base text-slate-600 font-medium leading-snug max-w-xl">
+                <p class="mt-2 text-[12px] sm:text-base text-slate-700 font-semibold leading-snug max-w-xl">
                     {{ __('দ্রুত, নিরাপদ ও সহজে আপনার ইন্টারনেট বিল পরিশোধ করুন') }}
                 </p>
             </div>
         </div>
-
-        {{-- Laptop + Wi-Fi Router Illustration (Visible on both Mobile & Desktop) --}}
-        <div class="flex justify-end flex-shrink-0">
-            <svg class="w-[108px] sm:w-56 md:w-72 h-auto drop-shadow-xl opacity-95" viewBox="0 0 320 175" fill="none" aria-hidden="true">
-                {{-- Leaf accent --}}
-                <path d="M58 140c-22-18-26-44-12-64 16 14 26 36 22 64H58Z" fill="#22c55e" opacity=".85"/>
-                <path d="M44 140c-18-10-28-28-24-48 16 8 28 24 28 48h-4Z" fill="#4ade80" opacity=".85"/>
-                {{-- Laptop screen --}}
-                <rect x="78" y="18" width="164" height="106" rx="10" fill="#e2e8f0"/>
-                <rect x="85" y="25" width="150" height="92" rx="6" fill="url(#laptopGrad)"/>
-                {{-- Laptop Wi-Fi + ISP --}}
-                <path d="M135 58a35 35 0 0 1 50 0" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
-                <path d="M144 68a22 22 0 0 1 32 0" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
-                <circle cx="160" cy="77" r="3.5" fill="#ffffff"/>
-                <text x="160" y="102" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800" font-family="sans-serif">ISP</text>
-                {{-- Laptop base --}}
-                <path d="M62 124h196l12 14H50l12-14Z" fill="#cbd5e1"/>
-                <rect x="142" y="128" width="36" height="4" rx="2" fill="#94a3b8"/>
-                {{-- Router --}}
-                <path d="M212 120V82M276 120V74" stroke="#1e3a8a" stroke-width="6" stroke-linecap="round"/>
-                <rect x="196" y="118" width="96" height="32" rx="7" fill="#0f2957"/>
-                <rect x="200" y="121" width="88" height="8" rx="4" fill="#1d4ed8" opacity=".45"/>
-                <circle cx="214" cy="136" r="3" fill="#4ade80"/>
-                <circle cx="228" cy="136" r="3" fill="#4ade80"/>
-                <circle cx="242" cy="136" r="3" fill="#4ade80"/>
-                <circle cx="256" cy="136" r="3" fill="#38bdf8"/>
-                <defs>
-                    <linearGradient id="laptopGrad" x1="85" y1="25" x2="235" y2="117" gradientUnits="userSpaceOnUse">
-                        <stop stop-color="#38bdf8"/>
-                        <stop offset="1" stop-color="#0369a1"/>
-                    </linearGradient>
-                </defs>
-            </svg>
-        </div>
     </div>
 
     {{-- Bottom Curved Wave --}}
-    <svg class="absolute bottom-0 left-0 w-full h-7 sm:h-11 text-[#f0f6fc]" viewBox="0 0 1440 60" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
+    <svg class="absolute bottom-0 left-0 w-full h-7 sm:h-11" style="color: #fffdf8;" viewBox="0 0 1440 60" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
         <path d="M0,25 C360,65 1080,-10 1440,35 L1440,60 L0,60 Z"/>
     </svg>
 </section>
