@@ -189,6 +189,49 @@
     .cpb-inv-item:hover {
         border-color: #7dd3fc;
     }
+    .cpb-adv-box {
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: 12px;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .cpb-adv-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .cpb-adv-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .cpb-adv-btn {
+        height: 38px;
+        border-radius: 9px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        color: #1e293b;
+        font-size: 12.5px;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .cpb-adv-btn.is-selected {
+        border-color: #059669;
+        background: #059669;
+        color: #ffffff;
+        box-shadow: 0 4px 10px -4px rgba(5, 150, 105, 0.5);
+    }
+    .cpb-pay-btn-adv {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.5);
+    }
     .hidden {
         display: none !important;
     }
@@ -300,6 +343,38 @@
                 <span>{{ __('এখনই বিল পরিশোধ করুন') }}</span>
                 <span aria-hidden="true">→</span>
             </button>
+        @elseif($isPaidState && ($monthlyBillRate = (float) ($customer->monthly_bill ?: ($customer->package?->price ?? 0))) > 0)
+            @php
+                $currencySymbol = $tenant->currency_symbol ?: '৳';
+            @endphp
+            <div class="cpb-adv-box" id="portal-advance-box" data-rate="{{ $monthlyBillRate }}" data-currency="{{ $currencySymbol }}">
+                <div class="cpb-adv-head">
+                    <div style="min-width: 0;">
+                        <p style="margin: 0; font-size: 13px; font-weight: 800; color: #065f46; line-height: 1.35;">
+                            <i class="fas fa-calendar-plus" style="margin-right: 4px;"></i>{{ __('অ্যাডভান্স বিল পরিশোধ করুন') }}
+                        </p>
+                        <p style="margin: 1px 0 0 0; font-size: 11px; color: #047857;">
+                            {{ $customer->package_display_name ?: __('বর্তমান প্যাকেজ') }} · @currency($monthlyBillRate)/{{ __('মাস') }}
+                        </p>
+                    </div>
+                    <span id="portal-advance-total" style="font-size: 15px; font-weight: 800; font-family: 'Inter', monospace; color: #065f46; white-space: nowrap;">@currency($monthlyBillRate)</span>
+                </div>
+
+                <div class="cpb-adv-grid" id="portal-advance-months">
+                    <button type="button" data-months="1" class="cpb-adv-btn portal-adv-month-btn is-selected">{{ __('১ মাস') }}</button>
+                    <button type="button" data-months="2" class="cpb-adv-btn portal-adv-month-btn">{{ __('২ মাস') }}</button>
+                    <button type="button" data-months="3" class="cpb-adv-btn portal-adv-month-btn">{{ __('৩ মাস') }}</button>
+                </div>
+
+                <button type="button"
+                        id="portal-advance-pay-btn"
+                        data-advance-intent-url="{{ route('customer.portal.advance-payment-intent') }}"
+                        class="cpb-pay-btn cpb-pay-btn-adv">
+                    <i class="fas fa-bolt" aria-hidden="true"></i>
+                    <span>{{ __('অ্যাডভান্স পেমেন্ট করুন') }}</span>
+                    <span aria-hidden="true">→</span>
+                </button>
+            </div>
         @endif
     </div>
     @endif
@@ -554,6 +629,66 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     });
+
+    const advBox = document.getElementById('portal-advance-box');
+    const advTotalEl = document.getElementById('portal-advance-total');
+    const advPayBtn = document.getElementById('portal-advance-pay-btn');
+    if (advBox && advPayBtn) {
+        const rate = parseFloat(advBox.getAttribute('data-rate') || '0') || 0;
+        const symbol = advBox.getAttribute('data-currency') || '৳';
+        let selectedMonths = 1;
+
+        advBox.querySelectorAll('.portal-adv-month-btn').forEach((mBtn) => {
+            mBtn.addEventListener('click', () => {
+                selectedMonths = parseInt(mBtn.getAttribute('data-months') || '1', 10) || 1;
+                advBox.querySelectorAll('.portal-adv-month-btn').forEach((el) => {
+                    el.classList.toggle('is-selected', el === mBtn);
+                });
+                if (advTotalEl) {
+                    advTotalEl.textContent = symbol + (rate * selectedMonths).toFixed(2);
+                }
+            });
+        });
+
+        advPayBtn.addEventListener('click', () => {
+            const url = advPayBtn.getAttribute('data-advance-intent-url');
+            if (!url || advPayBtn.disabled) return;
+
+            const selectedGw = document.querySelector('#portal-gateway-picker .portal-gw-btn.is-selected')
+                || document.querySelector('#portal-gateway-picker .portal-gw-btn');
+            const gateway = selectedGw ? (selectedGw.getAttribute('data-gateway') || 'bkash') : 'bkash';
+
+            advPayBtn.disabled = true;
+
+            const idemKey = (window.crypto && crypto.randomUUID)
+                ? crypto.randomUUID()
+                : ('adv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                    'Idempotency-Key': idemKey
+                },
+                body: JSON.stringify({ gateway: gateway, months: selectedMonths })
+            })
+            .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok && data && data.checkout_url) {
+                    window.location.href = data.checkout_url;
+                    return;
+                }
+                alert((data && data.message) ? data.message : @json(__('অ্যাডভান্স পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')));
+                advPayBtn.disabled = false;
+            })
+            .catch(() => {
+                alert(@json(__('অ্যাডভান্স পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')));
+                advPayBtn.disabled = false;
+            });
+        });
+    }
 });
 </script>
 @endpush

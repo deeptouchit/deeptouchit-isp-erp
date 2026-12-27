@@ -33,7 +33,7 @@ class CustomerPortalBillingController extends Controller
             ->paginate(10)->withQueryString();
 
         $hasFilters = filled($filters['q'] ?? null) || filled($filters['status'] ?? null);
-        $customer = $account->customer()->first();
+        $customer = $account->customer()->with('package:id,name,package_name,price')->first();
         $currentInvoice = null;
         $billingPeriod = null;
         $recentPayments = collect();
@@ -148,25 +148,100 @@ class CustomerPortalBillingController extends Controller
         ], 201);
     }
 
+    public function createAdvancePaymentIntent(Request $request, Tenant $tenant, CustomerPortalGatewayCatalog $catalog)
+    {
+        $account = Auth::guard('customer')->user();
+        $data = $request->validate([
+            'gateway' => ['required', Rule::in(['bkash', 'nagad', 'rocket', 'card', 'bangla_qr', 'sslcommerz', 'aamarpay', 'stripe'])],
+            'months' => ['required', 'integer', 'in:1,2,3'],
+        ]);
+        abort_unless($catalog->enabledForTenant($tenant, $data['gateway']), 422, __('নির্বাচিত পেমেন্ট মাধ্যমটি বর্তমানে সক্রিয় নেই।'));
+
+        $key = trim((string) $request->header('Idempotency-Key'));
+        abort_if($key === '' || strlen($key) > 255, 422, 'A valid Idempotency-Key header is required.');
+
+        $months = (int) $data['months'];
+
+        $intent = DB::transaction(function () use ($tenant, $account, $data, $key, $months) {
+            $existing = CustomerPaymentIntent::where('tenant_id', $tenant->id)->where('idempotency_key', $key)->lockForUpdate()->first();
+            if ($existing) {
+                abort_if((int) $existing->customer_id !== (int) $account->customer_id, 409, 'Idempotency key belongs to another payment request.');
+                return $existing;
+            }
+
+            $hasDue = TenantCustomerInvoice::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('customer_id', $account->customer_id)
+                ->whereNotIn('status', ['paid', 'cancelled', 'non_payable'])
+                ->where('due_amount', '>', 0)
+                ->exists();
+            abort_if($hasDue, 422, __('আপনার বকেয়া বিল রয়েছে। অনুগ্রহ করে আগে বকেয়া বিল পরিশোধ করুন।'));
+
+            $customer = \App\Models\TenantCustomer::query()
+                ->with('package:id,name,package_name,price')
+                ->where('tenant_id', $tenant->id)
+                ->whereKey($account->customer_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $monthlyBill = round((float) ($customer->monthly_bill ?: ($customer->package?->price ?? 0)), 2);
+            abort_if($monthlyBill <= 0, 422, __('আপনার প্যাকেজের মাসিক বিল নির্ধারিত নেই। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।'));
+
+            $amount = round($monthlyBill * $months, 2);
+
+            return CustomerPaymentIntent::create([
+                'tenant_id' => $tenant->id,
+                'customer_id' => $account->customer_id,
+                'invoice_id' => null,
+                'months' => $months,
+                'idempotency_key' => $key,
+                'amount' => $amount,
+                'currency' => $tenant->currency_code ?? 'BDT',
+                'gateway' => $data['gateway'],
+                'status' => 'pending',
+            ]);
+        });
+
+        return response()->json([
+            'success' => true,
+            'status' => $intent->status,
+            'intent_id' => $intent->id,
+            'amount' => $intent->amount,
+            'currency' => $intent->currency,
+            'checkout_url' => route('customer.portal.payment.checkout', ['intent' => $intent->id]),
+            'message' => __('পেমেন্ট চেকআউটে নিয়ে যাওয়া হচ্ছে...'),
+        ], 201);
+    }
+
     public function checkoutIntent(Tenant $tenant, CustomerPaymentIntent $intent, CustomerPortalGatewayCatalog $catalog)
     {
         $account = Auth::guard('customer')->user();
         abort_unless((int) $intent->tenant_id === (int) $tenant->id && (int) $intent->customer_id === (int) $account->customer_id, 404);
 
-        $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
-            ->where('customer_id', $account->customer_id)
-            ->findOrFail($intent->invoice_id);
-
-        if ($intent->status === 'completed' || $invoice->status === 'paid') {
+        if ($intent->status === 'completed') {
             return redirect()->route('customer.portal.invoices')
-                ->with('success', __('This invoice is already paid.'));
+                ->with('success', __('এই পেমেন্টটি ইতিমধ্যে সম্পন্ন হয়েছে।'));
+        }
+
+        $invoice = null;
+        if ($intent->invoice_id) {
+            $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+                ->where('customer_id', $account->customer_id)
+                ->findOrFail($intent->invoice_id);
+
+            if ($invoice->status === 'paid') {
+                return redirect()->route('customer.portal.invoices')
+                    ->with('success', __('This invoice is already paid.'));
+            }
         }
 
         $customer = $account->customer()->with(['package', 'zone', 'reseller'])->first();
         $gateways = array_filter($catalog->forTenant($tenant), fn ($gw) => ! empty($gw['enabled']));
         $gatewayInfo = $gateways[$intent->gateway] ?? ['name' => strtoupper($intent->gateway), 'logo_url' => null];
+        $isAdvance = $invoice === null;
+        $advanceMonths = max(1, (int) ($intent->months ?? 1));
 
-        return view('customer-portal.billing.checkout', compact('tenant', 'customer', 'intent', 'invoice', 'gatewayInfo', 'gateways'));
+        return view('customer-portal.billing.checkout', compact('tenant', 'customer', 'intent', 'invoice', 'gatewayInfo', 'gateways', 'isAdvance', 'advanceMonths'));
     }
 
     public function confirmIntent(Request $request, Tenant $tenant, CustomerPaymentIntent $intent)
@@ -179,21 +254,30 @@ class CustomerPortalBillingController extends Controller
             'transaction_reference' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $chosenGateway = ! empty($data['gateway']) ? $data['gateway'] : $intent->gateway;
-        $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
-            ->where('customer_id', $account->customer_id)
-            ->findOrFail($intent->invoice_id);
-
-        if ($intent->status === 'completed' || $invoice->status === 'paid') {
+        if ($intent->status === 'completed') {
             return redirect()->route('customer.portal.invoices')
-                ->with('success', __('This invoice is already paid.'));
+                ->with('success', __('এই পেমেন্টটি ইতিমধ্যে সম্পন্ন হয়েছে।'));
+        }
+
+        $chosenGateway = ! empty($data['gateway']) ? $data['gateway'] : $intent->gateway;
+        $invoice = null;
+        if ($intent->invoice_id) {
+            $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
+                ->where('customer_id', $account->customer_id)
+                ->findOrFail($intent->invoice_id);
+
+            if ($invoice->status === 'paid') {
+                return redirect()->route('customer.portal.invoices')
+                    ->with('success', __('This invoice is already paid.'));
+            }
         }
 
         if ($chosenGateway === 'bkash') {
             $intent->update(['gateway' => 'bkash']);
             $callbackUrl = route('customer.portal.payment.callback', ['intent' => $intent->id]);
             $bkash = new \App\Services\Payment\BkashPaymentService($tenant->id);
-            $session = $bkash->createGenericCheckoutSession((float) $intent->amount, $invoice->invoice_no, $callbackUrl, 'CUS');
+            $merchantInvoiceNo = $invoice ? $invoice->invoice_no : ('ADV-' . $intent->id);
+            $session = $bkash->createGenericCheckoutSession((float) $intent->amount, $merchantInvoiceNo, $callbackUrl, $invoice ? 'CUS' : 'ADV');
 
             $redirectUrl = $session['redirect_url'] ?? $session['bkash_url'] ?? null;
             if (! empty($session['success']) && ! empty($redirectUrl)) {
@@ -239,10 +323,66 @@ class CustomerPortalBillingController extends Controller
         }
 
         $txId = (string) ($exec['trx_id'] ?? $paymentId);
+        $invoiceId = (int) ($intent->invoice_id ?? 0);
+
+        if ($invoiceId <= 0) {
+            $invoiceId = DB::transaction(function () use ($tenant, $intent): int {
+                $lockedIntent = CustomerPaymentIntent::whereKey($intent->id)->lockForUpdate()->firstOrFail();
+                if ($lockedIntent->invoice_id) {
+                    return (int) $lockedIntent->invoice_id;
+                }
+
+                $months = max(1, min(12, (int) ($lockedIntent->months ?? 1)));
+                $customer = \App\Models\TenantCustomer::query()
+                    ->with('package:id,name,package_name,price')
+                    ->where('tenant_id', $tenant->id)
+                    ->whereKey((int) $lockedIntent->customer_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $amount = round((float) $lockedIntent->amount, 2);
+                $baseDate = ($customer->expiry_date && $customer->expiry_date->isFuture())
+                    ? $customer->expiry_date->copy()->addDay()->startOfDay()
+                    : now($tenant->timezone ?: config('app.timezone'))->startOfDay();
+                $endDate = $baseDate->copy()->addMonthsNoOverflow($months)->subDay();
+                $billingMonth = $baseDate->format('Y-m');
+
+                $invoice = TenantCustomerInvoice::create([
+                    'tenant_id' => $tenant->id,
+                    'reseller_id' => $customer->reseller_id,
+                    'customer_id' => $customer->id,
+                    'invoice_no' => TenantCustomerInvoice::generateInvoiceNo($tenant->id, $billingMonth),
+                    'billing_month' => $billingMonth,
+                    'cycle_key' => 'advance-period:' . $baseDate->toDateString() . ':' . $endDate->toDateString(),
+                    'service_period_start' => $baseDate->toDateString(),
+                    'service_period_end' => $endDate->toDateString(),
+                    'invoice_type' => 'advance',
+                    'package_id' => $customer->package_id,
+                    'package_name' => $customer->package?->package_name ?: ($customer->package?->name ?? 'Internet Package'),
+                    'amount' => $amount,
+                    'discount' => 0,
+                    'vat_tax' => 0,
+                    'total_payable' => $amount,
+                    'total_amount' => $amount,
+                    'paid_amount' => 0,
+                    'due_amount' => $amount,
+                    'issue_date' => now($tenant->timezone ?: config('app.timezone'))->toDateString(),
+                    'due_date' => $baseDate->toDateString(),
+                    'status' => 'unpaid',
+                    'auto_generated' => false,
+                    'notes' => "Customer portal advance recharge ({$months} month(s)).",
+                    'created_by' => null,
+                ]);
+
+                $lockedIntent->update(['invoice_id' => $invoice->id]);
+
+                return (int) $invoice->id;
+            });
+        }
 
         $settled = $paymentService->settleOnlinePayment(
             tenant: $tenant,
-            invoiceId: (int) $intent->invoice_id,
+            invoiceId: $invoiceId,
             requestedAmount: (float) $intent->amount,
             gateway: (string) $intent->gateway,
             trxId: $txId,

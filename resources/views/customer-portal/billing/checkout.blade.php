@@ -219,6 +219,10 @@
 @endpush
 
 @section('hero')
+@php
+    $isAdvCheckout = !empty($isAdvance) || $invoice === null;
+    $advMonthsCount = max(1, (int) ($advanceMonths ?? ($intent->months ?? 1)));
+@endphp
 <div class="cko-hero">
     <div class="cko-hero-left">
         <a href="{{ route('customer.portal.invoices') }}"
@@ -227,8 +231,8 @@
             <i class="fas fa-arrow-left" style="font-size: 12px;"></i>
         </a>
         <div style="min-width: 0;">
-            <h2 class="cko-hero-title">{{ __('পেমেন্ট চেকআউট') }}</h2>
-            <p class="cko-hero-sub">#{{ $invoice->invoice_no }}</p>
+            <h2 class="cko-hero-title">{{ $isAdvCheckout ? __('অ্যাডভান্স পেমেন্ট চেকআউট') : __('পেমেন্ট চেকআউট') }}</h2>
+            <p class="cko-hero-sub">{{ $isAdvCheckout ? ($advMonthsCount . ' ' . __('মাসের অ্যাডভান্স রিচার্জ')) : ('#' . $invoice->invoice_no) }}</p>
         </div>
     </div>
     <div class="cko-hero-right">
@@ -240,9 +244,11 @@
 
 @section('content')
 @php
+    $isAdvCheckout = !empty($isAdvance) || $invoice === null;
+    $advMonthsCount = max(1, (int) ($advanceMonths ?? ($intent->months ?? 1)));
     $zoneName = $customer?->zone?->name
         ?? (is_string($customer?->getRawOriginal('zone')) && $customer?->getRawOriginal('zone') !== '' ? $customer->getRawOriginal('zone') : '—');
-    $packagePrice = $customer?->monthly_bill ?? ($customer?->package?->price ?? $invoice->total_payable ?? $invoice->amount ?? $intent->amount);
+    $packagePrice = $customer?->monthly_bill ?? ($customer?->package?->price ?? $invoice?->total_payable ?? $invoice?->amount ?? $intent->amount);
 @endphp
 
 <section>
@@ -256,11 +262,11 @@
         <div>
             <div class="cko-section-head">
                 <p class="cko-section-title">
-                    <i class="fas fa-file-invoice"></i>
-                    <span>{{ __('ইনভয়েসের বিবরণ') }}</span>
+                    <i class="fas {{ $isAdvCheckout ? 'fa-calendar-plus' : 'fa-file-invoice' }}"></i>
+                    <span>{{ $isAdvCheckout ? __('অ্যাডভান্স রিচার্জের বিবরণ') : __('ইনভয়েসের বিবরণ') }}</span>
                 </p>
                 <span class="cko-badge">
-                    {{ __($invoice->status_badge['label'] ?? ucfirst((string) $invoice->status)) }}
+                    {{ $isAdvCheckout ? __('অ্যাডভান্স') : __($invoice->status_badge['label'] ?? ucfirst((string) $invoice->status)) }}
                 </span>
             </div>
 
@@ -285,18 +291,25 @@
                     <dt>{{ __('এলাকা / জোন') }}</dt>
                     <dd>{{ $zoneName }}</dd>
                 </div>
-                <div class="cko-row">
-                    <dt>{{ __('তারিখ') }}</dt>
-                    <dd>{{ $invoice->issue_date?->format('d M Y') ?? '—' }}</dd>
-                </div>
-                <div class="cko-row">
-                    <dt>{{ __('ইনভয়েস নম্বর') }}</dt>
-                    <dd class="cko-mono">#{{ $invoice->invoice_no }}</dd>
-                </div>
-                <div class="cko-row">
-                    <dt>{{ __('বিলিং মাস') }}</dt>
-                    <dd class="cko-mono">{{ $invoice->billing_month ?: ($invoice->issue_date?->format('M Y') ?? '—') }}</dd>
-                </div>
+                @if($isAdvCheckout)
+                    <div class="cko-row">
+                        <dt>{{ __('রিচার্জ মেয়াদ') }}</dt>
+                        <dd>{{ $advMonthsCount }} {{ __('মাস') }}</dd>
+                    </div>
+                @else
+                    <div class="cko-row">
+                        <dt>{{ __('তারিখ') }}</dt>
+                        <dd>{{ $invoice->issue_date?->format('d M Y') ?? '—' }}</dd>
+                    </div>
+                    <div class="cko-row">
+                        <dt>{{ __('ইনভয়েস নম্বর') }}</dt>
+                        <dd class="cko-mono">#{{ $invoice->invoice_no }}</dd>
+                    </div>
+                    <div class="cko-row">
+                        <dt>{{ __('বিলিং মাস') }}</dt>
+                        <dd class="cko-mono">{{ $invoice->billing_month ?: ($invoice->issue_date?->format('M Y') ?? '—') }}</dd>
+                    </div>
+                @endif
                 <div class="cko-row">
                     <dt>{{ __('প্যাকেজ') }}</dt>
                     <dd>{{ $customer?->package_display_name ?: '—' }}</dd>
@@ -305,17 +318,19 @@
                     <dt>{{ __('মাসিক মূল্য') }}</dt>
                     <dd class="cko-mono">@currency($packagePrice)</dd>
                 </div>
-                <div class="cko-row">
-                    <dt>{{ __('বকেয়া') }}</dt>
-                    <dd class="cko-mono cko-due">@currency($invoice->due_amount ?? $intent->amount)</dd>
-                </div>
-                <div class="cko-row">
-                    <dt>{{ __('সাবটোটাল') }}</dt>
-                    <dd class="cko-mono">@currency($invoice->amount ?? $invoice->total_payable ?? $intent->amount)</dd>
-                </div>
+                @if(!$isAdvCheckout)
+                    <div class="cko-row">
+                        <dt>{{ __('বকেয়া') }}</dt>
+                        <dd class="cko-mono cko-due">@currency($invoice->due_amount ?? $intent->amount)</dd>
+                    </div>
+                    <div class="cko-row">
+                        <dt>{{ __('সাবটোটাল') }}</dt>
+                        <dd class="cko-mono">@currency($invoice->amount ?? $invoice->total_payable ?? $intent->amount)</dd>
+                    </div>
+                @endif
                 <div class="cko-row cko-total">
                     <dt>{{ __('মোট প্রদেয় টাকা') }}</dt>
-                    <dd class="cko-mono">@currency($invoice->total_payable ?? $intent->amount)</dd>
+                    <dd class="cko-mono">@currency($isAdvCheckout ? $intent->amount : ($invoice->total_payable ?? $intent->amount))</dd>
                 </div>
             </dl>
         </div>
