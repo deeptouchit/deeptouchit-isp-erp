@@ -100,22 +100,82 @@ class PublicPortalPageController extends Controller
                 }
             }
 
+            // Build an auto-thumbnail lookup map (matched only against tenant's own custom servers; adds NO extra cards)
+            $thumbCatalog = [];
+            $customList = is_array($portal?->ftp_custom_servers) ? $portal->ftp_custom_servers : [];
+            if (! empty($customList)) {
+                $thumbCatalog = Cache::remember('ftp_auto_thumb_catalog_v1', 21600, function () {
+                    $map = [];
+                    try {
+                        $resp = Http::timeout(6)->get('https://ftp.flixhub.net/api/cards');
+                        if ($resp->successful()) {
+                            $raw = $resp->json('cards', []);
+                            if (is_array($raw)) {
+                                foreach ($raw as $c) {
+                                    if (! is_array($c) || empty($c['name'])) {
+                                        continue;
+                                    }
+                                    $img = (string) ($c['image'] ?? '');
+                                    if ($img !== '' && ! preg_match('#^https?://#i', $img)) {
+                                        $img = 'https://ftp.flixhub.net/' . ltrim($img, '/');
+                                    }
+                                    $fb = (string) ($c['fallback'] ?? '');
+                                    if ($fb !== '' && ! preg_match('#^https?://#i', $fb)) {
+                                        $fb = 'https://ftp.flixhub.net/' . ltrim($fb, '/');
+                                    }
+                                    $normName = strtolower(preg_replace('/[^a-z0-9]+/i', '', (string) $c['name']));
+                                    $host = strtolower((string) (parse_url((string) ($c['url'] ?? ''), PHP_URL_HOST) ?: ''));
+                                    $entry = ['image' => $img !== '' ? $img : $fb, 'fallback' => $fb];
+                                    if ($normName !== '') {
+                                        $map['n:' . $normName] = $entry;
+                                    }
+                                    if ($host !== '') {
+                                        $map['h:' . $host] = $entry;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        Log::debug('FTP auto thumbnail catalog fetch skipped: ' . $e->getMessage());
+                    }
+
+                    return $map;
+                });
+            }
+
             // Append custom tenant FTP/TV servers configured in Admin Portal Settings
-            foreach (($portal?->ftp_custom_servers ?? []) as $idx => $custom) {
+            foreach ($customList as $idx => $custom) {
                 $name = trim((string) ($custom['name'] ?? ''));
                 $url = trim((string) ($custom['url'] ?? ''));
                 if ($name === '' || $url === '') {
                     continue;
                 }
                 $cat = strtolower((string) ($custom['category'] ?? 'ftp')) === 'tv' ? 'tv' : 'ftp';
+                $normName = strtolower(preg_replace('/[^a-z0-9]+/i', '', $name));
+                $host = strtolower((string) (parse_url($url, PHP_URL_HOST) ?: ''));
+                $thumb = $thumbCatalog['n:' . $normName] ?? ($thumbCatalog['h:' . $host] ?? null);
+
+                // Partial match fallback for names like "BAS PLAY" vs "BASPLAY" or "Discovery FTP"
+                if (! $thumb && $normName !== '') {
+                    foreach ($thumbCatalog as $k => $v) {
+                        if (str_starts_with($k, 'n:')) {
+                            $ck = substr($k, 2);
+                            if ($ck !== '' && (str_contains($normName, $ck) || str_contains($ck, $normName))) {
+                                $thumb = $v;
+                                break;
+                            }
+                        }
+                    }
+                }
+
                 $result[] = [
                     'id' => 'custom-' . $idx,
                     'name' => $name,
                     'category' => $cat,
                     'badge' => trim((string) ($custom['badge'] ?? '')) ?: ($cat === 'tv' ? 'LIVE TV' : 'FTP'),
                     'url' => $url,
-                    'image' => '',
-                    'fallback' => '',
+                    'image' => $thumb['image'] ?? '',
+                    'fallback' => $thumb['fallback'] ?? '',
                 ];
             }
 

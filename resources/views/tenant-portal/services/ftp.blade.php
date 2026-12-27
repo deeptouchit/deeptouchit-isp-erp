@@ -238,22 +238,6 @@
 </section>
 
 <section class="ftp-wrap">
-    <div class="ftp-toolbar">
-        <div class="ftp-left-tools">
-            <a href="{{ route('tenant.portal.services') }}" class="ftp-back">← {{ __('সব সেবা') }}</a>
-            <div class="ftp-filters" id="ftp-filters">
-                <button type="button" class="ftp-filter-btn active" data-filter="all">{{ __('সবগুলো') }}</button>
-                <button type="button" class="ftp-filter-btn" data-filter="ftp">FTP</button>
-                <button type="button" class="ftp-filter-btn" data-filter="tv">LIVE TV</button>
-            </div>
-        </div>
-
-        <div class="ftp-search-wrap">
-            <svg class="ftp-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="ftp-search-input" class="ftp-search" placeholder="{{ __('সার্ভার খুঁজুন...') }}" aria-label="{{ __('সার্ভার খুঁজুন') }}">
-        </div>
-    </div>
-
     @if(empty($cards))
         <div class="ftp-empty">
             {{ __('বর্তমানে কোনো এফটিপি সার্ভার লোড করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।') }}
