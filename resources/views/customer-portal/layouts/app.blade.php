@@ -507,20 +507,32 @@
                 <a href="{{ route('customer.portal.invoices') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.invoices', 'customer.portal.invoice', 'customer.portal.payment.*') ? 'active' : '' }}">
                     <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-file-invoice-dollar"></i></span><span>{{ __('বিল ও পেমেন্ট') }}</span></span>
                 </a>
-                <a href="{{ route('customer.portal.package') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.package', 'customer.portal.package.*') ? 'active' : '' }}">
+                <a href="{{ route('customer.portal.package') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.package') ? 'active' : '' }}">
                     <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-gauge-high"></i></span><span>{{ __('আমার ইন্টারনেট') }}</span></span>
+                </a>
+                <a href="{{ route('customer.portal.package.change') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.package.change*') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-arrow-up-right-dots"></i></span><span>{{ __('প্যাকেজ পরিবর্তন') }}</span></span>
                 </a>
                 <a href="{{ route('customer.portal.payments') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.payments', 'customer.portal.payment') ? 'active' : '' }}">
                     <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-receipt"></i></span><span>{{ __('পেমেন্ট হিস্ট্রি') }}</span></span>
                 </a>
-                <a href="{{ route('customer.portal.tickets') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.tickets', 'customer.portal.ticket', 'customer.portal.live-chat', 'customer.portal.faq') ? 'active' : '' }}">
+                <a href="{{ route('customer.portal.tickets') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.tickets', 'customer.portal.ticket') ? 'active' : '' }}">
                     <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-headset"></i></span><span>{{ __('সাপোর্ট টিকিট') }}</span></span>
+                </a>
+                <a href="{{ route('customer.portal.live-chat') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.live-chat') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-comments"></i></span><span>{{ __('লাইভ চ্যাট') }}</span></span>
+                </a>
+                <a href="{{ route('customer.portal.faq') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.faq') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-circle-question"></i></span><span>{{ __('প্রশ্নোত্তর (FAQ)') }}</span></span>
                 </a>
                 <a href="{{ route('customer.portal.router-login') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.router-login') ? 'active' : '' }}">
                     <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-wifi"></i></span><span>{{ __('রাউটার লগইন') }}</span></span>
                 </a>
 
                 <p class="cp-drawer-section-label">{{ __('ইনবক্স ও আপডেট') }}</p>
+                <a href="{{ route('customer.portal.offers') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.offers') ? 'active' : '' }}">
+                    <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-gift"></i></span><span>{{ __('বিশেষ অফার') }}</span></span>
+                </a>
                 <a href="{{ route('customer.portal.notifications') }}" class="cp-drawer-link {{ request()->routeIs('customer.portal.notifications') ? 'active' : '' }}">
                     <span class="cp-drawer-link-left"><span class="cp-drawer-icon"><i class="fas fa-bell"></i></span><span>{{ __('নোটিফিকেশন') }}</span></span>
                     @if($unreadCustomerNotifications > 0)

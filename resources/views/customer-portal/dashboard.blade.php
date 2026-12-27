@@ -67,7 +67,7 @@
         text-decoration: none;
         white-space: nowrap;
     }
-    /* 6-column helper grid: first 6 items span 2 (3 per row), last 2 span 3 (full-width pair) */
+    /* 6-column helper grid: 12 standard tiles (3 per row) + last 2 span 3 (full-width pair) */
     .cpd-quick-grid {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -78,21 +78,27 @@
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 14px;
-        padding: 12px 6px 10px 6px;
+        padding: 11px 4px 10px 4px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 7px;
+        gap: 6px;
         text-align: center;
         text-decoration: none;
         color: #0f172a;
-        font-size: 11.5px;
+        font-size: 11px;
         font-weight: 700;
-        line-height: 1.25;
+        line-height: 1.35;
         white-space: nowrap;
         box-shadow: 0 4px 10px -6px rgba(15, 23, 42, 0.12);
         transition: border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+    .cpd-quick-tile > span:last-child {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding: 1px 2px;
     }
     .cpd-quick-tile.cpd-tile-wide {
         grid-column: span 3 / span 3;
@@ -354,7 +360,7 @@
         </div>
     </div>
 
-    {{-- 2. Quick Action Tiles (2 rows of 3 + last 2 full-width) --}}
+    {{-- 2. Quick Action Tiles (4 rows of 3 + last 2 full-width = all 14 portal menus) --}}
     <div class="cpd-quick-grid">
         <a href="{{ route('customer.portal.invoices') }}" class="cpd-quick-tile">
             <span class="cpd-quick-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fas fa-file-invoice-dollar"></i></span>
@@ -364,13 +370,29 @@
             <span class="cpd-quick-icon" style="background: #dcfce7; color: #15803d;"><i class="fas fa-gauge-high"></i></span>
             <span>{{ __('ইন্টারনেট') }}</span>
         </a>
+        <a href="{{ route('customer.portal.package.change') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #cffafe; color: #0e7490;"><i class="fas fa-arrow-up-right-dots"></i></span>
+            <span>{{ __('প্যাকেজ পরিবর্তন') }}</span>
+        </a>
         <a href="{{ route('customer.portal.payments') }}" class="cpd-quick-tile">
             <span class="cpd-quick-icon" style="background: #ede9fe; color: #6d28d9;"><i class="fas fa-receipt"></i></span>
-            <span>{{ __('পেমেন্ট') }}</span>
+            <span>{{ __('পেমেন্ট হিস্ট্রি') }}</span>
         </a>
         <a href="{{ route('customer.portal.tickets') }}" class="cpd-quick-tile">
             <span class="cpd-quick-icon" style="background: #fef3c7; color: #b45309;"><i class="fas fa-headset"></i></span>
             <span>{{ __('সাপোর্ট') }}</span>
+        </a>
+        <a href="{{ route('customer.portal.live-chat') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #d1fae5; color: #047857;"><i class="fas fa-comments"></i></span>
+            <span>{{ __('লাইভ চ্যাট') }}</span>
+        </a>
+        <a href="{{ route('customer.portal.offers') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #ffedd5; color: #c2410c;"><i class="fas fa-gift"></i></span>
+            <span>{{ __('অফারসমূহ') }}</span>
+        </a>
+        <a href="{{ route('customer.portal.faq') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #e0f2fe; color: #0369a1;"><i class="fas fa-circle-question"></i></span>
+            <span>{{ __('প্রশ্নোত্তর') }}</span>
         </a>
         <a href="{{ route('customer.portal.notifications') }}" class="cpd-quick-tile">
             <span class="cpd-quick-icon" style="background: #dbeafe; color: #1d4ed8;"><i class="fas fa-bell"></i></span>
@@ -379,6 +401,14 @@
         <a href="{{ route('customer.portal.messages') }}" class="cpd-quick-tile">
             <span class="cpd-quick-icon" style="background: #ccfbf1; color: #0f766e;"><i class="fas fa-comment-dots"></i></span>
             <span>{{ __('মেসেজ') }}</span>
+        </a>
+        <a href="{{ route('customer.portal.profile') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #f1f5f9; color: #0f172a;"><i class="fas fa-user"></i></span>
+            <span>{{ __('প্রোফাইল') }}</span>
+        </a>
+        <a href="{{ route('customer.portal.password.edit') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #fee2e2; color: #b91c1c;"><i class="fas fa-key"></i></span>
+            <span>{{ __('পাসওয়ার্ড') }}</span>
         </a>
         <a href="{{ route('customer.portal.router-login') }}" class="cpd-quick-tile cpd-tile-wide">
             <span class="cpd-quick-icon" style="background: #e0e7ff; color: #4338ca;"><i class="fas fa-wifi"></i></span>
