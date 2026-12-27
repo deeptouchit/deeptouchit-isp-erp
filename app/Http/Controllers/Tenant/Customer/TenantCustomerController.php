@@ -5348,12 +5348,16 @@ class TenantCustomerController extends Controller
         $identifier = $customer->customer_id;
 
         if (!$account) {
+            $initialPassword = trim((string) ($customer->phone ?: $customer->password ?: ''));
+            $hasInitialPassword = $initialPassword !== '';
+            $isDisabledCustomer = in_array((string) $customer->status, ['disabled', 'archived'], true);
+
             TenantCustomerAccount::create([
                 'tenant_id' => $tenant->id,
                 'customer_id' => $customer->id,
                 'login_identifier' => $identifier,
-                'password' => Str::random(64),
-                'status' => 'pending',
+                'password' => $hasInitialPassword ? $initialPassword : Str::random(64),
+                'status' => ($hasInitialPassword && !$isDisabledCustomer) ? 'active' : 'pending',
                 'force_password_change' => true,
             ]);
 
@@ -5362,7 +5366,7 @@ class TenantCustomerController extends Controller
 
         $account->forceFill([
             'tenant_id' => $tenant->id,
-            'login_identifier' => $account->login_identifier,
+            'login_identifier' => $account->login_identifier ?: $identifier,
         ])->save();
     }
 }
