@@ -94,6 +94,8 @@ class OwnerPlanController extends Controller
             'allow_live_tv_subdomain' => ['nullable', 'boolean'],
             'allow_admin_mobile_app' => ['nullable', 'boolean'],
             'allow_customer_mobile_app' => ['nullable', 'boolean'],
+            'allow_tenant_portal' => ['nullable', 'boolean'],
+            'allow_customer_portal' => ['nullable', 'boolean'],
             'features' => ['nullable', 'string'],
         ]);
 
@@ -128,6 +130,8 @@ class OwnerPlanController extends Controller
             'allow_live_tv_subdomain' => $request->boolean('allow_live_tv_subdomain'),
             'allow_admin_mobile_app' => $request->boolean('allow_admin_mobile_app'),
             'allow_customer_mobile_app' => $request->boolean('allow_customer_mobile_app'),
+            'allow_tenant_portal' => $request->boolean('allow_tenant_portal'),
+            'allow_customer_portal' => $request->boolean('allow_customer_portal'),
             'features' => $featuresArray,
             'is_active' => true,
             'sort_order' => SaasPlan::max('sort_order') + 1,
@@ -161,6 +165,8 @@ class OwnerPlanController extends Controller
             'allow_live_tv_subdomain' => ['nullable', 'boolean'],
             'allow_admin_mobile_app' => ['nullable', 'boolean'],
             'allow_customer_mobile_app' => ['nullable', 'boolean'],
+            'allow_tenant_portal' => ['nullable', 'boolean'],
+            'allow_customer_portal' => ['nullable', 'boolean'],
             'features' => ['nullable', 'string'],
         ]);
 
@@ -189,6 +195,8 @@ class OwnerPlanController extends Controller
             'allow_live_tv_subdomain' => $request->boolean('allow_live_tv_subdomain'),
             'allow_admin_mobile_app' => $request->boolean('allow_admin_mobile_app'),
             'allow_customer_mobile_app' => $request->boolean('allow_customer_mobile_app'),
+            'allow_tenant_portal' => $request->boolean('allow_tenant_portal'),
+            'allow_customer_portal' => $request->boolean('allow_customer_portal'),
             'features' => $featuresArray,
         ]);
 

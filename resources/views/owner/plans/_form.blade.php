@@ -183,6 +183,22 @@
                     <span class="text-[10px] text-emerald-700">{{ __('Subscriber portal app access') }}</span>
                 </div>
             </label>
+
+            <label class="flex items-center gap-2.5 p-3 rounded-md border border-amber-200 bg-amber-50/50 hover:bg-amber-50 cursor-pointer transition">
+                <input type="checkbox" name="allow_tenant_portal" value="1" {{ old('allow_tenant_portal', $plan->allow_tenant_portal ?? false) ? 'checked' : '' }} class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
+                <div>
+                    <span class="font-bold text-slate-800 block">{{ __('Public Website / Portal') }}</span>
+                    <span class="text-[10px] text-amber-700">{{ __('Branded site & portal settings') }}</span>
+                </div>
+            </label>
+
+            <label class="flex items-center gap-2.5 p-3 rounded-md border border-blue-200 bg-blue-50/50 hover:bg-blue-50 cursor-pointer transition">
+                <input type="checkbox" name="allow_customer_portal" value="1" {{ old('allow_customer_portal', $plan->allow_customer_portal ?? true) ? 'checked' : '' }} class="rounded border-blue-400 text-blue-600 focus:ring-blue-500">
+                <div>
+                    <span class="font-bold text-slate-800 block">{{ __('Customer Self-Care Portal') }}</span>
+                    <span class="text-[10px] text-blue-700">{{ __('Web login, bills & tickets') }}</span>
+                </div>
+            </label>
         </div>
     </div>
 

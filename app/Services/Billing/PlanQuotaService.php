@@ -74,6 +74,14 @@ class PlanQuotaService
             'column' => 'allow_customer_mobile_app',
             'label' => 'Customer Mobile App Access',
         ],
+        'tenant_portal' => [
+            'column' => 'allow_tenant_portal',
+            'label' => 'Branded Public Website / Tenant Portal',
+        ],
+        'customer_portal' => [
+            'column' => 'allow_customer_portal',
+            'label' => 'Customer Self-Care Portal',
+        ],
     ];
 
     /**

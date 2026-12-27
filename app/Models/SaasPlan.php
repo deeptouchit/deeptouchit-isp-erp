@@ -26,6 +26,8 @@ class SaasPlan extends Model
         'allow_live_tv_subdomain' => 'boolean',
         'allow_admin_mobile_app' => 'boolean',
         'allow_customer_mobile_app' => 'boolean',
+        'allow_tenant_portal' => 'boolean',
+        'allow_customer_portal' => 'boolean',
     ];
 
     public function tenants()
