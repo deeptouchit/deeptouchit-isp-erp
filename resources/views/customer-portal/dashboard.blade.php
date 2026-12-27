@@ -270,6 +270,11 @@
     $ringCircumference = 2 * pi() * 34;
     $ringOffset = $ringCircumference - (($usedPct / 100) * $ringCircumference);
 
+    $dueAmount = (float) ($customer->due_amount ?? 0);
+    $invoiceDueAmount = (float) ($nextInvoice?->due_amount ?? 0);
+    $effectiveDue = $dueAmount > 0 ? $dueAmount : $invoiceDueAmount;
+    $hasDue = $effectiveDue > 0 || $nextInvoice !== null;
+
     $dueDateObj = $nextInvoice?->due_date;
     $dateLabel = $dueDateObj ? __('পরিশোধের শেষ তারিখ') : __('মেয়াদ শেষের তারিখ');
     $dateValue = $dueDateObj
@@ -278,19 +283,37 @@
 @endphp
 
 <section class="cpd-wrap" aria-labelledby="dashboard-title">
-    {{-- 1. Balance & Connection Card --}}
+    {{-- 1. Billing Status & Connection Card --}}
     <div class="cpd-card">
         <div class="cpd-top-grid">
             <div class="cpd-balance-col">
-                <div>
-                    <p style="margin: 0; font-size: 11px; font-weight: 700; color: #64748b;">{{ __('বর্তমান ব্যালেন্স') }}</p>
-                    <p style="margin: 3px 0 2px 0; font-size: 21px; font-weight: 800; font-family: monospace; color: #0b2c52; line-height: 1.15;">@currency($customer->wallet_balance ?? 0)</p>
-                    <p style="margin: 0; font-size: 10.5px; color: #64748b; line-height: 1.3;">{{ __('সংযোগ সচল রাখতে বিল পরিশোধ করুন') }}</p>
-                </div>
-                <a href="{{ route('customer.portal.invoices') }}" class="cpd-btn-primary">
-                    <span>{{ __('বিল পরিশোধ') }}</span>
-                    <span aria-hidden="true">→</span>
-                </a>
+                @if($hasDue)
+                    <div>
+                        <p style="margin: 0; font-size: 11px; font-weight: 700; color: #64748b;">{{ __('বকেয়া বিল') }}</p>
+                        <p style="margin: 3px 0 2px 0; font-size: 21px; font-weight: 800; font-family: monospace; color: #be123c; line-height: 1.15;">@currency($effectiveDue)</p>
+                        <p style="margin: 0; font-size: 10.5px; color: #64748b; line-height: 1.3;">{{ __('সংযোগ সচল রাখতে বকেয়া বিল পরিশোধ করুন') }}</p>
+                    </div>
+                    <a href="{{ route('customer.portal.invoices') }}" class="cpd-btn-primary">
+                        <span>{{ __('বিল পরিশোধ করুন') }}</span>
+                        <span aria-hidden="true">→</span>
+                    </a>
+                @else
+                    <div>
+                        <p style="margin: 0; font-size: 11px; font-weight: 700; color: #64748b;">{{ __('এই মাসের বিল') }}</p>
+                        <p style="margin: 3px 0 2px 0; font-size: 20px; font-weight: 800; color: #15803d; line-height: 1.2; display: flex; align-items: center; gap: 6px;">
+                            <i class="fas fa-circle-check" style="font-size: 17px;"></i>
+                            <span>{{ __('পরিশোধিত') }}</span>
+                        </p>
+                        <p style="margin: 0; font-size: 10.5px; color: #64748b; line-height: 1.35;">
+                            {{ __('মাসিক বিল') }}: <strong style="color: #0f172a; font-family: monospace;">@currency($customer->monthly_bill ?? 0)</strong>
+                            · {{ __('মেয়াদ') }}: <strong style="color: #0f172a;">{{ $customer->expiry_date?->format('d M, Y') ?? __('নির্ধারিত নয়') }}</strong>
+                        </p>
+                    </div>
+                    <a href="{{ route('customer.portal.invoices') }}" class="cpd-btn-primary" style="background: linear-gradient(135deg, #059669 0%, #047857 100%); box-shadow: 0 4px 12px -4px rgba(5, 150, 105, 0.45);">
+                        <span>{{ __('অ্যাডভান্স পেমেন্ট করুন') }}</span>
+                        <span aria-hidden="true">→</span>
+                    </a>
+                @endif
             </div>
 
             <div class="cpd-conn-col">
