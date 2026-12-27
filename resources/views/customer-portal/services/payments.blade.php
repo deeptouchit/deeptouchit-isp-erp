@@ -1,71 +1,161 @@
 @extends('customer-portal.layouts.app')
 
-@section('title', __('Payments'))
+@section('title', __('পেমেন্ট হিস্ট্রি'))
+
+@push('styles')
+<style>
+    .cppay-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        user-select: none;
+    }
+    .cppay-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.16), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+        padding: 14px;
+    }
+    .cppay-top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .cppay-pay-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 9999px;
+        background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 800;
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px -4px rgba(2, 132, 199, 0.45);
+    }
+    .cppay-item {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 15px;
+        padding: 13px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        text-decoration: none;
+        color: inherit;
+        box-shadow: 0 4px 12px -8px rgba(15, 23, 42, 0.12);
+        transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .cppay-item:hover {
+        border-color: #7dd3fc;
+    }
+    .cppay-item:active {
+        transform: scale(0.98);
+    }
+    .cppay-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: #e0f2fe;
+        color: #0284c7;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+    .cppay-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 9999px;
+        font-size: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+</style>
+@endpush
 
 @section('hero')
-<div class="flex items-center gap-3 pb-4">
-    <div class="w-12 h-12 rounded-full bg-white/20 border-2 border-white/70 text-white flex items-center justify-center text-lg shadow-sm flex-shrink-0">
-        <i class="fas fa-receipt"></i>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px;">
+    <div style="min-width: 0;">
+        <h2 id="payments-title" style="margin: 0; font-size: 20px; font-weight: 800; color: #ffffff; line-height: 1.25;">{{ __('পেমেন্ট হিস্ট্রি') }}</h2>
+        <p style="margin: 2px 0 0 0; font-size: 11.5px; color: #bae6fd; line-height: 1.35;">{{ __('আপনার সব সম্পন্ন ও প্রক্রিয়াধীন পেমেন্টের তালিকা') }}</p>
     </div>
-    <div class="min-w-0">
-        <p class="text-[11px] text-pink-100/95 leading-tight">{{ __('Billing & Transactions') }}</p>
-        <h2 id="payments-title" class="text-base sm:text-lg font-extrabold text-white truncate leading-snug">{{ __('Payment History') }}</h2>
-        <p class="text-[11px] text-pink-100/90">{{ __('View all your completed and pending payments') }}</p>
+    <div style="width: 48px; height: 48px; border-radius: 14px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.26); display: flex; align-items: center; justify-content: center; color: #bae6fd; flex-shrink: 0;">
+        <i class="fas fa-receipt" style="font-size: 20px;"></i>
     </div>
 </div>
 @endsection
 
 @section('content')
-<section class="space-y-3" aria-labelledby="payments-title">
-    <div class="rounded-2xl bg-white p-3.5 shadow-md border border-pink-100/80 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-            <p class="text-xs font-bold text-slate-800">{{ __('All Payments') }}</p>
-            <p class="text-[11px] text-slate-500">{{ __(':count records found', ['count' => $payments->total()]) }}</p>
-        </div>
+<section class="cppay-wrap" aria-labelledby="payments-title">
+    <div class="cppay-card">
+        <div class="cppay-top-bar">
+            <div style="min-width: 0;">
+                <p style="margin: 0; font-size: 13px; font-weight: 800; color: #0f172a;">{{ __('সব পেমেন্ট') }}</p>
+                <p style="margin: 1px 0 0 0; font-size: 11.5px; color: #64748b;">
+                    {{ $payments->total() }} {{ __('টি পেমেন্ট রেকর্ড পাওয়া গেছে') }}
+                </p>
+            </div>
 
-        <a href="{{ route('customer.portal.invoices') }}"
-           class="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-[11px] font-bold px-3.5 py-2 shadow-sm transition whitespace-nowrap">
-            <i class="fas fa-file-invoice text-[10px]"></i>
-            <span>{{ __('Pay Bill') }}</span>
-        </a>
+            <a href="{{ route('customer.portal.invoices') }}" class="cppay-pay-btn">
+                <i class="fas fa-file-invoice" style="font-size: 10.5px;"></i>
+                <span>{{ __('বিল পরিশোধ') }}</span>
+            </a>
+        </div>
     </div>
 
     @forelse($payments as $payment)
-        <a href="{{ route('customer.portal.payment', [$tenant, $payment]) }}"
-           class="flex items-center justify-between gap-3 rounded-2xl border border-pink-100/80 bg-white p-3.5 shadow-sm hover:border-pink-300 transition">
-            <div class="flex items-center gap-3 min-w-0">
-                <span class="w-9 h-9 rounded-xl bg-pink-50 text-[#c20d65] flex items-center justify-center flex-shrink-0">
-                    <i class="fas fa-wallet text-sm"></i>
+        @php
+            $pStatus = strtolower((string) ($payment->status ?? 'completed'));
+            $isPending = in_array($pStatus, ['pending', 'initiated'], true);
+            $isFailed = in_array($pStatus, ['failed', 'cancelled'], true);
+            [$bBg, $bColor, $bText] = $isPending
+                ? ['#fef3c7', '#b45309', 'অপেক্ষমাণ']
+                : ($isFailed ? ['#ffe4e6', '#be123c', 'ব্যর্থ'] : ['#dcfce7', '#15803d', 'পরিশোধিত']);
+        @endphp
+        <a href="{{ route('customer.portal.payment', ['payment' => $payment->id]) }}" class="cppay-item">
+            <div style="display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0;">
+                <span class="cppay-icon">
+                    <i class="fas fa-wallet"></i>
                 </span>
-                <div class="min-w-0">
-                    <p class="text-xs font-bold text-slate-800 truncate">
-                        {{ $payment->invoice_no ?? __('Payment #:id', ['id' => $payment->id]) }}
+                <div style="min-width: 0; flex: 1;">
+                    <p style="margin: 0; font-size: 13px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        {{ $payment->invoice_no ?? ('PAY-' . $payment->id) }}
                     </p>
-                    <p class="mt-0.5 text-[11px] text-slate-500 truncate">
-                        {{ $payment->paid_at?->format('d M Y, h:i A') ?? __('Pending') }} · {{ $payment->payment_method_name }}
+                    <p style="margin: 2px 0 0 0; font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        {{ $payment->payment_method_name }} · {{ $payment->paid_at?->format('d M, Y h:i A') ?? __('অপেক্ষমাণ') }}
                     </p>
                 </div>
             </div>
 
-            <div class="text-right flex-shrink-0">
-                <p class="text-sm font-extrabold font-mono text-[#c20d65]">@currency($payment->amount)</p>
-                <span class="inline-block mt-0.5 text-[10px] font-semibold {{ $payment->status_badge['class'] }}">
-                    {{ $payment->status_badge['label'] }}
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0;">
+                <span style="font-size: 13.5px; font-weight: 800; font-family: 'Inter', monospace; color: {{ $isPending ? '#b45309' : ($isFailed ? '#be123c' : '#15803d') }}; white-space: nowrap;">
+                    @currency($payment->amount)
                 </span>
+                <span class="cppay-badge" style="background: {{ $bBg }}; color: {{ $bColor }};">{{ $bText }}</span>
             </div>
         </a>
     @empty
-        <div class="rounded-2xl bg-white border border-dashed border-pink-200 p-8 text-center shadow-sm">
-            <div class="w-12 h-12 rounded-2xl bg-pink-50 text-[#c20d65] flex items-center justify-center mx-auto mb-3">
-                <i class="fas fa-receipt text-lg"></i>
+        <div class="cppay-card" style="text-align: center; padding: 32px 16px;">
+            <div style="width: 48px; height: 48px; border-radius: 14px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px auto;">
+                <i class="fas fa-receipt" style="font-size: 20px;"></i>
             </div>
-            <p class="text-sm font-bold text-slate-700">{{ __('No payment history found.') }}</p>
-            <p class="mt-1 text-xs text-slate-500">{{ __('Your completed bill payments will appear here.') }}</p>
+            <p style="margin: 0; font-size: 14px; font-weight: 800; color: #0f172a;">{{ __('কোনো পেমেন্ট রেকর্ড নেই') }}</p>
+            <p style="margin: 4px 0 0 0; font-size: 12px; color: #64748b;">{{ __('আপনার সম্পন্ন বিল পেমেন্টগুলো এখানে দেখা যাবে।') }}</p>
         </div>
     @endforelse
 
     @if($payments->hasPages())
-        <div class="pt-1">
+        <div style="padding-top: 4px;">
             {{ $payments->links() }}
         </div>
     @endif
