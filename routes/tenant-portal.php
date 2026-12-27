@@ -13,6 +13,7 @@ Route::middleware(CustomerPortalNoStore::class)->group(function () {
     Route::get('/services', [PublicPortalPageController::class, 'services'])->name('tenant.portal.services');
     Route::get('/services/ftp', [PublicPortalPageController::class, 'serviceFtp'])->name('tenant.portal.services.ftp');
     Route::get('/services/live-tv', [PublicPortalPageController::class, 'serviceLiveTv'])->name('tenant.portal.services.live-tv');
+    Route::get('/services/live-tv/stream', [PublicPortalPageController::class, 'serviceLiveTvStream'])->name('tenant.portal.services.live-tv.stream');
     Route::get('/services/live-tv/logo/{server}/{file}', [PublicPortalPageController::class, 'serviceLiveTvLogo'])
         ->whereIn('server', ['s1', 's2'])
         ->where('file', '[a-zA-Z0-9._-]+')

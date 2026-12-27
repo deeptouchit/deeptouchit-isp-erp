@@ -450,8 +450,9 @@
                      data-server-label="{{ $ch['server_label'] }}"
                      data-server-home="{{ $ch['server_home'] }}"
                      data-logo="{{ $ch['logo'] }}"
-                     data-url="{{ $ch['url'] }}"
-                     data-backup="{{ $ch['backup_url'] }}">
+                     data-url="{{ $ch['proxy_url'] ?? $ch['url'] }}"
+                     data-direct-url="{{ $ch['url'] }}"
+                     data-backup="{{ $ch['backup_proxy_url'] ?? $ch['backup_url'] }}">
                     <span class="tv-ch-srv">{{ $ch['server_label'] === 'Server 1' ? 'S1' : 'S2' }}</span>
                     @if(!empty($ch['logo']))
                         <img src="{{ $ch['logo'] }}" alt="{{ $ch['name'] }}" class="tv-ch-logo" loading="lazy" onerror="this.style.visibility='hidden'">
