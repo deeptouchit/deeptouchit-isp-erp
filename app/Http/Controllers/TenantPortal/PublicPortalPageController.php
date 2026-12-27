@@ -421,6 +421,8 @@ class PublicPortalPageController extends Controller
         $tenant = $this->resolveTenant($request);
         $zones = TenantCoverageZone::where('tenant_id', $tenant->id)
             ->where('is_active', true)
+            ->where('name', '!=', 'সরকারি প্রতিষ্ঠান')
+            ->where('name', 'not like', '%সরকারি প্রতিষ্ঠান%')
             ->orderBy('name')
             ->get(['id', 'name', 'description']);
 
