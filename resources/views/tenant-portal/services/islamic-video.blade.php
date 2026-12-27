@@ -4,6 +4,39 @@
 
 @push('styles')
 <style>
+    .yt-hero {
+        border-bottom: 1px solid #fef3c7;
+        background: linear-gradient(135deg, #fffdf8 0%, #fff7e2 52%, #ffffff 100%);
+        padding: 36px 16px 28px 16px;
+        text-align: center;
+    }
+    .yt-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 14px;
+        border-radius: 9999px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1e293b;
+        background: #fef9c3;
+        border: 1px solid #fde68a;
+        margin-bottom: 10px;
+    }
+    .yt-hero-title {
+        font-size: 28px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0;
+        line-height: 1.2;
+    }
+    @media (min-width: 640px) { .yt-hero-title { font-size: 36px; } }
+    .yt-hero-sub {
+        max-width: 620px;
+        margin: 8px auto 0 auto;
+        font-size: 14px;
+        color: #475569;
+        line-height: 1.6;
+    }
     .yt-page {
         background: #ffffff;
         min-height: calc(100vh - 140px);
@@ -305,6 +338,14 @@
 @endpush
 
 @section('content')
+<section class="yt-hero">
+    <div style="max-width: 760px; margin: 0 auto;">
+        <span class="yt-hero-badge">{{ __('ডিজিটাল সেবা') }}</span>
+        <h1 class="yt-hero-title">{{ __('ইসলামী ভিডিও গ্যালারি') }}</h1>
+        <p class="yt-hero-sub">{{ __('দ্বীনি আলোচনা — কোরআন, হাদীস ও সমসাময়িক বিষয়ে নির্বাচিত ইসলামী ভিডিও লেকচার।') }}</p>
+    </div>
+</section>
+
 <div class="yt-page">
     <div class="yt-container">
         <div class="yt-topbar">
@@ -335,7 +376,7 @@
                                 allowfullscreen></iframe>
                     </div>
 
-                    <h1 id="main-title" class="yt-title">{{ $firstVideo['title'] }}</h1>
+                    <h2 id="main-title" class="yt-title">{{ $firstVideo['title'] }}</h2>
 
                     <div class="yt-meta-row">
                         <div class="yt-channel">
