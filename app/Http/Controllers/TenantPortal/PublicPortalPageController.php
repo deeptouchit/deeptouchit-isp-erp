@@ -87,7 +87,133 @@ class PublicPortalPageController extends Controller
 
     public function serviceLiveTv(Request $request): View
     {
-        return $this->renderPage($request, 'tenant-portal.services.live-tv');
+        $channels = Cache::remember('bdix_live_tv_channels_v1', 300, function () {
+            $sources = [
+                's1' => ['base' => 'http://10.99.99.99', 'label' => 'Server 1'],
+                's2' => ['base' => 'http://172.20.5.50', 'label' => 'Server 2'],
+            ];
+            $merged = [];
+            $seen = [];
+
+            foreach ($sources as $key => $cfg) {
+                try {
+                    $response = Http::timeout(6)->get($cfg['base'].'/api/channels');
+                    if (! $response->successful()) {
+                        Log::warning("Live TV API {$key} returned status ".$response->status());
+                        continue;
+                    }
+                    $list = $response->json();
+                    if (is_array($list) && isset($list['channels']) && is_array($list['channels'])) {
+                        $list = $list['channels'];
+                    }
+                    if (! is_array($list)) {
+                        continue;
+                    }
+
+                    foreach ($list as $ch) {
+                        if (! is_array($ch) || empty($ch['name']) || empty($ch['url'])) {
+                            continue;
+                        }
+                        $id = (string) ($ch['id'] ?? $ch['name']);
+                        $dedupeKey = strtolower(preg_replace('/[^a-z0-9]+/i', '', $id));
+                        if ($dedupeKey === '') {
+                            $dedupeKey = strtolower(trim((string) $ch['name']));
+                        }
+
+                        $logoFile = basename((string) ($ch['logo'] ?? ''));
+                        $logoUrl = ($logoFile !== '' && preg_match('/^[a-zA-Z0-9._-]+$/', $logoFile))
+                            ? route('tenant.portal.services.live-tv.logo', ['server' => $key, 'file' => $logoFile])
+                            : '';
+
+                        $category = trim((string) ($ch['category'] ?? 'Others'));
+                        if ($category === '') {
+                            $category = 'Others';
+                        }
+
+                        // Keep unique entries, preferring first source (Server 1), and attach backup URL if duplicate
+                        if (isset($seen[$dedupeKey])) {
+                            $idx = $seen[$dedupeKey];
+                            if (empty($merged[$idx]['backup_url']) && $merged[$idx]['url'] !== (string) $ch['url']) {
+                                $merged[$idx]['backup_url'] = (string) $ch['url'];
+                            }
+                            continue;
+                        }
+
+                        $seen[$dedupeKey] = count($merged);
+                        $merged[] = [
+                            'id' => $id,
+                            'name' => (string) $ch['name'],
+                            'category' => $category,
+                            'server' => $key,
+                            'server_label' => $cfg['label'],
+                            'server_home' => $cfg['base'].'/',
+                            'logo' => $logoUrl,
+                            'url' => (string) $ch['url'],
+                            'backup_url' => '',
+                        ];
+                    }
+                } catch (\Throwable $e) {
+                    Log::error("Live TV API {$key} exception: ".$e->getMessage());
+                }
+            }
+
+            return $merged;
+        });
+
+        $categories = [];
+        foreach ($channels as $ch) {
+            $cat = $ch['category'];
+            $categories[$cat] = ($categories[$cat] ?? 0) + 1;
+        }
+        arsort($categories);
+
+        return $this->renderPage($request, 'tenant-portal.services.live-tv', [
+            'channels' => $channels,
+            'categories' => $categories,
+            'totalChannels' => count($channels),
+        ]);
+    }
+
+    public function serviceLiveTvLogo(string $server, string $file)
+    {
+        $bases = [
+            's1' => 'http://10.99.99.99/channel_logo/',
+            's2' => 'http://172.20.5.50/channel_logo/',
+        ];
+
+        $safeFile = basename($file);
+        if (! isset($bases[$server]) || ! preg_match('/^[a-zA-Z0-9._-]+$/', $safeFile)) {
+            abort(404);
+        }
+
+        $cacheKey = 'bdix_tv_logo_'.$server.'_'.md5($safeFile);
+        $cached = Cache::remember($cacheKey, 86400, function () use ($bases, $server, $safeFile) {
+            try {
+                $response = Http::timeout(5)->get($bases[$server].$safeFile);
+                if ($response->successful()) {
+                    $contentType = $response->header('Content-Type', 'image/png');
+                    if (str_starts_with(strtolower((string) $contentType), 'image/')) {
+                        return [
+                            'body' => base64_encode($response->body()),
+                            'type' => (string) $contentType,
+                        ];
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::debug('Live TV logo fetch failed: '.$e->getMessage());
+            }
+
+            return null;
+        });
+
+        if (! $cached || empty($cached['body'])) {
+            abort(404);
+        }
+
+        return response(base64_decode($cached['body']), 200, [
+            'Content-Type' => $cached['type'],
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
     }
 
     public function serviceMusic(Request $request): View
