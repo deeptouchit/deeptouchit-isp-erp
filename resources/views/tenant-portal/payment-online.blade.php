@@ -8,30 +8,54 @@
         .public-payment-page *, .public-payment-page button, .public-payment-page input { font-family: inherit; }
         .public-payment-page .pp-header { box-shadow: 0 8px 24px rgba(15, 23, 42, .06); }
         .public-payment-page .pp-hero {
-            background-color: #7dd3fc;
-            background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.34) 46%, rgba(255, 255, 255, 0.0) 100%), url('{{ asset('images/tenant-portal/payment-hero-bg.jpg') }}');
-            background-size: cover;
-            background-position: right center;
-            background-repeat: no-repeat;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #5CBEFF 0%, #92D1FC 55%, #B4E0FD 100%);
             color: #0f172a;
             border-bottom: 1px solid #bae6fd;
-            min-height: 210px;
+            height: clamp(230px, 20vw, 300px);
             display: flex;
             align-items: center;
         }
-        .public-payment-page .pp-hero h1 { letter-spacing: -.03em; text-shadow: 0 1px 0 rgba(255,255,255,0.6); }
+        .public-payment-page .pp-hero-bg-img {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            height: 100%;
+            width: auto;
+            max-width: none;
+            pointer-events: none;
+            user-select: none;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 100%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 100%);
+        }
+        .public-payment-page .pp-hero-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(90deg, rgba(224, 242, 254, 0.55) 0%, rgba(224, 242, 254, 0.18) 42%, rgba(224, 242, 254, 0) 68%);
+        }
+        .public-payment-page .pp-hero h1 { letter-spacing: -.03em; text-shadow: 0 1px 2px rgba(255,255,255,0.65); }
         .public-payment-page .pp-card { border-color: #fde68a; box-shadow: 0 16px 40px rgba(253, 188, 35, .12); }
         .public-payment-page .pp-card-header { background: linear-gradient(90deg, #fdbc1f, #f97316); color: #0f172a; }
         .public-payment-page input:focus { box-shadow: 0 0 0 4px rgba(253, 188, 31, .2); border-color: #f59e0b; }
+        @media (max-width: 1023px) {
+            .public-payment-page .pp-hero { height: 210px; }
+        }
         @media (max-width: 640px) {
             .public-payment-page .pp-hero {
-                min-height: 145px;
-                padding-top: 1.5rem;
-                padding-bottom: 2.75rem;
-                background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.48) 60%, rgba(255, 255, 255, 0.16) 100%), url('{{ asset('images/tenant-portal/payment-hero-bg.jpg') }}');
-                background-position: 78% center;
+                height: 155px;
+                padding: 0;
             }
-            .public-payment-page .pp-hero h1 { font-size: 1.55rem; }
+            .public-payment-page .pp-hero-bg-img {
+                height: 100%;
+                right: -8px;
+                opacity: 0.92;
+            }
+            .public-payment-page .pp-hero-overlay {
+                background: linear-gradient(90deg, rgba(224, 242, 254, 0.90) 0%, rgba(224, 242, 254, 0.62) 52%, rgba(224, 242, 254, 0.08) 100%);
+            }
+            .public-payment-page .pp-hero h1 { font-size: 1.45rem; }
             .public-payment-page .pp-hero p { font-size: .78rem; }
             .public-payment-page .pp-card { border-radius: 14px; box-shadow: 0 10px 28px rgba(16, 54, 92, .09); }
             .public-payment-page .pp-card-header { padding: .8rem 1rem; }
@@ -70,31 +94,29 @@
 
 @section('content')
 
-{{-- Hero Wave Banner --}}
-<section class="pp-hero relative overflow-hidden pt-8 pb-12 sm:pt-12 sm:pb-20">
-    <div class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-6">
-        <div class="flex-1 min-w-0 flex items-start gap-2.5 sm:gap-4">
+{{-- Hero Banner --}}
+<section class="pp-hero">
+    <img src="{{ asset('images/tenant-portal/payment-hero-bg.jpg') }}" alt="" aria-hidden="true" class="pp-hero-bg-img">
+    <div class="pp-hero-overlay" aria-hidden="true"></div>
+
+    <div class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 flex items-center">
+        <div class="flex items-start gap-2.5 sm:gap-4" style="max-width: 520px;">
             <div class="hidden sm:block w-1.5 h-16 rounded-full flex-shrink-0 mt-1" style="background: #0284c7;"></div>
-            <div class="min-w-0 w-full text-center sm:text-left">
-                <h1 class="text-[22px] sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900">
+            <div class="min-w-0 text-left">
+                <h1 class="text-[22px] sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900" style="line-height: 1.3;">
                     <span>{{ __('অনলাইন বিল') }}</span>
                     <span style="color: #0369a1;">{{ __('পরিশোধ') }}</span>
                 </h1>
-                <p class="mt-2 text-[12px] sm:text-base text-slate-700 font-semibold leading-snug max-w-xl">
+                <p class="mt-1 sm:mt-2 text-[12px] sm:text-base text-slate-800 font-semibold leading-snug">
                     {{ __('দ্রুত, নিরাপদ ও সহজে আপনার ইন্টারনেট বিল পরিশোধ করুন') }}
                 </p>
             </div>
         </div>
     </div>
-
-    {{-- Bottom Curved Wave --}}
-    <svg class="absolute bottom-0 left-0 w-full h-7 sm:h-11" style="color: #fffdf8;" viewBox="0 0 1440 60" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
-        <path d="M0,25 C360,65 1080,-10 1440,35 L1440,60 L0,60 Z"/>
-    </svg>
 </section>
 
 {{-- Main Content --}}
-<main id="bill-pay-section" class="pp-content flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 -mt-4 sm:-mt-8 pb-8 relative z-10 space-y-4 sm:space-y-5">
+<main id="bill-pay-section" class="pp-content flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 mt-4 sm:mt-6 pb-8 relative z-10 space-y-4 sm:space-y-5">
     {{-- Flash Alerts --}}
     @if(session('success'))
         <div role="status" class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-800 shadow-xs">
