@@ -507,8 +507,20 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function showMixedContentFallback(url, serverHome) {
+    const overlayTitle = document.getElementById('tv-overlay-title');
+    const overlayText = document.getElementById('tv-overlay-text');
+
+    function showMixedContentFallback(url, serverHome, reasonText) {
         if (overlay) overlay.classList.remove('hidden');
+        if (overlayTitle) {
+            overlayTitle.textContent = reasonText
+                ? 'স্ট্রিমে সংযোগ হয়নি'
+                : 'সরাসরি BDIX স্ট্রিম';
+        }
+        if (overlayText) {
+            overlayText.textContent = reasonText
+                || 'নিরাপত্তার কারণে HTTPS পেজে সরাসরি HTTP স্ট্রিম ব্রাউজার ব্লক করতে পারে। নিচের বাটনে ক্লিক করে সরাসরি BDIX সার্ভারে চ্যানেলটি চালু করুন।';
+        }
         if (overlayOpen) overlayOpen.href = serverHome || url;
         if (overlayM3u) overlayM3u.href = url;
     }
@@ -520,7 +532,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const isHttpsPage = window.location.protocol === 'https:';
         const isHttpStream = url.toLowerCase().startsWith('http://');
         if (isHttpsPage && isHttpStream) {
-            showMixedContentFallback(url, serverHome);
+            showMixedContentFallback(url, serverHome, '');
             return;
         }
 
@@ -535,14 +547,19 @@ document.addEventListener('DOMContentLoaded', function () {
             });
             hls.on(window.Hls.Events.ERROR, function (_, data) {
                 if (data && data.fatal) {
-                    showMixedContentFallback(url, serverHome);
+                    const detail = data.details ? ' (' + data.details + ')' : '';
+                    showMixedContentFallback(
+                        url,
+                        serverHome,
+                        'ব্রাউজার থেকে BDIX স্ট্রিমটি লোড করা যায়নি' + detail + '। নিচের বাটনে ক্লিক করে সরাসরি সার্ভারে দেখুন।'
+                    );
                 }
             });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = url;
             video.play().catch(function () {});
         } else {
-            showMixedContentFallback(url, serverHome);
+            showMixedContentFallback(url, serverHome, 'এই ব্রাউজারে HLS প্লেব্যাক সমর্থিত নয়। নিচের বাটনে ক্লিক করে সরাসরি সার্ভারে দেখুন।');
         }
     }
 
