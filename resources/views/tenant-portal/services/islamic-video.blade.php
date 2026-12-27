@@ -334,6 +334,65 @@
         background: #f8f8f8;
         border-radius: 12px;
     }
+    @media (max-width: 639px) {
+        .yt-page {
+            padding: 14px 12px 36px 12px;
+        }
+        .yt-topbar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .yt-back {
+            align-self: flex-start;
+        }
+        .yt-search-wrap {
+            max-width: none;
+            width: 100%;
+        }
+        .yt-player-wrap {
+            border-radius: 10px;
+        }
+        .yt-meta-row {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+        .yt-channel {
+            width: 100%;
+            gap: 10px;
+        }
+        .yt-subscribe-btn {
+            margin-left: auto;
+            height: 34px;
+            padding: 0 14px;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        .yt-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            width: 100%;
+        }
+        .yt-pill-btn {
+            width: 100%;
+            justify-content: center;
+            height: 36px;
+            padding: 0 12px;
+            box-sizing: border-box;
+        }
+        .yt-title {
+            font-size: 16px;
+            margin-top: 12px;
+        }
+        .yt-desc-box {
+            margin-top: 12px;
+            padding: 10px 12px;
+            font-size: 12.5px;
+        }
+    }
 </style>
 @endpush
 
