@@ -399,6 +399,57 @@
         @endif
     </div>
 
+    {{-- Active Resellers / Sub-ISP Support Directory --}}
+    @if(isset($resellers) && $resellers->isNotEmpty())
+        <div class="ct-zone-section">
+            <div class="ct-section-head">
+                <span class="ct-badge">{{ __('অনুমোদিত রিসেলার / শাখা') }}</span>
+                <h2 class="ct-section-title">
+                    {{ __('আমাদের') }}
+                    <span class="ct-title-accent">{{ __('রিসেলার ও সাপোর্ট পয়েন্ট') }}</span>
+                </h2>
+                <p class="ct-subtitle">
+                    {{ __('নিজ এলাকার অনুমোদিত রিসেলারের মাধ্যমেও সরাসরি সাপোর্ট ও নতুন সংযোগ নিতে পারবেন।') }}
+                </p>
+            </div>
+            <div class="ct-zone-grid">
+                @foreach($resellers as $reseller)
+                    @php
+                        $rPhone = trim((string) ($reseller->support_hotline ?: $reseller->mobile));
+                    @endphp
+                    <div class="ct-zone-card">
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <div class="ct-zone-head">
+                                @if(!empty($reseller->logo_path))
+                                    <img src="{{ asset('storage/' . ltrim($reseller->logo_path, '/')) }}" alt="{{ $reseller->name }}" style="width: 38px; height: 38px; border-radius: 10px; object-fit: contain; background: #ffffff; border: 1px solid #e2e8f0; padding: 2px; flex-shrink: 0;">
+                                @else
+                                    <div class="ct-zone-dot">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    </div>
+                                @endif
+                                <div style="min-width: 0;">
+                                    <h3 class="ct-zone-name">{{ $reseller->name }}</h3>
+                                    @if(!empty($reseller->contact_person))
+                                        <p style="margin: 1px 0 0 0; font-size: 12px; color: #64748b; font-weight: 600;">{{ $reseller->contact_person }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                            @if(!empty($reseller->address))
+                                <p style="margin: 0; font-size: 12.5px; color: #475569; line-height: 1.45;">{{ $reseller->address }}</p>
+                            @endif
+                        </div>
+                        @if($rPhone !== '')
+                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $rPhone) }}" class="ct-zone-link" style="font-family: ui-monospace, monospace;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="margin-right: 5px;"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                {{ $rPhone }}
+                            </a>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     {{-- Google Map Embed (Dynamic) --}}
     @if(!empty($portal?->google_map_embed_url))
         <div class="ct-map-card">

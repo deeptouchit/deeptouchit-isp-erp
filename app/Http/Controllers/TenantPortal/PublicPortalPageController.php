@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\TenantConnectionRequest;
 use App\Models\TenantCoverageZone;
 use App\Models\TenantInternetPackage;
+use App\Models\TenantReseller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use App\Services\Billing\PlanQuotaService;
@@ -511,8 +512,14 @@ class PublicPortalPageController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'description']);
 
+        $resellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'contact_person', 'mobile', 'support_hotline', 'address', 'logo_path']);
+
         return $this->renderPage($request, 'tenant-portal.contact', [
             'zones' => $zones,
+            'resellers' => $resellers,
         ]);
     }
 
