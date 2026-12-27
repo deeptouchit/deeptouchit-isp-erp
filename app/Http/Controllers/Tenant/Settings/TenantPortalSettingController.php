@@ -48,6 +48,20 @@ class TenantPortalSettingController extends Controller
             'remove_portal_logo' => ['nullable', 'boolean'],
             'remove_footer_logo' => ['nullable', 'boolean'],
 
+            'hero_slides' => ['nullable', 'array', 'max:10'],
+            'hero_slides.*.badge' => ['nullable', 'string', 'max:80'],
+            'hero_slides.*.title_line1' => ['nullable', 'string', 'max:200'],
+            'hero_slides.*.title_highlight' => ['nullable', 'string', 'max:200'],
+            'hero_slides.*.description' => ['nullable', 'string', 'max:600'],
+            'hero_slides.*.primary_btn_text' => ['nullable', 'string', 'max:80'],
+            'hero_slides.*.primary_btn_url' => ['nullable', 'string', 'max:500'],
+            'hero_slides.*.secondary_btn_text' => ['nullable', 'string', 'max:80'],
+            'hero_slides.*.secondary_btn_url' => ['nullable', 'string', 'max:500'],
+            'hero_slides.*.existing_image' => ['nullable', 'string', 'max:500'],
+            'hero_slides.*.remove_image' => ['nullable', 'boolean'],
+            'hero_slides.*.is_active' => ['nullable', 'boolean'],
+            'hero_slides.*.image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
+
             'portal_phone' => ['nullable', 'string', 'max:50'],
             'portal_email' => ['nullable', 'email', 'max:255'],
             'portal_address' => ['nullable', 'string', 'max:500'],
@@ -155,6 +169,77 @@ class TenantPortalSettingController extends Controller
             }
             $data['footer_logo'] = $request->file('footer_logo')->store('tenants/portal', 'public');
         }
+
+        // Handle Homepage Hero Slides (preserve existing images, handle uploads & cleanup)
+        $oldSlideImages = [];
+        foreach (($setting->hero_slides ?? []) as $oldSlide) {
+            if (!empty($oldSlide['image']) && is_string($oldSlide['image']) && str_starts_with($oldSlide['image'], 'tenants/portal/slides/')) {
+                $oldSlideImages[] = $oldSlide['image'];
+            }
+        }
+
+        $keptSlideImages = [];
+        $heroSlides = [];
+        $submittedSlides = $request->input('hero_slides', []);
+        if (is_array($submittedSlides)) {
+            foreach ($submittedSlides as $idx => $slide) {
+                $badge = trim((string) ($slide['badge'] ?? ''));
+                $titleLine1 = trim((string) ($slide['title_line1'] ?? ''));
+                $titleHighlight = trim((string) ($slide['title_highlight'] ?? ''));
+                $description = trim((string) ($slide['description'] ?? ''));
+                $primaryBtnText = trim((string) ($slide['primary_btn_text'] ?? ''));
+                $primaryBtnUrl = trim((string) ($slide['primary_btn_url'] ?? ''));
+                $secondaryBtnText = trim((string) ($slide['secondary_btn_text'] ?? ''));
+                $secondaryBtnUrl = trim((string) ($slide['secondary_btn_url'] ?? ''));
+                $existingImage = trim((string) ($slide['existing_image'] ?? ''));
+                $removeImage = !empty($slide['remove_image']);
+                $isActive = !empty($slide['is_active']);
+
+                $imagePath = ($existingImage !== '' && in_array($existingImage, $oldSlideImages, true))
+                    ? $existingImage
+                    : null;
+                if ($removeImage) {
+                    $imagePath = null;
+                }
+                if ($request->hasFile("hero_slides.$idx.image")) {
+                    $imagePath = $request->file("hero_slides.$idx.image")->store('tenants/portal/slides', 'public');
+                }
+
+                // Skip completely empty slide rows
+                if (
+                    $titleLine1 === '' &&
+                    $titleHighlight === '' &&
+                    $description === '' &&
+                    $imagePath === null
+                ) {
+                    continue;
+                }
+
+                if ($imagePath !== null && str_starts_with($imagePath, 'tenants/portal/slides/')) {
+                    $keptSlideImages[] = $imagePath;
+                }
+
+                $heroSlides[] = [
+                    'badge' => $badge,
+                    'title_line1' => $titleLine1,
+                    'title_highlight' => $titleHighlight,
+                    'description' => $description,
+                    'primary_btn_text' => $primaryBtnText,
+                    'primary_btn_url' => $primaryBtnUrl,
+                    'secondary_btn_text' => $secondaryBtnText,
+                    'secondary_btn_url' => $secondaryBtnUrl,
+                    'image' => $imagePath,
+                    'is_active' => $isActive,
+                ];
+            }
+        }
+
+        // Delete removed/replaced uploaded slide images
+        foreach (array_diff($oldSlideImages, $keptSlideImages) as $orphanPath) {
+            Storage::disk('public')->delete($orphanPath);
+        }
+
+        $data['hero_slides'] = $heroSlides;
 
         $setting->fill($data)->save();
 

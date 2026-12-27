@@ -96,7 +96,117 @@
             </div>
         </div>
 
-        {{-- 2. Contact & Footer Info --}}
+        {{-- 2. Homepage Hero Slider --}}
+        <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-images text-cyan-600 text-xs"></i>
+                    <h2 class="text-xs font-bold text-slate-800">{{ __('হোমপেজ স্লাইডার (Hero Slider)') }}</h2>
+                </div>
+                <button type="button" id="addSlideRowBtn" class="h-[28px] px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-[11px] font-semibold cursor-pointer">
+                    + {{ __('স্লাইড যোগ করুন') }}
+                </button>
+            </div>
+            <div class="p-3 space-y-3">
+                @php
+                    $heroSlides = old('hero_slides', $setting->hero_slides ?: []);
+                    if (empty($heroSlides)) {
+                        $heroSlides = [[
+                            'badge' => '',
+                            'title_line1' => '',
+                            'title_highlight' => '',
+                            'description' => '',
+                            'primary_btn_text' => '',
+                            'primary_btn_url' => '',
+                            'secondary_btn_text' => '',
+                            'secondary_btn_url' => '',
+                            'image' => '',
+                            'is_active' => true,
+                        ]];
+                    }
+                @endphp
+                <div id="heroSlidesWrap" class="space-y-3">
+                    @foreach($heroSlides as $i => $slide)
+                        @php
+                            $slideImage = $slide['image'] ?? ($slide['existing_image'] ?? '');
+                        @endphp
+                        <div class="slide-row p-3 rounded-md border border-slate-200 bg-slate-50/40 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+                                <span class="slide-number text-[11px] font-bold text-slate-700">{{ __('স্লাইড') }} #{{ $i + 1 }}</span>
+                                <div class="flex items-center gap-3">
+                                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                                        <input type="checkbox" name="hero_slides[{{ $i }}][is_active]" value="1" {{ !isset($slide['is_active']) || $slide['is_active'] ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                                        <span>{{ __('সক্রিয়') }}</span>
+                                    </label>
+                                    <button type="button" class="remove-slide-btn h-[26px] px-2 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold cursor-pointer">
+                                        {{ __('মুছুন') }}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('ব্যাজ টেক্সট') }}</label>
+                                    <input type="text" name="hero_slides[{{ $i }}][badge]" value="{{ $slide['badge'] ?? '' }}" placeholder="{{ __('যেমন: রেফারেল অফার') }}" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('শিরোনাম (১ম লাইন)') }}</label>
+                                    <input type="text" name="hero_slides[{{ $i }}][title_line1]" value="{{ $slide['title_line1'] ?? '' }}" placeholder="{{ __('যেমন: বন্ধুদের রেফার করুন') }}" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('হাইলাইট শিরোনাম (রঙিন লাইন)') }}</label>
+                                    <input type="text" name="hero_slides[{{ $i }}][title_highlight]" value="{{ $slide['title_highlight'] ?? '' }}" placeholder="{{ __('যেমন: ২০০ টাকা ক্যাশ পান') }}" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('সংক্ষিপ্ত বিবরণ') }}</label>
+                                <textarea name="hero_slides[{{ $i }}][description]" rows="2" placeholder="{{ __('স্লাইডের সংক্ষিপ্ত বিবরণ লিখুন...') }}" class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-xs">{{ $slide['description'] ?? '' }}</textarea>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('প্রাইমারি বাটন টেক্সট') }}</label>
+                                    <input type="text" name="hero_slides[{{ $i }}][primary_btn_text]" value="{{ $slide['primary_btn_text'] ?? '' }}" placeholder="{{ __('যেমন: সংযোগ নিন') }}" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('প্রাইমারি বাটন লিংক') }}</label>
+                                    <input type="text" name="hero_slides[{{ $i }}][primary_btn_url]" value="{{ $slide['primary_btn_url'] ?? '' }}" placeholder="/new-connection" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('সেকেন্ডারি বাটন টেক্সট') }}</label>
+                                    <input type="text" name="hero_slides[{{ $i }}][secondary_btn_text]" value="{{ $slide['secondary_btn_text'] ?? '' }}" placeholder="{{ __('ঐচ্ছিক') }}" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('সেকেন্ডারি বাটন লিংক') }}</label>
+                                    <input type="text" name="hero_slides[{{ $i }}][secondary_btn_url]" value="{{ $slide['secondary_btn_url'] ?? '' }}" placeholder="/packages" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs font-mono">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
+                                <div class="flex-1">
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('স্লাইড ছবি (JPG/PNG/WebP, সর্বোচ্চ ৪MB)') }}</label>
+                                    <input type="file" name="hero_slides[{{ $i }}][image]" accept="image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border file:border-slate-300 file:text-[11px] file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-100">
+                                    <input type="hidden" name="hero_slides[{{ $i }}][existing_image]" value="{{ $slideImage }}">
+                                    @error("hero_slides.$i.image") <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                                </div>
+                                @if(!empty($slideImage))
+                                    <div class="flex items-center gap-2 flex-shrink-0">
+                                        <img src="{{ asset('storage/' . $slideImage) }}" alt="Slide {{ $i + 1 }}" class="h-12 w-auto rounded border border-slate-200 bg-white p-0.5 object-contain">
+                                        <label class="inline-flex items-center gap-1 text-[11px] text-rose-600 cursor-pointer whitespace-nowrap">
+                                            <input type="checkbox" name="hero_slides[{{ $i }}][remove_image]" value="1" class="rounded border-slate-300">
+                                            <span>{{ __('ছবি মুছুন') }}</span>
+                                        </label>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- 3. Contact & Footer Info --}}
         <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
             <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center gap-2">
                 <i class="fas fa-address-book text-cyan-600 text-xs"></i>
@@ -322,7 +432,60 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    const slidesWrap = document.getElementById('heroSlidesWrap');
+    const addSlideBtn = document.getElementById('addSlideRowBtn');
+    const reindexSlides = () => {
+        if (!slidesWrap) return;
+        slidesWrap.querySelectorAll('.slide-row').forEach((row, idx) => {
+            const label = row.querySelector('.slide-number');
+            if (label) label.textContent = 'স্লাইড #' + (idx + 1);
+            row.querySelectorAll('[name]').forEach((el) => {
+                el.name = el.name.replace(/^hero_slides\[\d+\]/, `hero_slides[${idx}]`);
+            });
+        });
+    };
+
+    if (slidesWrap && addSlideBtn) {
+        addSlideBtn.addEventListener('click', function () {
+            const idx = slidesWrap.querySelectorAll('.slide-row').length;
+            if (idx >= 10) return;
+            const row = document.createElement('div');
+            row.className = 'slide-row p-3 rounded-md border border-slate-200 bg-slate-50/40 space-y-2.5';
+            row.innerHTML =
+                `<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80">` +
+                    `<span class="slide-number text-[11px] font-bold text-slate-700">স্লাইড #${idx + 1}</span>` +
+                    `<div class="flex items-center gap-3">` +
+                        `<label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer"><input type="checkbox" name="hero_slides[${idx}][is_active]" value="1" checked class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"><span>সক্রিয়</span></label>` +
+                        `<button type="button" class="remove-slide-btn h-[26px] px-2 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold cursor-pointer">মুছুন</button>` +
+                    `</div>` +
+                `</div>` +
+                `<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">` +
+                    `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">ব্যাজ টেক্সট</label><input type="text" name="hero_slides[${idx}][badge]" placeholder="যেমন: রেফারেল অফার" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs"></div>` +
+                    `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">শিরোনাম (১ম লাইন)</label><input type="text" name="hero_slides[${idx}][title_line1]" placeholder="যেমন: বন্ধুদের রেফার করুন" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs"></div>` +
+                    `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">হাইলাইট শিরোনাম (রঙিন লাইন)</label><input type="text" name="hero_slides[${idx}][title_highlight]" placeholder="যেমন: ২০০ টাকা ক্যাশ পান" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs"></div>` +
+                `</div>` +
+                `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">সংক্ষিপ্ত বিবরণ</label><textarea name="hero_slides[${idx}][description]" rows="2" placeholder="স্লাইডের সংক্ষিপ্ত বিবরণ লিখুন..." class="w-full px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-xs"></textarea></div>` +
+                `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">` +
+                    `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">প্রাইমারি বাটন টেক্সট</label><input type="text" name="hero_slides[${idx}][primary_btn_text]" placeholder="যেমন: সংযোগ নিন" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs"></div>` +
+                    `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">প্রাইমারি বাটন লিংক</label><input type="text" name="hero_slides[${idx}][primary_btn_url]" placeholder="/new-connection" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs font-mono"></div>` +
+                    `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">সেকেন্ডারি বাটন টেক্সট</label><input type="text" name="hero_slides[${idx}][secondary_btn_text]" placeholder="ঐচ্ছিক" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs"></div>` +
+                    `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">সেকেন্ডারি বাটন লিংক</label><input type="text" name="hero_slides[${idx}][secondary_btn_url]" placeholder="/packages" class="w-full h-[34px] px-2.5 rounded-md border border-slate-300 bg-white text-xs font-mono"></div>` +
+                `</div>` +
+                `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">স্লাইড ছবি (JPG/PNG/WebP, সর্বোচ্চ ৪MB)</label><input type="file" name="hero_slides[${idx}][image]" accept="image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border file:border-slate-300 file:text-[11px] file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-100"><input type="hidden" name="hero_slides[${idx}][existing_image]" value=""></div>`;
+            slidesWrap.appendChild(row);
+        });
+    }
+
     document.addEventListener('click', function (e) {
+        const slideBtn = e.target.closest('.remove-slide-btn');
+        if (slideBtn) {
+            const slideRow = slideBtn.closest('.slide-row');
+            if (slideRow && slideRow.parentElement && slideRow.parentElement.children.length > 1) {
+                slideRow.remove();
+                reindexSlides();
+            }
+            return;
+        }
         const btn = e.target.closest('.remove-row-btn');
         if (!btn) return;
         const row = btn.closest('.ftp-row, .tv-row');

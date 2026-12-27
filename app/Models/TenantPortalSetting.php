@@ -16,6 +16,7 @@ class TenantPortalSetting extends Model
         'accent_color',
         'portal_logo',
         'footer_logo',
+        'hero_slides',
         'portal_phone',
         'portal_email',
         'portal_address',
@@ -39,6 +40,7 @@ class TenantPortalSetting extends Model
     ];
 
     protected $casts = [
+        'hero_slides' => 'array',
         'ftp_custom_servers' => 'array',
         'live_tv_servers' => 'array',
         'show_ftp' => 'boolean',
