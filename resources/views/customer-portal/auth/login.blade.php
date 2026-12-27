@@ -107,9 +107,14 @@
             position: relative;
             z-index: 1;
         }
+        .cp-brand-top {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
         .cp-logo-box {
-            width: 58px;
-            height: 58px;
+            width: 56px;
+            height: 56px;
             border-radius: 14px;
             background: #ffffff;
             display: flex;
@@ -117,7 +122,6 @@
             justify-content: center;
             padding: 6px;
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-            margin-bottom: 18px;
             flex-shrink: 0;
         }
         .cp-logo-box img {
@@ -154,15 +158,15 @@
         }
         .cp-brand-name {
             margin: 0;
-            font-size: 24px;
+            font-size: 20px;
             font-weight: 800;
             line-height: 1.35;
             color: #ffffff;
         }
         .cp-brand-tagline {
-            margin: 6px 0 0 0;
-            font-size: 13.5px;
-            line-height: 1.5;
+            margin: 2px 0 0 0;
+            font-size: 13px;
+            line-height: 1.4;
             color: #cbd5e1;
         }
         .cp-brand-features {
@@ -565,10 +569,6 @@
                     @endif
                 </div>
                 <div style="min-width: 0;">
-                    <span class="cp-brand-badge">
-                        <span class="cp-brand-dot" aria-hidden="true"></span>
-                        {{ __('Customer Portal') }}
-                    </span>
                     <h2 class="cp-brand-name">{{ $brandName }}</h2>
                     <p class="cp-brand-tagline">{{ $tagline }}</p>
                 </div>
