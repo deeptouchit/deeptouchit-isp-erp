@@ -200,7 +200,7 @@
             animation: tvTickerScroll 28s linear infinite;
             font-size: 12.5px;
             font-weight: 600;
-            color: #fde68a;
+            color: #ffffff;
             padding-left: 100%;
         }
         .tv-ticker:hover .tv-ticker-track {
