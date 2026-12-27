@@ -5,6 +5,7 @@ namespace App\Http\Controllers\TenantPortal;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantConnectionRequest;
+use App\Models\TenantCoverageZone;
 use App\Models\TenantInternetPackage;
 use Illuminate\Http\RedirectResponse;
 use App\Services\Billing\PlanQuotaService;
@@ -417,7 +418,15 @@ class PublicPortalPageController extends Controller
 
     public function contact(Request $request): View
     {
-        return $this->renderPage($request, 'tenant-portal.contact');
+        $tenant = $this->resolveTenant($request);
+        $zones = TenantCoverageZone::where('tenant_id', $tenant->id)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'description']);
+
+        return $this->renderPage($request, 'tenant-portal.contact', [
+            'zones' => $zones,
+        ]);
     }
 
     private function renderPage(Request $request, string $view, array $extra = []): View

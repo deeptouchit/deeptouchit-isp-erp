@@ -337,7 +337,7 @@
 
                         <div>
                             <label for="nc_area" class="nc-label">{{ __('এলাকা / গ্রাম / রোড') }}</label>
-                            <input type="text" id="nc_area" name="area" value="{{ old('area') }}" placeholder="{{ __('যেমন: দুর্গাহাটা বাজার') }}" class="nc-input @error('area') is-invalid @enderror">
+                            <input type="text" id="nc_area" name="area" value="{{ old('area', request('area')) }}" placeholder="{{ __('যেমন: দুর্গাহাটা বাজার') }}" class="nc-input @error('area') is-invalid @enderror">
                             @error('area') <p class="nc-err">{{ $message }}</p> @enderror
                         </div>
 
