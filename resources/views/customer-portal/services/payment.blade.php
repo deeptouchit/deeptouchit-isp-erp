@@ -99,11 +99,66 @@
         color: #ffffff;
         box-shadow: 0 6px 14px -5px rgba(2, 132, 199, 0.45);
     }
+    /* Thermal POS Receipt (hidden on screen, active only on print) */
+    #pos-print-receipt {
+        display: none;
+    }
     @media print {
-        body { background: #ffffff !important; }
-        .cp-app-topbar, .cp-desktop-nav, .cp-bottom-nav, .cp-desktop-footer, .cprcp-actions, .portal-magenta-hero { display: none !important; }
-        .cp-main-container { margin-top: 0 !important; padding: 0 !important; max-width: 100% !important; }
-        .cprcp-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+        @page {
+            size: 80mm auto;
+            margin: 2mm;
+        }
+        * {
+            box-sizing: border-box !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+        html, body {
+            background: #ffffff !important;
+            color: #000000 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 80mm !important;
+            max-width: 80mm !important;
+        }
+        .cp-app-topbar,
+        .cp-desktop-nav,
+        .cp-bottom-nav,
+        .cp-desktop-footer,
+        .cp-drawer-backdrop,
+        .cp-drawer-panel,
+        .portal-magenta-hero,
+        .cprcp-screen-only {
+            display: none !important;
+        }
+        .cp-main-container {
+            margin: 0 !important;
+            padding: 0 !important;
+            max-width: 80mm !important;
+            width: 80mm !important;
+        }
+        #pos-print-receipt {
+            display: block !important;
+            font-family: 'Courier New', Courier, monospace !important;
+            color: #000000 !important;
+            background: #ffffff !important;
+            font-size: 11.5px !important;
+            line-height: 1.3 !important;
+            width: 100% !important;
+            padding: 3mm 2mm !important;
+        }
+        .pos-center { text-align: center; }
+        .pos-bold { font-weight: 700; }
+        .pos-company { font-size: 14px; font-weight: 900; margin-bottom: 2px; }
+        .pos-sub { font-size: 10px; line-height: 1.3; }
+        .pos-divider { border-top: 1px dashed #000000; margin: 6px 0; }
+        .pos-double-divider { border-top: 2px double #000000; margin: 6px 0; }
+        .pos-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 2px; }
+        .pos-row-val { text-align: right; word-break: break-word; }
+        .pos-total { font-size: 13px; font-weight: 900; }
+        .pos-footer { text-align: center; font-size: 10px; margin-top: 6px; line-height: 1.35; }
     }
 </style>
 @endpush
@@ -143,7 +198,7 @@
         : '—';
 @endphp
 
-<section class="cprcp-wrap">
+<section class="cprcp-wrap cprcp-screen-only">
     <article class="cprcp-card">
         {{-- Top Paid Amount Band --}}
         <div class="cprcp-amount-band">
@@ -237,4 +292,112 @@
         </button>
     </div>
 </section>
+
+{{-- Dedicated 80mm Thermal POS Receipt (Matches tenant/collector/thermal_receipt.blade.php) --}}
+@php
+    $posAddress = trim((string) ($portal?->portal_address ?: ($tenant->address ?? '')));
+    $posPhone = trim((string) ($portal?->portal_phone ?: ($tenant->phone ?? '')));
+    $posReceiptNo = $payment->invoice_no ?: ($payment->receipt_no ?: ('REC-' . $payment->id));
+    $posTrxId = $payment->transaction_id ?: $payment->reference_no;
+@endphp
+<div id="pos-print-receipt" aria-hidden="true">
+    <div class="pos-center">
+        <div class="pos-company">{{ $brandName }}</div>
+        @if($posAddress !== '')
+            <div class="pos-sub">{{ $posAddress }}</div>
+        @endif
+        @if($posPhone !== '')
+            <div class="pos-sub">Hotline: {{ $posPhone }}</div>
+        @endif
+        <div class="pos-bold" style="font-size: 11px; margin-top: 4px;">MONEY RECEIPT (CUSTOMER COPY)</div>
+    </div>
+
+    <div class="pos-divider"></div>
+
+    <div class="pos-row">
+        <span>Receipt No:</span>
+        <span class="pos-bold pos-row-val">{{ $posReceiptNo }}</span>
+    </div>
+    <div class="pos-row">
+        <span>Date &amp; Time:</span>
+        <span class="pos-row-val">{{ ($payment->paid_at ?: $payment->created_at)?->format('d-M-Y h:i A') }}</span>
+    </div>
+    <div class="pos-row">
+        <span>Customer ID:</span>
+        <span class="pos-bold pos-row-val">{{ $customer?->customer_id ?: $customer?->username ?: '—' }}</span>
+    </div>
+    <div class="pos-row">
+        <span>Subscriber:</span>
+        <span class="pos-bold pos-row-val">{{ $customer?->name ?: $customer?->username ?: '—' }}</span>
+    </div>
+    @if(!empty($customer?->username))
+        <div class="pos-row">
+            <span>Username:</span>
+            <span class="pos-row-val">{{ $customer->username }}</span>
+        </div>
+    @endif
+    @if(!empty($customer?->phone))
+        <div class="pos-row">
+            <span>Mobile:</span>
+            <span class="pos-row-val">{{ $customer->phone }}</span>
+        </div>
+    @endif
+    @if(!empty($customer?->package_display_name))
+        <div class="pos-row">
+            <span>Package:</span>
+            <span class="pos-row-val">{{ $customer->package_display_name }}</span>
+        </div>
+    @endif
+    @if($invoice)
+        <div class="pos-row">
+            <span>Billing Month:</span>
+            <span class="pos-row-val">{{ $billingPeriod }}</span>
+        </div>
+    @endif
+
+    <div class="pos-divider"></div>
+
+    <div class="pos-row pos-total">
+        <span>Amount Paid:</span>
+        <span class="pos-row-val">@currency($payment->amount)</span>
+    </div>
+    @if((float) ($payment->discount ?? 0) > 0)
+        <div class="pos-row">
+            <span>Discount:</span>
+            <span class="pos-row-val">@currency($payment->discount)</span>
+        </div>
+    @endif
+    <div class="pos-row">
+        <span>Method:</span>
+        <span class="pos-row-val" style="text-transform: uppercase;">{{ $payment->payment_method_name }}</span>
+    </div>
+    @if(!empty($posTrxId))
+        <div class="pos-row">
+            <span>Trx ID:</span>
+            <span class="pos-row-val">{{ $posTrxId }}</span>
+        </div>
+    @endif
+
+    <div class="pos-divider"></div>
+
+    <div class="pos-row">
+        <span>Remaining Due:</span>
+        <span class="pos-bold pos-row-val">@currency($customer?->due_amount ?? 0)</span>
+    </div>
+    <div class="pos-row">
+        <span>Next Expiry:</span>
+        <span class="pos-bold pos-row-val">{{ $customer?->expiry_date?->format('d-M-Y') ?? 'Active' }}</span>
+    </div>
+    <div class="pos-row">
+        <span>Status:</span>
+        <span class="pos-bold pos-row-val">{{ $isPending ? 'PENDING' : 'PAID' }}</span>
+    </div>
+
+    <div class="pos-double-divider"></div>
+
+    <div class="pos-footer">
+        Thank you for choosing our service!<br>
+        Keep this slip for future inquiries.
+    </div>
+</div>
 @endsection
