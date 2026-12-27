@@ -291,7 +291,16 @@ class CustomerPortalAuthController extends Controller
             $rules['otp'] = ['required', 'digits:6'];
         }
 
-        $data = $request->validate($rules);
+        $data = $request->validate($rules, [
+            'current_password.required' => __('বর্তমান পাসওয়ার্ড লিখুন।'),
+            'current_password.current_password' => __('বর্তমান পাসওয়ার্ডটি সঠিক নয়। প্রথমবার হলে আপনার নিবন্ধিত মোবাইল নম্বরটি দিন।'),
+            'password.required' => __('নতুন পাসওয়ার্ড লিখুন।'),
+            'password.confirmed' => __('নতুন পাসওয়ার্ড ও নিশ্চিত পাসওয়ার্ড এক হয়নি।'),
+            'password.different' => __('নতুন পাসওয়ার্ডটি অবশ্যই বর্তমান পাসওয়ার্ড থেকে আলাদা হতে হবে।'),
+            'password.min' => __('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'),
+            'otp.required' => __('ইমেইলে পাঠানো ৬-ডিজিটের OTP কোডটি লিখুন।'),
+            'otp.digits' => __('OTP কোডটি অবশ্যই ৬-ডিজিটের সংখ্যা হতে হবে।'),
+        ]);
 
         if ($requiresOtp) {
             $sessionKey = $this->passwordOtpSessionKey($account->id);
@@ -301,14 +310,14 @@ class CustomerPortalAuthController extends Controller
             if (! is_array($otpSession) || (int) ($otpSession['expires_at'] ?? 0) < now()->timestamp) {
                 $request->session()->forget($sessionKey);
                 throw ValidationException::withMessages([
-                    'otp' => __('Your OTP has expired or was not requested. Please request a new OTP.'),
+                    'otp' => __('OTP-এর মেয়াদ শেষ হয়েছে অথবা অনুরোধ করা হয়নি। অনুগ্রহ করে নতুন OTP পাঠান।'),
                 ]);
             }
 
             if (mb_strtolower((string) ($otpSession['email'] ?? '')) !== mb_strtolower($email)) {
                 $request->session()->forget($sessionKey);
                 throw ValidationException::withMessages([
-                    'otp' => __('Your email address changed. Please request a new OTP.'),
+                    'otp' => __('আপনার ইমেইল ঠিকানা পরিবর্তন হয়েছে। অনুগ্রহ করে নতুন OTP পাঠান।'),
                 ]);
             }
 
@@ -316,7 +325,7 @@ class CustomerPortalAuthController extends Controller
             if ($attempts >= 5) {
                 $request->session()->forget($sessionKey);
                 throw ValidationException::withMessages([
-                    'otp' => __('Too many invalid OTP attempts. Please request a new OTP.'),
+                    'otp' => __('অনেকবার ভুল OTP দেওয়া হয়েছে। অনুগ্রহ করে নতুন OTP পাঠান।'),
                 ]);
             }
 
@@ -324,7 +333,7 @@ class CustomerPortalAuthController extends Controller
                 $otpSession['attempts'] = $attempts + 1;
                 $request->session()->put($sessionKey, $otpSession);
                 throw ValidationException::withMessages([
-                    'otp' => __('Invalid OTP code. Please check your email and try again.'),
+                    'otp' => __('OTP কোডটি সঠিক নয়। ইমেইল দেখে আবার চেষ্টা করুন।'),
                 ]);
             }
 
