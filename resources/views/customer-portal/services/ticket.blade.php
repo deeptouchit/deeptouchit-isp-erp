@@ -64,6 +64,25 @@
     .tktc-msg-text {
         margin: 0; font-size: 13px; line-height: 1.5; white-space: pre-line; word-break: break-word;
     }
+    .tktc-atts {
+        display: flex; flex-direction: column; gap: 5px; margin-top: 7px;
+    }
+    .tktc-att {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 6px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 600;
+        text-decoration: none; max-width: 100%; overflow: hidden;
+    }
+    .tktc-bubble-me .tktc-att {
+        background: rgba(255, 255, 255, 0.18); color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    .tktc-bubble-them .tktc-att {
+        background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd;
+    }
+    .tktc-att-name {
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1;
+    }
+    .tktc-att-size { font-size: 10px; opacity: 0.85; flex-shrink: 0; }
     .tktc-msg-meta { margin: 4px 0 0 0; font-size: 10px; line-height: 1.3; }
     .tktc-bubble-me .tktc-msg-meta { color: #e0f2fe; text-align: right; }
     .tktc-bubble-them .tktc-msg-meta { color: #64748b; }
@@ -103,6 +122,12 @@
         'closed' => __('বন্ধ'),
         default => ucfirst((string) $ticket->status),
     };
+    $dotColor = match ((string) $ticket->status) {
+        'in_progress' => '#38bdf8',
+        'resolved' => '#34d399',
+        'closed' => '#94a3b8',
+        default => '#fbbf24',
+    };
 @endphp
 <div class="tktc-hero">
     <div class="tktc-hero-left">
@@ -117,8 +142,8 @@
         </div>
     </div>
     <span id="chat-status-badge" class="tktc-badge">
-        <span class="tktc-dot"></span>
-        <span>{{ $statusLabel }}</span>
+        <span id="chat-status-dot" class="tktc-dot" style="background: {{ $dotColor }};"></span>
+        <span id="chat-status-label">{{ $statusLabel }}</span>
     </span>
 </div>
 @endsection
@@ -131,6 +156,20 @@
             <div data-msg-id="{{ $message->id }}" class="tktc-row {{ $isCustomer ? 'tktc-row-me' : 'tktc-row-them' }}">
                 <div class="tktc-bubble {{ $isCustomer ? 'tktc-bubble-me' : 'tktc-bubble-them' }}">
                     <p class="tktc-msg-text">{{ $message->message }}</p>
+                    @if($message->attachments && $message->attachments->isNotEmpty())
+                        <div class="tktc-atts">
+                            @foreach($message->attachments as $att)
+                                <a href="{{ route('customer.portal.ticket.attachment', ['ticket' => $ticket->id, 'attachment' => $att->id]) }}"
+                                   class="tktc-att"
+                                   target="_blank"
+                                   rel="noopener">
+                                    <i class="fas fa-paperclip" style="font-size: 11px; flex-shrink: 0;"></i>
+                                    <span class="tktc-att-name">{{ $att->file_name }}</span>
+                                    <span class="tktc-att-size">({{ $att->formatted_size }})</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
                     <p class="tktc-msg-meta">
                         {{ $isCustomer ? __('আপনি') : __('সাপোর্ট টিম') }} &middot; {{ $message->created_at?->format('d M, h:i A') }}
                     </p>
@@ -200,11 +239,43 @@ document.addEventListener('DOMContentLoaded', function () {
         text.className = 'tktc-msg-text';
         text.textContent = msg.message;
 
+        bubble.appendChild(text);
+
+        if (Array.isArray(msg.attachments) && msg.attachments.length) {
+            var attWrap = document.createElement('div');
+            attWrap.className = 'tktc-atts';
+            msg.attachments.forEach(function (att) {
+                var a = document.createElement('a');
+                a.href = att.url;
+                a.className = 'tktc-att';
+                a.target = '_blank';
+                a.rel = 'noopener';
+
+                var ico = document.createElement('i');
+                ico.className = 'fas fa-paperclip';
+                ico.style.fontSize = '11px';
+                ico.style.flexShrink = '0';
+
+                var nm = document.createElement('span');
+                nm.className = 'tktc-att-name';
+                nm.textContent = att.name || 'file';
+
+                var sz = document.createElement('span');
+                sz.className = 'tktc-att-size';
+                sz.textContent = att.size ? '(' + att.size + ')' : '';
+
+                a.appendChild(ico);
+                a.appendChild(nm);
+                a.appendChild(sz);
+                attWrap.appendChild(a);
+            });
+            bubble.appendChild(attWrap);
+        }
+
         var meta = document.createElement('p');
         meta.className = 'tktc-msg-meta';
         meta.textContent = (msg.is_customer ? @json(__('আপনি')) : @json(__('সাপোর্ট টিম'))) + ' · ' + msg.time;
 
-        bubble.appendChild(text);
         bubble.appendChild(meta);
         wrapper.appendChild(bubble);
         box.appendChild(wrapper);
@@ -240,14 +311,34 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    var statusLabelEl = document.getElementById('chat-status-label');
+    var statusDotEl = document.getElementById('chat-status-dot');
+    var statusMap = {
+        open: { label: @json(__('অপেক্ষমাণ')), color: '#fbbf24' },
+        in_progress: { label: @json(__('চলমান')), color: '#38bdf8' },
+        resolved: { label: @json(__('সমাধানকৃত')), color: '#34d399' },
+        closed: { label: @json(__('বন্ধ')), color: '#94a3b8' }
+    };
+
+    function updateStatusBadge(status) {
+        if (!status || !statusLabelEl) return;
+        var key = String(status).toLowerCase();
+        var info = statusMap[key] || { label: key, color: '#fbbf24' };
+        statusLabelEl.textContent = info.label;
+        if (statusDotEl) statusDotEl.style.background = info.color;
+    }
+
     setInterval(function () {
         fetch(messagesUrl + '?after_id=' + getLastMessageId(), {
             headers: { 'Accept': 'application/json' }
         })
         .then(function (res) { return res.ok ? res.json() : null; })
         .then(function (data) {
-            if (!data || !Array.isArray(data.messages)) return;
-            data.messages.forEach(appendMessage);
+            if (!data) return;
+            if (data.status) updateStatusBadge(data.status);
+            if (Array.isArray(data.messages)) {
+                data.messages.forEach(appendMessage);
+            }
         })
         .catch(function () {});
     }, 4000);

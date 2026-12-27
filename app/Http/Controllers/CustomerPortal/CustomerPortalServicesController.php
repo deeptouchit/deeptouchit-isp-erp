@@ -649,6 +649,7 @@ class CustomerPortalServicesController extends Controller
 
         $afterId = max(0, (int) $request->query('after_id', 0));
         $messages = $ticket->publicMessages()
+            ->with('attachments:id,ticket_message_id,file_name,file_size')
             ->when($afterId > 0, fn ($q) => $q->where('id', '>', $afterId))
             ->orderBy('id')
             ->get()
@@ -658,6 +659,12 @@ class CustomerPortalServicesController extends Controller
                 'is_customer' => $msg->sender_type === 'customer',
                 'message' => $msg->message,
                 'time' => $msg->created_at?->format('d M, h:i A') ?? '',
+                'attachments' => $msg->attachments->map(fn (TicketAttachment $att): array => [
+                    'id' => $att->id,
+                    'name' => $att->file_name,
+                    'size' => $att->formatted_size,
+                    'url' => route('customer.portal.ticket.attachment', ['ticket' => $ticket->id, 'attachment' => $att->id]),
+                ])->values()->all(),
             ]);
 
         return response()->json([
