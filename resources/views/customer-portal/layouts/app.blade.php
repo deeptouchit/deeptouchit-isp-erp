@@ -7,7 +7,24 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="manifest" href="{{ route('customer.portal.manifest') }}">
-    <title>@yield('title', __('Customer Portal')) · {{ $tenant->company_name ?? $tenant->name }}</title>
+    @php
+        $portal = $tenant->portalSetting ?? null;
+        $portalBrand = trim((string) ($portal?->brand_name_bn ?? '')) ?: ($tenant->company_name ?? $tenant->name);
+        $portalTagline = trim((string) ($portal?->tagline ?? ''));
+        $rawPortalAccent = trim((string) ($portal?->accent_color ?? ''));
+        $portalAccent = preg_match('/^#[0-9a-fA-F]{3,8}$/', $rawPortalAccent) ? $rawPortalAccent : '#0f172a';
+        $portalLogoPath = trim((string) ($portal?->portal_logo ?? ''));
+        $fallbackTenantLogo = trim((string) ($tenant->logo ?? ''));
+        $portalLogoUrl = $portalLogoPath !== ''
+            ? asset('storage/' . ltrim($portalLogoPath, '/'))
+            : ($fallbackTenantLogo !== '' ? (str_starts_with($fallbackTenantLogo, 'http') ? $fallbackTenantLogo : \Illuminate\Support\Facades\Storage::disk('public')->url($fallbackTenantLogo)) : null);
+        $portalFaviconPath = trim((string) ($portal?->favicon ?? ''));
+        $portalFaviconUrl = $portalFaviconPath !== '' ? asset('storage/' . ltrim($portalFaviconPath, '/')) : null;
+    @endphp
+    <title>@yield('title', __('Customer Portal')) · {{ $portalBrand }}</title>
+    @if($portalFaviconUrl)
+        <link rel="icon" href="{{ $portalFaviconUrl }}">
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -31,7 +48,6 @@
         } catch (\Throwable) {
             $unreadCustomerNotifications = 0;
         }
-        $portalBrand = $tenant->company_name ?? $tenant->name;
         $navItems = [
             ['Home', 'home', ['customer.portal.dashboard', 'customer.portal.dashboard'], 'customer.portal.dashboard'],
             ['My Internet', 'internet', ['customer.portal.package'], 'customer.portal.package'],
@@ -46,20 +62,26 @@
         <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-pink-100/80 shadow-[0_1px_10px_rgba(216,14,110,0.04)]">
             <div class="max-w-2xl mx-auto px-3.5 sm:px-4 py-2.5">
                 <div class="flex items-center justify-between gap-2.5">
-                    <a href="{{ route('customer.portal.dashboard') }}" class="portal-focus min-w-0 flex items-center gap-2.5 rounded-xl pr-1">
-                        @if(!empty($tenant->logo))
-                            <img src="{{ str_starts_with($tenant->logo, 'http') ? $tenant->logo : \Illuminate\Support\Facades\Storage::disk('public')->url($tenant->logo) }}"
+                    <a href="{{ route('customer.portal.dashboard') }}" class="portal-focus min-w-0 flex items-center rounded-xl pr-1" style="gap: 10px; text-decoration: none;">
+                        @if($portalLogoUrl)
+                            <img src="{{ $portalLogoUrl }}"
                                  alt="{{ $portalBrand }}"
-                                 class="w-44 h-8 sm:w-52 sm:h-9 object-contain object-left flex-shrink-0">
+                                 style="height: 38px; width: auto; max-width: 120px; object-fit: contain; flex-shrink: 0; border-radius: 6px;">
                         @else
                             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#e11d74] via-[#d80e6e] to-[#841268] text-white flex items-center justify-center font-extrabold text-sm shadow-[0_3px_10px_rgba(216,14,110,0.22)] ring-1 ring-white/25 flex-shrink-0">
                                 <i class="fas fa-wifi text-xs"></i>
                             </div>
-                            <div class="min-w-0">
-                                <h1 class="text-sm sm:text-base font-extrabold leading-snug text-slate-900 tracking-tight">{{ $portalBrand }}</h1>
-                                <p class="text-[10.5px] text-[#c20d65] font-semibold leading-tight">{{ __('Customer Portal') }}</p>
-                            </div>
                         @endif
+                        <div class="min-w-0" style="display: flex; flex-direction: column; justify-content: center; gap: 0;">
+                            <span style="font-size: 15px; font-weight: 800; color: {{ $portalAccent }}; line-height: 1.4; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ $portalBrand }}
+                            </span>
+                            @if($portalTagline !== '')
+                                <span style="font-size: 10.5px; font-weight: 600; color: #475569; line-height: 1.4; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    {{ $portalTagline }}
+                                </span>
+                            @endif
+                        </div>
                     </a>
 
                     <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
