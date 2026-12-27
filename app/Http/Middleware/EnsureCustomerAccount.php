@@ -22,6 +22,17 @@ class EnsureCustomerAccount
                 $tenant = Tenant::where('slug', $routeTenant)->firstOrFail();
             } elseif ($account && $account->tenant_id) {
                 $tenant = Tenant::find($account->tenant_id);
+            } else {
+                $host = strtolower(trim((string) $request->getHost()));
+                $ownerHost = strtolower(trim((string) config('app.owner_domain')));
+                if ($ownerHost === '' || $host !== $ownerHost) {
+                    $tenant = Tenant::query()
+                        ->where(function ($query) use ($host): void {
+                            $query->whereRaw('LOWER(custom_domain) = ?', [$host])
+                                ->orWhereRaw('LOWER(domain) = ?', [$host]);
+                        })->first()
+                        ?: Tenant::query()->where('status', 'active')->first();
+                }
             }
         }
 

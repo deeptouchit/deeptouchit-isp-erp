@@ -27,12 +27,29 @@ $resolveHostTenant = static function (Request $request): ?Tenant {
         return $tenant;
     }
 
+    $host = strtolower(trim((string) $request->getHost()));
+    $ownerHost = strtolower(trim((string) config('app.owner_domain')));
+    if ($ownerHost !== '' && $host === $ownerHost) {
+        return null;
+    }
+
     $account = auth('customer')->user();
     if ($account && $account->tenant_id) {
         return Tenant::find($account->tenant_id);
     }
 
-    return null;
+    if ($host !== '') {
+        $matched = Tenant::query()
+            ->where(function ($query) use ($host): void {
+                $query->whereRaw('LOWER(custom_domain) = ?', [$host])
+                    ->orWhereRaw('LOWER(domain) = ?', [$host]);
+            })->first();
+        if ($matched instanceof Tenant) {
+            return $matched;
+        }
+    }
+
+    return Tenant::query()->where('status', 'active')->first() ?: Tenant::query()->first();
 };
 
 $requireHostTenant = static function (Request $request) use ($resolveHostTenant): Tenant {
