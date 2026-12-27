@@ -24,7 +24,7 @@
             $actionUrl = $homeUrl;
             $actionLabel = 'Go to dashboard';
         } elseif ($isCustomerPortal && $portalTenant) {
-            $homeUrl = route('customer.portal.clean.dashboard', ['tenant' => $portalTenant->slug]);
+            $homeUrl = route('customer.portal.dashboard');
             $homeLabel = 'Customer Home';
             $actionUrl = $homeUrl;
             $actionLabel = 'Go to home';

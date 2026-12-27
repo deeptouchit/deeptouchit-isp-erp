@@ -7,7 +7,7 @@
     <div class="min-w-0">
         <div class="flex items-center gap-2">
             @if(! (auth('customer')->user()?->force_password_change ?? false))
-                <a href="{{ route('customer.portal.clean.profile', ['tenant' => $tenant->slug]) }}"
+                <a href="{{ route('customer.portal.profile') }}"
                    aria-label="{{ __('Back') }}"
                    class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition flex-shrink-0">
                     <i class="fas fa-arrow-left text-xs"></i>
@@ -51,7 +51,7 @@
                         <p class="mt-0.5 text-[11.5px] leading-relaxed">{{ __('Please add a valid email address in your profile first before changing your password.') }}</p>
                     </div>
                 </div>
-                <a href="{{ route('customer.portal.clean.profile', ['tenant' => $tenant->slug]) }}"
+                <a href="{{ route('customer.portal.profile') }}"
                    class="inline-flex items-center gap-1.5 rounded-xl bg-[#d80e6e] hover:bg-[#b90b5d] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition">
                     <i class="fas fa-user-pen text-[11px]"></i>
                     <span>{{ __('Update Email in Profile') }}</span>
@@ -70,13 +70,13 @@
                             <p class="font-mono text-xs font-bold text-[#d80e6e] truncate mt-1">{{ $customer->email }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('customer.portal.clean.profile', ['tenant' => $tenant->slug]) }}"
+                    <a href="{{ route('customer.portal.profile') }}"
                        class="rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200/80 px-2.5 py-1 text-[11px] font-bold text-[#d80e6e] whitespace-nowrap flex-shrink-0 transition">
                         {{ __('Change Email') }}
                     </a>
                 </div>
 
-                <form method="POST" action="{{ route('customer.portal.clean.password.otp', ['tenant' => $tenant->slug]) }}">
+                <form method="POST" action="{{ route('customer.portal.password.otp') }}">
                     @csrf
                     <button type="submit"
                             class="w-full h-10 rounded-xl bg-[#fdebf4] hover:bg-[#fbd8ea] text-[#d80e6e] text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">
@@ -99,7 +99,7 @@
             </div>
         </div>
 
-        <form method="POST" action="{{ route('customer.portal.clean.password.update', ['tenant' => $tenant->slug]) }}" autocomplete="off" class="space-y-3">
+        <form method="POST" action="{{ route('customer.portal.password.update') }}" autocomplete="off" class="space-y-3">
             @csrf
 
             @if($requiresOtp)

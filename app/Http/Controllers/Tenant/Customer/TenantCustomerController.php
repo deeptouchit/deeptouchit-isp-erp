@@ -1266,7 +1266,7 @@ class TenantCustomerController extends Controller
         Auth::guard('customer')->login($account);
         request()->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
 
-        return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
+        return redirect()->route('customer.portal.dashboard');
     }
 
     /**

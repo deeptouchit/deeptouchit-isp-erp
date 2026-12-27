@@ -658,7 +658,7 @@ trait HandlesResellerCustomerPortal
         Auth::guard('customer')->login($account);
         request()->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
 
-        return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
+        return redirect()->route('customer.portal.dashboard');
     }
 
     private function eligibleCollectors(int $tenantId, int $resellerId): \Illuminate\Database\Eloquent\Builder

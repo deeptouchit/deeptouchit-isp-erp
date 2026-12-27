@@ -635,7 +635,7 @@
                 </div>
             @endif
 
-            <form id="customerLoginForm" method="POST" action="{{ route('customer.portal.clean.login.submit', ['tenant' => $tenant->slug]) }}" novalidate>
+            <form id="customerLoginForm" method="POST" action="{{ route('customer.portal.login.submit') }}" novalidate>
                 @csrf
 
                 <div class="cp-field">
@@ -700,7 +700,7 @@
                         <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
                         <span>{{ __('লগইন মনে রাখুন') }}</span>
                     </label>
-                    <a href="{{ route('customer.portal.clean.recovery.request', ['tenant' => $tenant->slug]) }}" class="cp-forgot-link">
+                    <a href="{{ route('customer.portal.recovery.request') }}" class="cp-forgot-link">
                         {{ __('পাসওয়ার্ড ভুলে গেছেন?') }}
                     </a>
                 </div>

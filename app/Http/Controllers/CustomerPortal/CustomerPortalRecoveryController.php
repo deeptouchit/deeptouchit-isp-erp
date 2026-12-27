@@ -80,7 +80,7 @@ class CustomerPortalRecoveryController extends Controller
             app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_PASSWORD_RESET', $locked);
         });
 
-        return redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug])->with('status', __('Your password has been reset. Please sign in.'));
+        return redirect()->route('customer.portal.login')->with('status', __('Your password has been reset. Please sign in.'));
     }
 
     private function version(TenantCustomerAccount $account): string

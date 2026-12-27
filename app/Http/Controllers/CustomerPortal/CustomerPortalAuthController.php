@@ -42,7 +42,7 @@ class CustomerPortalAuthController extends Controller
             app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_ACTIVATED', $locked);
         });
 
-        return redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug])->with('status', __('Your password has been set. Please sign in.'));
+        return redirect()->route('customer.portal.login')->with('status', __('Your password has been set. Please sign in.'));
     }
     public function showLogin(Tenant $tenant)
     {
@@ -84,7 +84,7 @@ class CustomerPortalAuthController extends Controller
         $request->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
         $account->forceFill(['last_login_at' => now()])->save();
 
-        return redirect()->route($account->force_password_change ? 'customer.portal.clean.password.edit' : 'customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
+        return redirect()->route($account->force_password_change ? 'customer.portal.password.edit' : 'customer.portal.dashboard');
     }
 
     public function editPassword(Tenant $tenant)
@@ -305,7 +305,7 @@ class CustomerPortalAuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put('customer_password_fingerprint', $account->sessionFingerprint());
 
-        return redirect()->route('customer.portal.clean.dashboard', ['tenant' => $tenant->slug]);
+        return redirect()->route('customer.portal.dashboard');
     }
 
     private function passwordOtpSessionKey(int $accountId): string
@@ -320,6 +320,6 @@ class CustomerPortalAuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug]);
+        return redirect()->route('customer.portal.login');
     }
 }

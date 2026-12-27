@@ -2,8 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 
-// Top-level generic /login redirecting to ISP Tenant Portal Login
-Route::get('/login', fn() => redirect()->route('tenant.login'))->name('login');
+// Note: GET /login is handled cleanly in routes/customer.php:
+// - On tenant custom domains/subdomains: Customer Portal Login
+// - On base/owner domain: Redirects to ISP Admin Login (/admin/login)
 
 // Global Language / Locale Switcher Route
 Route::get('/locale/{lang}', function (string $lang) {

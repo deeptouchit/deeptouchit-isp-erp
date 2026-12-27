@@ -77,7 +77,7 @@
     $homeUrl = $isSlugRoute
         ? route('public.payment.slug.index', ['tenant' => $tenant->slug])
         : route('public.payment.index');
-    $loginUrl = route('customer.portal.clean.login', ['tenant' => $tenant->slug]);
+    $loginUrl = route('customer.portal.login');
     $portal = $portal ?? ($tenant->portalSetting ?? null);
     $brandName = $tenant->company_name ?: $tenant->name;
     $displayBrandBn = trim((string) ($portal?->brand_name_bn ?? '')) ?: $brandName;

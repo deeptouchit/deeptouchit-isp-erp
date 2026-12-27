@@ -221,7 +221,7 @@
             </div>
         </div>
 
-        <a href="{{ route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]) }}"
+        <a href="{{ route('customer.portal.password.edit') }}"
            class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-pink-50/40 transition rounded-b-2xl">
             <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm flex-shrink-0">
@@ -237,7 +237,7 @@
     </div>
 
     {{-- 4. Logout Button --}}
-    <form method="POST" action="{{ route('customer.portal.clean.logout', ['tenant' => $tenant->slug]) }}">
+    <form method="POST" action="{{ route('customer.portal.logout') }}">
         @csrf
         <button type="submit"
                 class="w-full h-11 rounded-xl bg-[#fdebf4] hover:bg-[#fbd8ea] text-[#d80e6e] text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">
@@ -271,7 +271,7 @@
         </div>
 
         <form method="POST"
-              action="{{ route('customer.portal.clean.profile.update', ['tenant' => $tenant->slug]) }}"
+              action="{{ route('customer.portal.profile.update') }}"
               enctype="multipart/form-data"
               class="p-4 space-y-3.5">
             @csrf

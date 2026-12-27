@@ -291,7 +291,7 @@ class CustomerPortalServicesController extends Controller
             $packageService->applyPackageChange($tenant, $customer, $newPackage, 'adjust_expiry');
 
             return redirect()
-                ->route('customer.portal.clean.package', ['tenant' => $tenant->slug])
+                ->route('customer.portal.package')
                 ->with('success', __('Package changed to :pkg. New validity until :date.', [
                     'pkg' => $newPackage->name,
                     'date' => $quote['adjusted_expiry_formatted'],
@@ -307,7 +307,7 @@ class CustomerPortalServicesController extends Controller
             $packageService->applyPackageChange($tenant, $customer, $newPackage, 'adjust_expiry');
 
             return redirect()
-                ->route('customer.portal.clean.package', ['tenant' => $tenant->slug])
+                ->route('customer.portal.package')
                 ->with('success', __('Package upgraded to :pkg. Validity adjusted to :date.', [
                     'pkg' => $newPackage->name,
                     'date' => $quote['adjusted_expiry_formatted'],
@@ -315,8 +315,7 @@ class CustomerPortalServicesController extends Controller
         }
 
         $amount = (float) $quote['upgrade_difference'];
-        $callbackUrl = route('customer.portal.clean.package.change.callback', [
-            'tenant' => $tenant->slug,
+        $callbackUrl = route('customer.portal.package.change.callback', [
             'package' => $newPackage->id,
         ]);
 
@@ -346,7 +345,7 @@ class CustomerPortalServicesController extends Controller
 
         if ($status !== 'success' || $paymentId === '') {
             return redirect()
-                ->route('customer.portal.clean.package.change', ['tenant' => $tenant->slug])
+                ->route('customer.portal.package.change')
                 ->with('error', __('Package upgrade payment was cancelled or not completed.'));
         }
 
@@ -355,7 +354,7 @@ class CustomerPortalServicesController extends Controller
 
         if (empty($exec['success'])) {
             return redirect()
-                ->route('customer.portal.clean.package.change', ['tenant' => $tenant->slug])
+                ->route('customer.portal.package.change')
                 ->with('error', $exec['message'] ?? __('bKash payment verification failed.'));
         }
 
@@ -367,7 +366,7 @@ class CustomerPortalServicesController extends Controller
         $quote = $packageService->applyPackageChange($tenant, $customer, $package, 'keep_expiry_pay', 'bkash', $txId, $paidAmount);
 
         return redirect()
-            ->route('customer.portal.clean.package', ['tenant' => $tenant->slug])
+            ->route('customer.portal.package')
             ->with('success', __('Package upgraded to :pkg! Validity remains until :date.', [
                 'pkg' => $package->name,
                 'date' => $quote['keep_expiry_formatted'],
@@ -455,7 +454,7 @@ class CustomerPortalServicesController extends Controller
         $customer->update($updates);
 
         return redirect()
-            ->route('customer.portal.clean.profile', ['tenant' => $tenant->slug])
+            ->route('customer.portal.profile')
             ->with('success', __('Profile updated successfully.'));
     }
 
@@ -589,7 +588,7 @@ class CustomerPortalServicesController extends Controller
             $account->customer?->name ?: ($account->login_identifier ?: __('Customer'))
         );
 
-        return redirect()->route('customer.portal.clean.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id])->with('success', 'Your support ticket has been created.');
+        return redirect()->route('customer.portal.ticket', ['ticket' => $ticket->id])->with('success', 'Your support ticket has been created.');
     }
 
     public function ticket(Tenant $tenant, SupportTicket $ticket)
@@ -641,7 +640,7 @@ class CustomerPortalServicesController extends Controller
             );
         }
 
-        return redirect()->route('customer.portal.clean.ticket', ['tenant' => $tenant->slug, 'ticket' => $ticket->id]);
+        return redirect()->route('customer.portal.ticket', ['ticket' => $ticket->id]);
     }
 
     public function ticketMessages(Request $request, Tenant $tenant, SupportTicket $ticket)

@@ -572,7 +572,7 @@ class PublicPortalPageController extends Controller
             'liveTvExternal' => $useTvSubdomain,
             'isTvSubdomain' => (bool) $request->attributes->get('is_live_tv_subdomain', false),
             'homeUrl' => route('tenant.portal.home'),
-            'loginUrl' => route('customer.portal.clean.login', ['tenant' => $tenant->slug]),
+            'loginUrl' => route('customer.portal.login'),
             'isSlugRoute' => false,
         ], $extra));
     }

@@ -12,10 +12,17 @@ class EnsureCustomerAccount
     public function handle(Request $request, Closure $next)
     {
         $account = Auth::guard('customer')->user();
-        $tenant = $request->route('tenant');
+        $tenant = $request->attributes->get('resolved_tenant');
 
-        if (is_string($tenant)) {
-            $tenant = Tenant::where('slug', $tenant)->firstOrFail();
+        if (!$tenant instanceof Tenant) {
+            $routeTenant = $request->route('tenant');
+            if ($routeTenant instanceof Tenant) {
+                $tenant = $routeTenant;
+            } elseif (is_string($routeTenant) && $routeTenant !== '') {
+                $tenant = Tenant::where('slug', $routeTenant)->firstOrFail();
+            } elseif ($account && $account->tenant_id) {
+                $tenant = Tenant::find($account->tenant_id);
+            }
         }
 
         if (!$account || !$account->isActive()) {
@@ -23,7 +30,7 @@ class EnsureCustomerAccount
                 Auth::guard('customer')->logoutCurrentDevice();
                 $request->session()->forget('customer_password_fingerprint');
             }
-            return redirect()->route('customer.portal.clean.login', ['tenant' => $tenant?->slug]);
+            return redirect()->route('customer.portal.login');
         }
 
         abort_unless(!$tenant || (int) $account->tenant_id === (int) $tenant->id, 403);
@@ -35,11 +42,11 @@ class EnsureCustomerAccount
         } elseif (!is_string($storedFingerprint) || !hash_equals($fingerprint, $storedFingerprint)) {
             Auth::guard('customer')->logoutCurrentDevice();
             $request->session()->forget('customer_password_fingerprint');
-            return redirect()->route('customer.portal.clean.login', ['tenant' => $tenant->slug]);
+            return redirect()->route('customer.portal.login');
         }
 
-        if ($account->force_password_change && !$request->routeIs('customer.portal.clean.password.*', 'customer.portal.clean.logout')) {
-            return redirect()->route('customer.portal.clean.password.edit', ['tenant' => $tenant->slug]);
+        if ($account->force_password_change && !$request->routeIs('customer.portal.password.*', 'customer.portal.logout', 'customer.portal.clean.password.*', 'customer.portal.clean.logout')) {
+            return redirect()->route('customer.portal.password.edit');
         }
 
         if (!app()->runningUnitTests() && !$request->session()->has('locale_explicit_at')) {
