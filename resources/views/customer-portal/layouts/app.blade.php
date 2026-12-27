@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#d80e6e">
+    <meta name="theme-color" content="#0b2c52">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="manifest" href="{{ route('customer.portal.manifest') }}">
@@ -28,18 +28,18 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        body { padding-bottom: env(safe-area-inset-bottom); background-color: #fdf7fb; }
+        body { padding-bottom: env(safe-area-inset-bottom); background-color: #f1f5f9; }
         .safe-bottom { padding-bottom: max(.65rem, env(safe-area-inset-bottom)); }
-        .portal-focus:focus-visible { outline: 2px solid #d80e6e; outline-offset: 2px; }
+        .portal-focus:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
         .portal-magenta-hero {
-            background: radial-gradient(circle at 90% 10%, rgba(255, 102, 178, 0.35), transparent 45%),
-                        linear-gradient(135deg, #d80e6e 0%, #bd1075 55%, #841268 100%);
+            background: radial-gradient(circle at 90% 10%, rgba(56, 189, 248, 0.22), transparent 48%),
+                        linear-gradient(135deg, #07192f 0%, #0b2c52 58%, #0e4376 100%);
         }
     </style>
     @stack('styles')
     <style>html { scrollbar-gutter: stable; }</style>
 </head>
-<body class="min-h-screen bg-[#fdf7fb] text-slate-800 antialiased">
+<body class="min-h-screen bg-[#f1f5f9] text-slate-800 antialiased" style="background-color: #f1f5f9;">
     <a href="#portal-content" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-xs">{{ __('Skip to content') }}</a>
     @php
         $unreadCustomerNotifications = 0;
@@ -59,7 +59,7 @@
 
     <div class="min-h-screen pb-24 sm:pb-8">
         {{-- Sticky White Top App Bar --}}
-        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-pink-100/80 shadow-[0_1px_10px_rgba(216,14,110,0.04)]">
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
             <div class="max-w-2xl mx-auto px-3.5 sm:px-4 py-2.5">
                 <div class="flex items-center justify-between gap-2.5">
                     <a href="{{ route('customer.portal.dashboard') }}" class="portal-focus min-w-0 flex items-center rounded-xl pr-1" style="gap: 10px; text-decoration: none;">

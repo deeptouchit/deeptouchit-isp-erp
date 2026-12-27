@@ -1,16 +1,225 @@
 @extends('customer-portal.layouts.app')
 
-@section('title', __('Home'))
+@section('title', __('হোম'))
+
+@push('styles')
+<style>
+    .cpd-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .cpd-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
+        padding: 14px;
+    }
+    .cpd-top-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: stretch;
+    }
+    .cpd-balance-col {
+        padding-right: 12px;
+        border-right: 1px solid #f1f5f9;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+    }
+    .cpd-conn-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+    }
+    .cpd-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        height: 36px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        box-shadow: 0 4px 12px -4px rgba(2, 132, 199, 0.45);
+    }
+    .cpd-btn-outline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        height: 34px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    .cpd-quick-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .cpd-quick-tile {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 10px 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+        text-decoration: none;
+        color: #1e293b;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.25;
+        box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+        transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .cpd-quick-tile:hover {
+        border-color: #bae6fd;
+        transform: translateY(-1px);
+    }
+    .cpd-quick-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+    }
+    .cpd-usage-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .cpd-usage-grid {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 14px;
+        align-items: center;
+    }
+    .cpd-usage-total {
+        padding-left: 12px;
+        border-left: 1px solid #e2e8f0;
+        text-align: right;
+    }
+    .cpd-pkg-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .cpd-pkg-card {
+        background: linear-gradient(145deg, #07192f 0%, #0b2c52 60%, #0e4376 100%);
+        color: #ffffff;
+        border-radius: 14px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        box-shadow: 0 6px 18px -8px rgba(7, 25, 47, 0.45);
+        min-width: 0;
+    }
+    .cpd-due-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 14px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+        min-width: 0;
+    }
+    .cpd-list-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 9px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .cpd-list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 0;
+        border-bottom: 1px dashed #e2e8f0;
+        text-decoration: none;
+        color: inherit;
+    }
+    .cpd-list-row:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+    .cpd-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 9999px;
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .cpd-empty {
+        padding: 10px 0 4px 0;
+        text-align: center;
+        font-size: 12px;
+        color: #64748b;
+    }
+    @media (max-width: 420px) {
+        .cpd-usage-grid {
+            grid-template-columns: auto 1fr;
+        }
+        .cpd-usage-total {
+            grid-column: span 2 / span 2;
+            padding-left: 0;
+            padding-top: 10px;
+            border-left: 0;
+            border-top: 1px solid #e2e8f0;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+    }
+</style>
+@endpush
 
 @section('hero')
-<div class="flex items-center gap-3 pb-4">
-    <div class="w-12 h-12 rounded-full bg-white/20 border-2 border-white/70 text-white flex items-center justify-center font-bold text-base shadow-sm flex-shrink-0">
+<div style="display: flex; align-items: center; gap: 12px; padding-bottom: 12px;">
+    <div style="width: 46px; height: 46px; border-radius: 9999px; background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.6); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0;">
         {{ mb_strtoupper(mb_substr($customer->name ?? 'C', 0, 1, 'UTF-8'), 'UTF-8') }}
     </div>
-    <div class="min-w-0">
-        <p class="text-[11px] text-pink-100/95 leading-tight">{{ __('Welcome back,') }}</p>
-        <h2 id="dashboard-title" class="text-base sm:text-lg font-extrabold text-white truncate leading-snug">{{ $customer->name }}</h2>
-        <p class="text-[11px] text-pink-100/90 font-mono">{{ __('Customer ID') }}: {{ $customer->customer_id }}</p>
+    <div style="min-width: 0;">
+        <p style="margin: 0; font-size: 11px; color: #bae6fd; line-height: 1.25;">{{ __('স্বাগতম,') }}</p>
+        <h2 id="dashboard-title" style="margin: 0; font-size: 18px; font-weight: 800; color: #ffffff; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $customer->name }}</h2>
+        <p style="margin: 1px 0 0 0; font-size: 11.5px; color: #cbd5e1; font-family: monospace;">{{ __('কাস্টমার আইডি') }}: {{ $customer->customer_id }}</p>
     </div>
 </div>
 @endsection
@@ -20,358 +229,287 @@
     $isOnline = isset($usageSummary['is_online'])
         ? (bool) $usageSummary['is_online']
         : strtolower((string) ($customer->online_status ?? '')) === 'online';
-    $statusLabel = ucfirst((string) ($customer->effective_status ?? 'active'));
-    $isActiveStatus = strtolower((string) ($customer->effective_status ?? '')) === 'active';
+    $effectiveStatus = strtolower((string) ($customer->effective_status ?? 'active'));
+    $isActiveStatus = $effectiveStatus === 'active';
+    $statusLabel = match ($effectiveStatus) {
+        'active' => __('সক্রিয়'),
+        'suspended' => __('স্থগিত'),
+        'expired' => __('মেয়াদোত্তীর্ণ'),
+        'disabled' => __('নিষ্ক্রিয়'),
+        default => ucfirst($effectiveStatus),
+    };
+
     $downloadMbps = (int) ($customer->package?->download_speed ?? 0);
-    $pkgSpeed = $downloadMbps > 0 ? ($downloadMbps . ' Mbps') : ($customer->bandwidth ?: __('Unlimited'));
+    $quotaGb = (float) ($customer->package?->data_limit_gb ?? 0);
+    $quotaLabel = $quotaGb > 0 ? (number_format($quotaGb, 0) . ' GB') : __('আনলিমিটেড');
+    $pkgSubline = $downloadMbps > 0
+        ? ($downloadMbps . ' Mbps · ' . $quotaLabel)
+        : (!empty($customer->bandwidth) ? ($customer->bandwidth . ' · ' . $quotaLabel) : $quotaLabel);
+
     $monthStart = now()->startOfMonth()->translatedFormat('d M');
     $monthEnd = now()->endOfMonth()->translatedFormat('d M');
+    $usedBytes = (int) ($usageSummary['used_bytes'] ?? 0);
     $usedGb = isset($usageSummary['used_gb'])
         ? (float) $usageSummary['used_gb']
         : round((float) (($customer->used_mb ?? 0) / 1024), 2);
     $downloadGb = isset($usageSummary['download_gb']) ? (float) $usageSummary['download_gb'] : $usedGb;
     $uploadGb = isset($usageSummary['upload_gb']) ? (float) $usageSummary['upload_gb'] : 0.0;
-    $quotaGb = (float) ($customer->package?->data_limit_gb ?? 0);
+
+    $formatData = static function (float $gb): string {
+        if ($gb > 0 && $gb < 1) {
+            return number_format($gb * 1024, 1) . ' MB';
+        }
+        return number_format($gb, 2) . ' GB';
+    };
+
     $usedPct = $quotaGb > 0
         ? min(100, max(0, (int) round(($usedGb / $quotaGb) * 100)))
-        : (int) ($usageSummary['download_pct'] ?? 0);
+        : ($usedGb > 0 ? (int) ($usageSummary['download_pct'] ?? 0) : 0);
     $remainingGb = $quotaGb > 0 ? max(0, round($quotaGb - $usedGb, 2)) : null;
+
     $ringCircumference = 2 * pi() * 34;
     $ringOffset = $ringCircumference - (($usedPct / 100) * $ringCircumference);
+
+    $dueDateObj = $nextInvoice?->due_date;
+    $dateLabel = $dueDateObj ? __('পরিশোধের শেষ তারিখ') : __('মেয়াদ শেষের তারিখ');
+    $dateValue = $dueDateObj
+        ? $dueDateObj->format('d M, Y')
+        : ($customer->expiry_date?->format('d M, Y') ?? __('নির্ধারিত নয়'));
 @endphp
 
-<section class="space-y-3" aria-labelledby="dashboard-title">
-    {{-- 1. Floating Balance & Connection Card (Always 2-column side-by-side) --}}
-    <div class="relative overflow-hidden rounded-2xl bg-white p-3.5 shadow-md border border-pink-100/80 grid grid-cols-2 gap-3 items-stretch">
-        {{-- Soft Pink-Lavender Wave Backdrop on Right Half --}}
-        <svg viewBox="0 0 220 140" preserveAspectRatio="none" aria-hidden="true"
-             class="pointer-events-none absolute inset-y-0 right-0 h-full w-[56%] opacity-90">
-            <defs>
-                <linearGradient id="portalCardWave" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-                    <stop offset="45%" stop-color="#fce7f3" stop-opacity="0.75"/>
-                    <stop offset="100%" stop-color="#f3e8ff" stop-opacity="0.9"/>
-                </linearGradient>
-            </defs>
-            <path d="M25,140 C65,92 120,62 220,38 L220,140 Z" fill="url(#portalCardWave)"/>
-            <path d="M85,140 C125,105 168,85 220,74 L220,140 Z" fill="#f5d0fe" fill-opacity="0.35"/>
-        </svg>
-
-        <div class="relative z-10 pr-2.5 border-r border-slate-100 flex flex-col justify-between gap-1.5">
-            <div class="space-y-1">
-                <p class="text-[11px] font-bold text-slate-700">{{ __('Current Balance') }}</p>
-                <p class="text-xl sm:text-2xl font-extrabold font-mono text-[#c20d65] tracking-tight leading-none">@currency($customer->wallet_balance ?? 0)</p>
-                <p class="text-[10px] text-slate-600 leading-tight">{{ __('Recharge to keep your connection active') }}</p>
-            </div>
-            <div class="pt-1">
-                <a href="{{ route('customer.portal.invoices') }}"
-                   class="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-[11px] font-bold px-3.5 py-2 shadow-sm transition whitespace-nowrap">
-                    <span>{{ __('Pay Bill') }}</span>
-                    <i class="fas fa-arrow-right text-[9.5px]"></i>
+<section class="cpd-wrap" aria-labelledby="dashboard-title">
+    {{-- 1. Balance & Connection Card --}}
+    <div class="cpd-card">
+        <div class="cpd-top-grid">
+            <div class="cpd-balance-col">
+                <div>
+                    <p style="margin: 0; font-size: 11px; font-weight: 700; color: #64748b;">{{ __('বর্তমান ব্যালেন্স') }}</p>
+                    <p style="margin: 3px 0 2px 0; font-size: 21px; font-weight: 800; font-family: monospace; color: #0b2c52; line-height: 1.15;">@currency($customer->wallet_balance ?? 0)</p>
+                    <p style="margin: 0; font-size: 10.5px; color: #64748b; line-height: 1.3;">{{ __('সংযোগ সচল রাখতে বিল পরিশোধ করুন') }}</p>
+                </div>
+                <a href="{{ route('customer.portal.invoices') }}" class="cpd-btn-primary">
+                    <span>{{ __('বিল পরিশোধ') }}</span>
+                    <span aria-hidden="true">→</span>
                 </a>
             </div>
-        </div>
 
-        <div class="relative z-10 pl-0.5 flex flex-col justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <span class="w-9 h-9 rounded-xl {{ $isActiveStatus ? 'bg-emerald-100/80 text-emerald-600' : 'bg-rose-100/80 text-rose-600' }} flex items-center justify-center flex-shrink-0">
-                    <i class="fas fa-wifi text-base"></i>
-                </span>
-                <div class="min-w-0">
-                    <p class="text-[11px] font-bold text-slate-800 leading-tight truncate">
-                        {{ __('Connection') }}:
-                        <span class="{{ $isActiveStatus ? 'text-emerald-600' : 'text-rose-600' }}">{{ __($statusLabel) }}</span>
-                    </p>
-                    <p class="text-[10.5px] text-slate-600 flex items-center gap-1 mt-0.5">
-                        <span class="w-2 h-2 rounded-full {{ $isOnline ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
-                        <span>{{ $isOnline ? __('Online') : __('Offline') }}</span>
-                    </p>
+            <div class="cpd-conn-col">
+                <div style="display: flex; align-items: center; gap: 9px;">
+                    <span style="width: 38px; height: 38px; border-radius: 10px; background: {{ $isActiveStatus ? '#dcfce7' : '#ffe4e6' }}; color: {{ $isActiveStatus ? '#15803d' : '#be123c' }}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <i class="fas fa-wifi"></i>
+                    </span>
+                    <div style="min-width: 0;">
+                        <p style="margin: 0; font-size: 11.5px; font-weight: 800; color: #0f172a; line-height: 1.25;">
+                            {{ __('সংযোগ:') }}
+                            <span style="color: {{ $isActiveStatus ? '#15803d' : '#be123c' }};">{{ $statusLabel }}</span>
+                        </p>
+                        <p style="margin: 2px 0 0 0; font-size: 11px; color: #475569; display: flex; align-items: center; gap: 5px;">
+                            <span style="width: 8px; height: 8px; border-radius: 9999px; background: {{ $isOnline ? '#16a34a' : '#94a3b8' }}; display: inline-block;"></span>
+                            <span>{{ $isOnline ? __('অনলাইন') : __('অফলাইন') }}</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div style="padding: 8px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                    <span style="font-size: 10.5px; color: #64748b; font-weight: 600;">{{ __('মাসিক ব্যবহার') }}</span>
+                    <span style="font-size: 12px; font-weight: 800; font-family: monospace; color: #0369a1;">{{ $formatData($usedGb) }}</span>
                 </div>
             </div>
-
-            {{-- 3D Isometric White Wi-Fi Router Illustration --}}
-            <div class="flex justify-end items-end pt-0.5">
-                <svg viewBox="0 0 110 64" class="w-24 h-12 drop-shadow-sm" aria-hidden="true">
-                    <defs>
-                        <linearGradient id="routerTop" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#ffffff"/>
-                            <stop offset="100%" stop-color="#f8fafc"/>
-                        </linearGradient>
-                        <linearGradient id="routerFront" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stop-color="#fdf2f8"/>
-                            <stop offset="100%" stop-color="#e9d5ff"/>
-                        </linearGradient>
-                        <linearGradient id="antennaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stop-color="#c7d2fe"/>
-                            <stop offset="100%" stop-color="#e2e8f0"/>
-                        </linearGradient>
-                    </defs>
-                    {{-- Soft Ground Shadow --}}
-                    <ellipse cx="56" cy="57" rx="40" ry="5" fill="#d8b4fe" fill-opacity="0.38"/>
-                    {{-- Antennas --}}
-                    <path d="M35,34 L31,10 C31,8.5 34,8.5 34.5,10 L39,34 Z" fill="url(#antennaGrad)" stroke="#cbd5e1" stroke-width="0.6"/>
-                    <path d="M84,36 L90,8 C90.5,6.5 93.5,7 93,8.5 L88,36 Z" fill="url(#antennaGrad)" stroke="#cbd5e1" stroke-width="0.6"/>
-                    {{-- 3D Router Top Face --}}
-                    <polygon points="18,41 44,30 94,35 72,47" fill="url(#routerTop)" stroke="#e2e8f0" stroke-width="0.8"/>
-                    {{-- 3D Router Front Face --}}
-                    <path d="M18,41 L72,47 L72,54 C72,55.5 70,56.5 68,56 L21,50 C19,49.5 18,48.5 18,47 Z" fill="url(#routerFront)" stroke="#f3e8ff" stroke-width="0.8"/>
-                    {{-- 3D Router Right Side Face --}}
-                    <path d="M72,47 L94,35 L94,42 C94,43.5 93,44.5 91,45.5 L72,54 Z" fill="#e9d5ff" stroke="#d8b4fe" stroke-width="0.7"/>
-                    {{-- Front Glowing LED Dots --}}
-                    <circle cx="31" cy="46.8" r="1.4" fill="#ec4899"/>
-                    <circle cx="38" cy="47.6" r="1.4" fill="#ec4899"/>
-                    <circle cx="45" cy="48.4" r="1.4" fill="#ec4899"/>
-                    <circle cx="52" cy="49.2" r="1.4" fill="#f472b6"/>
-                </svg>
-            </div>
         </div>
     </div>
 
-    {{-- 2. Four Quick Action Tiles --}}
-    <div class="grid grid-cols-4 gap-2">
-        <a href="{{ route('customer.portal.invoices') }}"
-           class="rounded-xl bg-[#ffe6f3] hover:bg-[#ffd9ed] border border-pink-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e10b72]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/>
-                <path d="M17 12h4v4h-4a2 2 0 0 1 0-4z"/>
-            </svg>
-            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Pay Bill') }}</span>
+    {{-- 2. Quick Action Tiles (8 Dynamic Routes) --}}
+    <div class="cpd-quick-grid">
+        <a href="{{ route('customer.portal.invoices') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fas fa-file-invoice-dollar"></i></span>
+            <span>{{ __('বিল পেমেন্ট') }}</span>
         </a>
-
-        <a href="{{ route('customer.portal.package') }}"
-           class="rounded-xl bg-[#fff1e3] hover:bg-[#ffe5cc] border border-amber-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#ea580c]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 8h13m0 0-3.5-3.5M18 8l-3.5 3.5"/>
-                <path d="M19 16H6m0 0 3.5-3.5M6 16l3.5 3.5"/>
-            </svg>
-            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('My Internet') }}</span>
+        <a href="{{ route('customer.portal.package') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #dcfce7; color: #15803d;"><i class="fas fa-gauge-high"></i></span>
+            <span>{{ __('আমার ইন্টারনেট') }}</span>
         </a>
-
-        <a href="{{ route('customer.portal.payments') }}"
-           class="rounded-xl bg-[#eee5ff] hover:bg-[#e3d4ff] border border-purple-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#7c3aed]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
-                <path d="M14 3v5h5"/>
-                <path d="M9 12h6M9 16h4"/>
-            </svg>
-            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Payments') }}</span>
+        <a href="{{ route('customer.portal.payments') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #ede9fe; color: #6d28d9;"><i class="fas fa-receipt"></i></span>
+            <span>{{ __('পেমেন্ট হিস্ট্রি') }}</span>
         </a>
-
-        <a href="{{ route('customer.portal.tickets') }}"
-           class="rounded-xl bg-[#ffe6ef] hover:bg-[#ffd6e5] border border-rose-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#e11d74]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 14v-2a8 8 0 0 1 16 0v2"/>
-                <rect x="2.5" y="13" width="3.5" height="5" rx="1.5"/>
-                <rect x="18" y="13" width="3.5" height="5" rx="1.5"/>
-                <path d="M20 18v1a3 3 0 0 1-3 3h-4"/>
-            </svg>
-            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Support') }}</span>
+        <a href="{{ route('customer.portal.tickets') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #fef3c7; color: #b45309;"><i class="fas fa-headset"></i></span>
+            <span>{{ __('সাপোর্ট') }}</span>
         </a>
-
-        <a href="{{ route('customer.portal.notifications') }}"
-           class="rounded-xl bg-[#e0f2fe] hover:bg-[#bae6fd] border border-sky-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#0284c7]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-            </svg>
-            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Notifications') }}</span>
+        <a href="{{ route('customer.portal.notifications') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #dbeafe; color: #1d4ed8;"><i class="fas fa-bell"></i></span>
+            <span>{{ __('নোটিফিকেশন') }}</span>
         </a>
-
-        <a href="{{ route('customer.portal.messages') }}"
-           class="rounded-xl bg-[#dcfce7] hover:bg-[#bbf7d0] border border-emerald-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#059669]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                <path d="M8 9h8M8 13h5"/>
-            </svg>
-            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Messages') }}</span>
+        <a href="{{ route('customer.portal.messages') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #ccfbf1; color: #0f766e;"><i class="fas fa-comment-dots"></i></span>
+            <span>{{ __('মেসেজ') }}</span>
         </a>
-
-        <a href="{{ route('customer.portal.router-login') }}"
-           class="rounded-xl bg-[#e0e7ff] hover:bg-[#c7d2fe] border border-indigo-200/70 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#4f46e5]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="14" width="18" height="6" rx="2"/>
-                <path d="M7 17h.01M11 17h.01"/>
-                <path d="M12 10v4M8.5 7.5a5 5 0 0 1 7 0M6 5a8.5 8.5 0 0 1 12 0"/>
-            </svg>
-            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('Router Login') }}</span>
+        <a href="{{ route('customer.portal.router-login') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #e0e7ff; color: #4338ca;"><i class="fas fa-wifi"></i></span>
+            <span>{{ __('রাউটার লগইন') }}</span>
         </a>
-
-        <a href="{{ route('customer.portal.about') }}"
-           class="rounded-xl bg-[#f1f5f9] hover:bg-[#e2e8f0] border border-slate-200/80 py-2.5 px-1.5 flex flex-col items-center justify-center gap-1.5 text-center transition shadow-2xs">
-            <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#475569]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"/>
-                <path d="M12 16v-4"/>
-                <path d="M12 8h.01"/>
-            </svg>
-            <span class="text-[10.5px] font-bold text-slate-800 leading-tight">{{ __('About App') }}</span>
+        <a href="{{ route('customer.portal.about') }}" class="cpd-quick-tile">
+            <span class="cpd-quick-icon" style="background: #f1f5f9; color: #334155;"><i class="fas fa-circle-info"></i></span>
+            <span>{{ __('আমাদের তথ্য') }}</span>
         </a>
     </div>
 
-    {{-- 3. Monthly Internet Usage Card --}}
-    <div class="rounded-2xl bg-white border border-pink-100/80 p-3.5 shadow-sm space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-            <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <i class="fas fa-chart-simple text-[#d80e6e] text-xs"></i>
-                <span>{{ __('Monthly Internet Usage') }}</span>
+    {{-- 3. Monthly Internet Usage Card (100% Real Data, Zero Fake Ring Fallback) --}}
+    <div id="dashboard-usage" class="cpd-card">
+        <div class="cpd-usage-head">
+            <p style="margin: 0; font-size: 13px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                <i class="fas fa-chart-simple" style="color: #0284c7;"></i>
+                <span>{{ __('মাসিক ইন্টারনেট ব্যবহার') }}</span>
             </p>
-            <span class="rounded-full bg-pink-50 border border-pink-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 whitespace-nowrap">
-                <i class="far fa-calendar text-[#d80e6e] mr-1"></i>{{ $monthStart }} – {{ $monthEnd }}
+            <span style="border-radius: 9999px; background: #f0f9ff; border: 1px solid #bae6fd; padding: 2px 9px; font-size: 10.5px; font-weight: 700; color: #0369a1; white-space: nowrap;">
+                {{ $monthStart }} – {{ $monthEnd }}
             </span>
         </div>
 
-        <div class="grid grid-cols-[auto_1fr_auto] gap-3 items-center">
-            @php
-                $displayRingOffset = ($quotaGb > 0 || $usedGb > 0) ? $ringOffset : ($ringCircumference * 0.25);
-            @endphp
-            <div class="relative w-20 h-20 flex items-center justify-center">
-                <svg viewBox="0 0 84 84" class="w-full h-full -rotate-90">
-                    <circle cx="42" cy="42" r="34" fill="none" stroke="#f3e8f0" stroke-width="8" />
-                    <circle cx="42" cy="42" r="34" fill="none" stroke="#ec0075" stroke-width="8"
+        <div class="cpd-usage-grid">
+            <div style="position: relative; width: 82px; height: 82px; display: flex; align-items: center; justify-content: center;">
+                <svg viewBox="0 0 84 84" style="width: 100%; height: 100%; transform: rotate(-90deg);" aria-hidden="true">
+                    <circle cx="42" cy="42" r="34" fill="none" stroke="#e2e8f0" stroke-width="8" />
+                    <circle cx="42" cy="42" r="34" fill="none" stroke="#0284c7" stroke-width="8"
                             stroke-linecap="round"
                             stroke-dasharray="{{ number_format($ringCircumference, 2, '.', '') }}"
-                            stroke-dashoffset="{{ number_format($displayRingOffset, 2, '.', '') }}" />
+                            stroke-dashoffset="{{ number_format($ringOffset, 2, '.', '') }}" />
                 </svg>
-                <div class="absolute text-center">
-                    <p class="text-base font-extrabold text-slate-900 font-mono leading-none">{{ $usedPct }}%</p>
-                    <p class="text-[9.5px] font-medium text-slate-500 mt-0.5">{{ $quotaGb > 0 ? __('Used') : __('Download') }}</p>
+                <div style="position: absolute; text-align: center;">
+                    <p style="margin: 0; font-size: 15px; font-weight: 800; font-family: monospace; color: #0f172a; line-height: 1;">{{ $usedPct }}%</p>
+                    <p style="margin: 2px 0 0 0; font-size: 9.5px; font-weight: 600; color: #64748b;">{{ $quotaGb > 0 ? __('ব্যবহৃত') : __('ডাউনলোড') }}</p>
                 </div>
             </div>
 
-            <div class="space-y-2 text-[11px] min-w-0">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#ec0075] flex-shrink-0"></span>
+            <div style="display: flex; flex-direction: column; gap: 9px; min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 10px; height: 10px; border-radius: 9999px; background: #0284c7; flex-shrink: 0;"></span>
                     <div>
-                        <p class="text-[10px] text-slate-500 leading-none">{{ $quotaGb > 0 ? __('Used') : __('Downloaded') }}</p>
-                        <p class="font-extrabold font-mono text-slate-900 mt-0.5">{{ number_format($quotaGb > 0 ? $usedGb : $downloadGb, 2) }} GB</p>
+                        <p style="margin: 0; font-size: 10.5px; color: #64748b; line-height: 1.1;">{{ $quotaGb > 0 ? __('ব্যবহৃত ডেটা') : __('ডাউনলোড') }}</p>
+                        <p style="margin: 2px 0 0 0; font-size: 13px; font-weight: 800; font-family: monospace; color: #0f172a;">{{ $formatData($quotaGb > 0 ? $usedGb : $downloadGb) }}</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#ead7eb] flex-shrink-0"></span>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 10px; height: 10px; border-radius: 9999px; background: #94a3b8; flex-shrink: 0;"></span>
                     <div>
-                        <p class="text-[10px] text-slate-500 leading-none">{{ $quotaGb > 0 ? __('Remaining') : __('Uploaded') }}</p>
-                        <p class="font-extrabold font-mono text-slate-900 mt-0.5">{{ $quotaGb > 0 ? number_format($remainingGb, 2) . ' GB' : number_format($uploadGb, 2) . ' GB' }}</p>
+                        <p style="margin: 0; font-size: 10.5px; color: #64748b; line-height: 1.1;">{{ $quotaGb > 0 ? __('বাকি ডেটা') : __('আপলোড') }}</p>
+                        <p style="margin: 2px 0 0 0; font-size: 13px; font-weight: 800; font-family: monospace; color: #0f172a;">{{ $quotaGb > 0 ? $formatData((float) $remainingGb) : $formatData($uploadGb) }}</p>
                     </div>
                 </div>
             </div>
 
-            <div class="pl-3 border-l border-slate-100 flex items-center gap-2 text-left">
-                <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#ec0075] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <ellipse cx="12" cy="6" rx="7" ry="3"/>
-                    <path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/>
-                    <path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/>
-                </svg>
-                <div>
-                    <p class="text-[10px] text-slate-500 leading-tight">{{ $quotaGb > 0 ? __('Total Data') : __('Total Used') }}</p>
-                    <p class="text-xs font-extrabold font-mono text-slate-900 leading-tight mt-0.5">{{ $quotaGb > 0 ? number_format($quotaGb, 0) . ' GB' : number_format($usedGb, 2) . ' GB' }}</p>
-                </div>
+            <div class="cpd-usage-total">
+                <p style="margin: 0; font-size: 10.5px; color: #64748b; font-weight: 600;">{{ $quotaGb > 0 ? __('মোট কোটা') : __('মোট ব্যবহৃত') }}</p>
+                <p style="margin: 2px 0 0 0; font-size: 16px; font-weight: 800; font-family: monospace; color: #0b2c52;">{{ $quotaGb > 0 ? number_format($quotaGb, 0) . ' GB' : $formatData($usedGb) }}</p>
+                @if($quotaGb > 0)
+                    <p style="margin: 2px 0 0 0; font-size: 10px; color: #64748b;">{{ __('ব্যবহৃত') }}: {{ $formatData($usedGb) }}</p>
+                @endif
             </div>
         </div>
     </div>
 
-    {{-- 4. Two-Column Current Package & Due Bill (Always 2-column side-by-side) --}}
-    @php
-        $pkgSubline = $downloadMbps > 0
-            ? ($downloadMbps . ' Mbps (' . __('Unlimited') . ')')
-            : (!empty($customer->bandwidth) ? ($customer->bandwidth . ' (' . __('Unlimited') . ')') : __('Unlimited'));
-    @endphp
-    <div class="grid grid-cols-2 gap-2.5">
-        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#6d1b9c] via-[#a31072] to-[#db0d6f] text-white p-3.5 shadow-sm flex flex-col justify-between gap-2.5">
-            {{-- Decorative Translucent Wi-Fi Waves on Right --}}
-            <svg viewBox="0 0 80 80" aria-hidden="true"
-                 class="pointer-events-none absolute right-2 top-6 w-16 h-16 text-white/20">
-                <path d="M12 34a36 36 0 0 1 56 0" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
-                <path d="M22 45a23 23 0 0 1 36 0" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
-                <path d="M32 56a11 11 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
-                <circle cx="40" cy="66" r="3.5" fill="currentColor"/>
-            </svg>
-
-            <div class="relative z-10">
-                <p class="text-[11px] font-medium text-pink-100 flex items-center gap-1.5">
-                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-white/90 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
-                        <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
-                    </svg>
-                    <span>{{ __('Current Package') }}</span>
-                </p>
-                <h3 class="mt-1.5 text-base sm:text-lg font-extrabold leading-tight truncate">{{ $customer->package_display_name ?: __('Not set') }}</h3>
-                <p class="mt-0.5 text-[11px] text-pink-100/95 font-medium truncate">{{ $pkgSubline }}</p>
-            </div>
-            <a href="{{ route('customer.portal.package') }}"
-               class="relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/55 px-3 py-1.5 text-[10.5px] font-bold text-white transition whitespace-nowrap">
-                <span>{{ __('Package Details') }}</span>
-                <i class="fas fa-arrow-right text-[8.5px]"></i>
-            </a>
-        </div>
-
-        <div class="rounded-2xl bg-gradient-to-br from-white via-white to-pink-50/90 border border-pink-100/90 p-3.5 shadow-sm flex flex-col justify-between gap-2.5">
+    {{-- 4. Current Package & Due Bill --}}
+    <div class="cpd-pkg-grid">
+        <div class="cpd-pkg-card">
             <div>
-                <p class="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
-                    <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#ec0075] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
-                        <path d="M14 3v5h5"/>
-                        <path d="M9 13h6M9 17h4"/>
-                    </svg>
-                    <span>{{ __('Due Bill') }}</span>
+                <p style="margin: 0; font-size: 11px; color: #bae6fd; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-box"></i>
+                    <span>{{ __('বর্তমান প্যাকেজ') }}</span>
                 </p>
-                <p class="mt-1 text-lg sm:text-xl font-extrabold font-mono text-[#c20d65] tracking-tight truncate">@currency($customer->due_amount)</p>
-                <div class="mt-1 flex items-start gap-1.5 text-slate-600">
-                    <i class="far fa-clock text-[11px] text-slate-500 mt-0.5 flex-shrink-0"></i>
-                    <div class="min-w-0 leading-tight">
-                        <p class="text-[9.5px] text-slate-500">{{ __('Due Date') }}</p>
-                        <p class="text-[10.5px] font-bold text-slate-800 truncate">{{ $customer->expiry_date?->format('d M, Y') ?? __('Not set') }}</p>
-                    </div>
-                </div>
+                <h3 style="margin: 6px 0 2px 0; font-size: 16px; font-weight: 800; line-height: 1.25; color: #ffffff;">{{ $customer->package_display_name ?: __('নির্ধারিত নয়') }}</h3>
+                <p style="margin: 0; font-size: 11.5px; color: #cbd5e1;">{{ $pkgSubline }}</p>
             </div>
-            <a href="{{ route('customer.portal.invoices') }}"
-               class="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 px-3 py-1.5 text-[10.5px] font-bold text-white shadow-xs transition whitespace-nowrap">
-                <span>{{ __('Pay Now') }}</span>
-                <i class="fas fa-arrow-right text-[8.5px]"></i>
+            <a href="{{ route('customer.portal.package') }}" class="cpd-btn-outline">
+                <span>{{ __('বিস্তারিত দেখুন') }}</span>
+                <span aria-hidden="true">→</span>
+            </a>
+        </div>
+
+        <div class="cpd-due-card">
+            <div>
+                <p style="margin: 0; font-size: 11px; color: #475569; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-file-invoice" style="color: #0284c7;"></i>
+                    <span>{{ __('বকেয়া বিল') }}</span>
+                </p>
+                <p style="margin: 5px 0 4px 0; font-size: 20px; font-weight: 800; font-family: monospace; color: {{ (float) ($customer->due_amount ?? 0) > 0 ? '#be123c' : '#15803d' }}; line-height: 1.15;">@currency($customer->due_amount ?? 0)</p>
+                <p style="margin: 0; font-size: 10.5px; color: #64748b; line-height: 1.3;">
+                    {{ $dateLabel }}: <strong style="color: #1e293b;">{{ $dateValue }}</strong>
+                </p>
+            </div>
+            <a href="{{ route('customer.portal.invoices') }}" class="cpd-btn-primary">
+                <span>{{ __('এখনই পরিশোধ করুন') }}</span>
+                <span aria-hidden="true">→</span>
             </a>
         </div>
     </div>
 
-    {{-- 5. Special Offer Banner --}}
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#fff5fa] via-[#fdf2f8] to-[#fbcfe8]/80 border border-pink-200/80 p-3.5 shadow-sm flex items-center justify-between gap-2.5">
-        {{-- Subtle Pink Wave + Confetti Dots on Right --}}
-        <svg viewBox="0 0 180 80" preserveAspectRatio="none" aria-hidden="true"
-             class="pointer-events-none absolute inset-y-0 right-0 h-full w-[45%] opacity-75">
-            <path d="M35,80 C65,42 105,18 180,0 L180,80 Z" fill="#f9a8d4" fill-opacity="0.28"/>
-            <circle cx="152" cy="14" r="3" fill="#ec4899" fill-opacity="0.35"/>
-            <circle cx="164" cy="24" r="2.2" fill="#f472b6" fill-opacity="0.45"/>
-            <circle cx="144" cy="28" r="2" fill="#ec4899" fill-opacity="0.3"/>
-        </svg>
-
-        <div class="relative z-10 flex items-center gap-2.5 min-w-0">
-            {{-- 3D Pink Gift Box Illustration --}}
-            <svg viewBox="0 0 64 64" class="w-12 h-12 flex-shrink-0 drop-shadow-xs" aria-hidden="true">
-                {{-- Confetti Sparks --}}
-                <line x1="8" y1="18" x2="14" y2="23" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
-                <line x1="6" y1="30" x2="12" y2="30" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
-                <line x1="10" y1="42" x2="15" y2="39" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
-                <line x1="50" y1="16" x2="45" y2="21" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
-                <line x1="53" y1="27" x2="47" y2="28" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
-                {{-- Shadow --}}
-                <ellipse cx="32" cy="55" rx="16" ry="3.5" fill="#f472b6" fill-opacity="0.3"/>
-                {{-- Gift Box Body --}}
-                <rect x="17" y="29" width="30" height="23" rx="3" fill="#f9a8d4"/>
-                <rect x="33" y="29" width="14" height="23" rx="2" fill="#f472b6"/>
-                {{-- Lid --}}
-                <rect x="15" y="23" width="34" height="8" rx="2.5" fill="#fbcfe8" stroke="#f472b6" stroke-width="0.8"/>
-                {{-- Ribbon --}}
-                <rect x="29" y="23" width="6" height="29" fill="#db2777"/>
-                <path d="M32,23 C26,14 19,16 22,22 C24,25 32,23 32,23 Z" fill="#ec4899"/>
-                <path d="M32,23 C38,14 45,16 42,22 C40,25 32,23 32,23 Z" fill="#db2777"/>
-            </svg>
-            <div class="min-w-0">
-                <p class="text-sm font-extrabold text-[#c20d65] leading-tight">{{ __('Special Offer!') }}</p>
-                <p class="text-[11px] text-slate-700 leading-snug mt-0.5">{{ __('Upgrade or renew early for uninterrupted speed') }}</p>
-            </div>
+    {{-- 5. Recent Payments (Real DB Query) --}}
+    <div class="cpd-card">
+        <div class="cpd-list-head">
+            <h3 style="margin: 0; font-size: 13px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                <i class="fas fa-receipt" style="color: #0284c7;"></i>
+                <span>{{ __('সাম্প্রতিক পেমেন্ট') }}</span>
+            </h3>
+            <a href="{{ route('customer.portal.payments') }}" style="font-size: 11.5px; font-weight: 700; color: #0369a1; text-decoration: none;">{{ __('সব দেখুন') }} →</a>
         </div>
-        <a href="{{ route('customer.portal.offers') }}"
-           class="relative z-10 rounded-full bg-white border border-pink-300 px-3.5 py-1.5 text-[11px] font-bold text-[#c20d65] hover:bg-pink-50 transition whitespace-nowrap flex-shrink-0 shadow-2xs">
-            {{ __('View Offers') }} &rarr;
-        </a>
+        @if(isset($recentPayments) && $recentPayments->isNotEmpty())
+            <div>
+                @foreach($recentPayments as $payment)
+                    <a href="{{ route('customer.portal.payment', ['payment' => $payment->id]) }}" class="cpd-list-row">
+                        <div style="min-width: 0;">
+                            <p style="margin: 0; font-size: 12.5px; font-weight: 700; color: #0f172a;">
+                                {{ strtoupper((string) ($payment->method ?: $payment->payment_method ?: 'Payment')) }}
+                            </p>
+                            <p style="margin: 1px 0 0 0; font-size: 11px; color: #64748b;">
+                                {{ $payment->paid_at ? \Carbon\Carbon::parse($payment->paid_at)->format('d M, Y h:i A') : $payment->created_at?->format('d M, Y') }}
+                            </p>
+                        </div>
+                        <span style="font-size: 13px; font-weight: 800; font-family: monospace; color: #15803d; white-space: nowrap;">
+                            @currency($payment->amount ?? 0)
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        @else
+            <p class="cpd-empty">{{ __('এখনো কোনো পেমেন্ট রেকর্ড পাওয়া যায়নি।') }}</p>
+        @endif
+    </div>
+
+    {{-- 6. Recent Support Tickets (Real DB Query) --}}
+    <div class="cpd-card">
+        <div class="cpd-list-head">
+            <h3 style="margin: 0; font-size: 13px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                <i class="fas fa-headset" style="color: #0284c7;"></i>
+                <span>{{ __('সাম্প্রতিক সাপোর্ট টিকিট') }}</span>
+            </h3>
+            <a href="{{ route('customer.portal.tickets') }}" style="font-size: 11.5px; font-weight: 700; color: #0369a1; text-decoration: none;">{{ __('সব দেখুন') }} →</a>
+        </div>
+        @if(isset($recentTickets) && $recentTickets->isNotEmpty())
+            <div>
+                @foreach($recentTickets as $ticket)
+                    @php
+                        $tkStatus = strtolower((string) ($ticket->status ?? 'open'));
+                        $tkBadgeBg = in_array($tkStatus, ['resolved', 'closed'], true) ? '#dcfce7' : ($tkStatus === 'pending' ? '#fef3c7' : '#e0f2fe');
+                        $tkBadgeColor = in_array($tkStatus, ['resolved', 'closed'], true) ? '#15803d' : ($tkStatus === 'pending' ? '#b45309' : '#0369a1');
+                    @endphp
+                    <a href="{{ route('customer.portal.ticket', ['ticket' => $ticket->id]) }}" class="cpd-list-row">
+                        <div style="min-width: 0;">
+                            <p style="margin: 0; font-size: 12.5px; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;">
+                                {{ $ticket->subject ?? __('সাপোর্ট টিকিট') }}
+                            </p>
+                            <p style="margin: 1px 0 0 0; font-size: 11px; color: #64748b;">
+                                {{ $ticket->updated_at?->format('d M, Y h:i A') }}
+                            </p>
+                        </div>
+                        <span class="cpd-badge" style="background: {{ $tkBadgeBg }}; color: {{ $tkBadgeColor }};">
+                            {{ ucfirst($tkStatus) }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        @else
+            <p class="cpd-empty">{{ __('কোনো সাপোর্ট টিকিট নেই। প্রয়োজনে "সাপোর্ট" থেকে টিকিট করুন।') }}</p>
+        @endif
     </div>
 </section>
 @endsection
-
