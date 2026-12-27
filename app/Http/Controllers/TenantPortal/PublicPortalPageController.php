@@ -87,7 +87,7 @@ class PublicPortalPageController extends Controller
 
     public function serviceLiveTv(Request $request): View
     {
-        $channels = Cache::remember('bdix_live_tv_channels_v2', 300, function () {
+        $channels = Cache::remember('bdix_live_tv_channels_v1', 300, function () {
             $sources = [
                 's1' => ['base' => 'http://10.99.99.99', 'label' => 'Server 1'],
                 's2' => ['base' => 'http://172.20.5.50', 'label' => 'Server 2'],
@@ -131,16 +131,12 @@ class PublicPortalPageController extends Controller
                         }
 
                         $streamUrl = (string) $ch['url'];
-                        $proxyUrl = route('tenant.portal.services.live-tv.stream', [
-                            'u' => rtrim(strtr(base64_encode($streamUrl), '+/', '-_'), '='),
-                        ]);
 
                         // Keep unique entries, preferring first source (Server 1), and attach backup URL if duplicate
                         if (isset($seen[$dedupeKey])) {
                             $idx = $seen[$dedupeKey];
                             if (empty($merged[$idx]['backup_url']) && $merged[$idx]['url'] !== $streamUrl) {
                                 $merged[$idx]['backup_url'] = $streamUrl;
-                                $merged[$idx]['backup_proxy_url'] = $proxyUrl;
                             }
                             continue;
                         }
@@ -155,9 +151,7 @@ class PublicPortalPageController extends Controller
                             'server_home' => $cfg['base'].'/',
                             'logo' => $logoUrl,
                             'url' => $streamUrl,
-                            'proxy_url' => $proxyUrl,
                             'backup_url' => '',
-                            'backup_proxy_url' => '',
                         ];
                     }
                 } catch (\Throwable $e) {
@@ -180,93 +174,6 @@ class PublicPortalPageController extends Controller
             'categories' => $categories,
             'totalChannels' => count($channels),
         ]);
-    }
-
-    public function serviceLiveTvStream(Request $request)
-    {
-        $encoded = (string) $request->query('u', '');
-        if ($encoded === '') {
-            abort(400);
-        }
-
-        $b64 = strtr($encoded, '-_', '+/');
-        $pad = strlen($b64) % 4;
-        if ($pad > 0) {
-            $b64 .= str_repeat('=', 4 - $pad);
-        }
-        $targetUrl = base64_decode($b64, true);
-        if (! is_string($targetUrl) || $targetUrl === '') {
-            abort(400);
-        }
-
-        // Strict allowlist to prevent SSRF: only permit our two ISP Live TV origins.
-        $allowedOrigins = [
-            'http://10.99.99.99:8282',
-            'http://172.20.5.50:8082',
-        ];
-        $parts = parse_url($targetUrl);
-        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host']) || empty($parts['port'])) {
-            abort(403);
-        }
-        $origin = strtolower($parts['scheme']).'://'.$parts['host'].':'.$parts['port'];
-        if (! in_array($origin, $allowedOrigins, true)) {
-            abort(403);
-        }
-
-        try {
-            $upstream = Http::timeout(10)->withOptions(['allow_redirects' => false])->get($targetUrl);
-            if (! $upstream->successful()) {
-                return response('Stream unavailable', 502);
-            }
-
-            $body = $upstream->body();
-            $path = strtolower((string) ($parts['path'] ?? ''));
-            $isPlaylist = str_ends_with($path, '.m3u8') || str_starts_with(ltrim($body), '#EXTM3U');
-
-            if ($isPlaylist) {
-                $basePath = rtrim(dirname((string) ($parts['path'] ?? '/')), '/');
-                if ($basePath === '.' || $basePath === '\\') {
-                    $basePath = '';
-                }
-                $lines = preg_split("/\r\n|\n|\r/", $body) ?: [];
-                $rewritten = [];
-
-                foreach ($lines as $line) {
-                    $trimmed = trim($line);
-                    if ($trimmed === '' || str_starts_with($trimmed, '#')) {
-                        $rewritten[] = $line;
-                        continue;
-                    }
-                    if (preg_match('#^https?://#i', $trimmed)) {
-                        $abs = $trimmed;
-                    } elseif (str_starts_with($trimmed, '/')) {
-                        $abs = $origin.$trimmed;
-                    } else {
-                        $abs = $origin.$basePath.'/'.$trimmed;
-                    }
-                    $token = rtrim(strtr(base64_encode($abs), '+/', '-_'), '=');
-                    $rewritten[] = route('tenant.portal.services.live-tv.stream', ['u' => $token]);
-                }
-
-                return response(implode("\n", $rewritten), 200, [
-                    'Content-Type' => 'application/vnd.apple.mpegurl',
-                    'Cache-Control' => 'no-store, no-cache, must-revalidate',
-                    'Access-Control-Allow-Origin' => '*',
-                ]);
-            }
-
-            $contentType = (string) $upstream->header('Content-Type', 'video/mp2t');
-
-            return response($body, 200, [
-                'Content-Type' => $contentType !== '' ? $contentType : 'video/mp2t',
-                'Cache-Control' => 'no-store',
-                'Access-Control-Allow-Origin' => '*',
-            ]);
-        } catch (\Throwable $e) {
-            Log::debug('Live TV stream proxy error: '.$e->getMessage());
-
-            return response('Stream error', 502);
-        }
     }
 
     public function serviceLiveTvLogo(string $server, string $file)

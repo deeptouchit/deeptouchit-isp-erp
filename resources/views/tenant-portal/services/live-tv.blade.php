@@ -450,9 +450,8 @@
                      data-server-label="{{ $ch['server_label'] }}"
                      data-server-home="{{ $ch['server_home'] }}"
                      data-logo="{{ $ch['logo'] }}"
-                     data-url="{{ $ch['proxy_url'] ?? $ch['url'] }}"
-                     data-direct-url="{{ $ch['url'] }}"
-                     data-backup="{{ $ch['backup_proxy_url'] ?? $ch['backup_url'] }}">
+                     data-url="{{ $ch['url'] }}"
+                     data-backup="{{ $ch['backup_url'] }}">
                     <span class="tv-ch-srv">{{ $ch['server_label'] === 'Server 1' ? 'S1' : 'S2' }}</span>
                     @if(!empty($ch['logo']))
                         <img src="{{ $ch['logo'] }}" alt="{{ $ch['name'] }}" class="tv-ch-logo" loading="lazy" onerror="this.style.visibility='hidden'">
@@ -470,7 +469,7 @@
         </div>
 
         <div class="tv-bdix-note">
-            {{ __('নোট: ইনলাইন প্লেব্যাকের জন্য এই পেজটি বর্তমানে HTTPS প্রক্সি (/services/live-tv/stream) ব্যবহার করছে, তাই ভিডিও ট্রাফিক সার্ভার দিয়ে যাচ্ছে। সরাসরি BDIX-এ শূন্য আন্তর্জাতিক ব্যান্ডউইথে দেখতে "BDIX-এ খুলুন ↗" বাটন ব্যবহার করুন।') }}
+            {{ __('সব লাইভ টিভি স্ট্রিম সরাসরি আমাদের BDIX সার্ভার (Server 1 ও Server 2) থেকে চালানো হয় — Cloudflare বা আন্তর্জাতিক ব্যান্ডউইথ খরচ হয় না।') }}
         </div>
     @endif
 </section>
