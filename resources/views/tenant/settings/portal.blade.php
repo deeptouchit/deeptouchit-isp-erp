@@ -239,7 +239,111 @@
             </div>
         </div>
 
-        {{-- 3. About Us Info --}}
+        {{-- 4. Social Media & Messaging --}}
+        <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center gap-2">
+                <i class="fas fa-share-nodes text-cyan-600 text-xs"></i>
+                <h2 class="text-xs font-bold text-slate-800">{{ __('সোশ্যাল মিডিয়া ও মেসেজিং') }}</h2>
+            </div>
+            <div class="p-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                    <label for="facebook_url" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Facebook Page URL') }}</label>
+                    <input type="url" id="facebook_url" name="facebook_url" value="{{ old('facebook_url', $setting->facebook_url) }}" placeholder="https://facebook.com/..." class="w-full h-[34px] px-2.5 rounded-md border @error('facebook_url') border-rose-500 @else border-slate-300 @enderror text-xs font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
+                    @error('facebook_url') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="whatsapp_number" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('WhatsApp নম্বর') }}</label>
+                    <input type="text" id="whatsapp_number" name="whatsapp_number" value="{{ old('whatsapp_number', $setting->whatsapp_number) }}" placeholder="8801XXXXXXXXX" class="w-full h-[34px] px-2.5 rounded-md border @error('whatsapp_number') border-rose-500 @else border-slate-300 @enderror text-xs font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
+                    @error('whatsapp_number') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="messenger_url" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Messenger লিংক') }}</label>
+                    <input type="url" id="messenger_url" name="messenger_url" value="{{ old('messenger_url', $setting->messenger_url) }}" placeholder="https://m.me/..." class="w-full h-[34px] px-2.5 rounded-md border @error('messenger_url') border-rose-500 @else border-slate-300 @enderror text-xs font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
+                    @error('messenger_url') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="youtube_url" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('YouTube চ্যানেল লিংক') }}</label>
+                    <input type="url" id="youtube_url" name="youtube_url" value="{{ old('youtube_url', $setting->youtube_url) }}" placeholder="https://youtube.com/@..." class="w-full h-[34px] px-2.5 rounded-md border @error('youtube_url') border-rose-500 @else border-slate-300 @enderror text-xs font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
+                    @error('youtube_url') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- 5. Location, Office Hours & Notice Bar --}}
+        <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center gap-2">
+                <i class="fas fa-location-dot text-cyan-600 text-xs"></i>
+                <h2 class="text-xs font-bold text-slate-800">{{ __('লোকেশন, অফিস সময় ও নোটিশ বার') }}</h2>
+            </div>
+            <div class="p-3 grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="md:col-span-2">
+                    <label for="google_map_embed_url" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Google Map Embed URL') }}</label>
+                    <input type="url" id="google_map_embed_url" name="google_map_embed_url" value="{{ old('google_map_embed_url', $setting->google_map_embed_url) }}" placeholder="https://www.google.com/maps/embed?..." class="w-full h-[34px] px-2.5 rounded-md border @error('google_map_embed_url') border-rose-500 @else border-slate-300 @enderror text-xs font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
+                    @error('google_map_embed_url') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="office_hours" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('অফিস খোলার সময়') }}</label>
+                    <input type="text" id="office_hours" name="office_hours" value="{{ old('office_hours', $setting->office_hours) }}" placeholder="{{ __('শনি - বৃহঃ সকাল ৯টা - রাত ৯টা') }}" class="w-full h-[34px] px-2.5 rounded-md border @error('office_hours') border-rose-500 @else border-slate-300 @enderror text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
+                    @error('office_hours') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="md:col-span-3 pt-2 border-t border-slate-200/80 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                    <div class="md:col-span-3">
+                        <label class="flex items-center gap-2 h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50/70 cursor-pointer hover:bg-slate-100 text-xs font-semibold text-slate-700">
+                            <input type="checkbox" name="notice_enabled" value="1" {{ old('notice_enabled', $setting->notice_enabled) ? 'checked' : '' }} class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                            <span>{{ __('নোটিশ বার চালু রাখুন') }}</span>
+                        </label>
+                    </div>
+                    <div class="md:col-span-9">
+                        <label for="notice_text" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('নোটিশ / অ্যানাউন্সমেন্ট টেক্সট') }}</label>
+                        <input type="text" id="notice_text" name="notice_text" value="{{ old('notice_text', $setting->notice_text) }}" placeholder="{{ __('যেমন: জরুরি মেইনটেন্যান্সের কারণে রাত ২টা থেকে ৩টা পর্যন্ত সেবা সাময়িক বন্ধ থাকতে পারে।') }}" class="w-full h-[34px] px-2.5 rounded-md border @error('notice_text') border-rose-500 @else border-slate-300 @enderror text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
+                        @error('notice_text') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- 6. SEO & Meta Settings --}}
+        <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center gap-2">
+                <i class="fas fa-magnifying-glass text-cyan-600 text-xs"></i>
+                <h2 class="text-xs font-bold text-slate-800">{{ __('SEO ও মেটা তথ্য') }}</h2>
+            </div>
+            <div class="p-3 grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="md:col-span-2">
+                    <label for="meta_title" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Meta Title') }}</label>
+                    <input type="text" id="meta_title" name="meta_title" value="{{ old('meta_title', $setting->meta_title) }}" placeholder="{{ __('তিথি ডিজিটাল কমিউনিকেশন — দ্রুতগতির ফাইবার ইন্টারনেট') }}" class="w-full h-[34px] px-2.5 rounded-md border @error('meta_title') border-rose-500 @else border-slate-300 @enderror text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
+                    @error('meta_title') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="favicon" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Favicon (ICO/PNG/WebP/SVG, সর্বোচ্চ ১MB)') }}</label>
+                    <input type="file" id="favicon" name="favicon" accept=".ico,image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border file:border-slate-300 file:text-[11px] file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-100">
+                    @error('favicon') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                    @if($setting->favicon)
+                        <div class="mt-2 flex items-center gap-2">
+                            <img src="{{ asset('storage/' . $setting->favicon) }}" alt="Favicon" class="h-6 w-6 rounded border border-slate-200 bg-slate-50 p-0.5 object-contain">
+                            <label class="inline-flex items-center gap-1 text-[11px] text-rose-600 cursor-pointer">
+                                <input type="checkbox" name="remove_favicon" value="1" class="rounded border-slate-300">
+                                <span>{{ __('মুছে ফেলুন') }}</span>
+                            </label>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="md:col-span-3">
+                    <label for="meta_description" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Meta Description') }}</label>
+                    <textarea id="meta_description" name="meta_description" rows="2" placeholder="{{ __('সার্চ ইঞ্জিনের জন্য সাইটের সংক্ষিপ্ত বিবরণ লিখুন...') }}" class="w-full px-2.5 py-1.5 rounded-md border @error('meta_description') border-rose-500 @else border-slate-300 @enderror text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">{{ old('meta_description', $setting->meta_description) }}</textarea>
+                    @error('meta_description') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                </div>
+            </div>
+        </div>
+
+        {{-- 7. About Us Info --}}
         <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
             <div class="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center gap-2">
                 <i class="fas fa-circle-info text-cyan-600 text-xs"></i>

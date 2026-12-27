@@ -67,6 +67,20 @@ class TenantPortalSettingController extends Controller
             'portal_address' => ['nullable', 'string', 'max:500'],
             'footer_description' => ['nullable', 'string', 'max:1000'],
 
+            'facebook_url' => ['nullable', 'url', 'max:500'],
+            'whatsapp_number' => ['nullable', 'string', 'max:30'],
+            'messenger_url' => ['nullable', 'url', 'max:500'],
+            'youtube_url' => ['nullable', 'url', 'max:500'],
+            'google_map_embed_url' => ['nullable', 'url', 'max:1000'],
+            'office_hours' => ['nullable', 'string', 'max:255'],
+            'notice_enabled' => ['nullable', 'boolean'],
+            'notice_text' => ['nullable', 'string', 'max:500'],
+
+            'meta_title' => ['nullable', 'string', 'max:200'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+            'favicon' => ['nullable', 'file', 'mimes:ico,png,jpg,jpeg,webp,svg', 'max:1024'],
+            'remove_favicon' => ['nullable', 'boolean'],
+
             'founded_year' => ['nullable', 'string', 'max:20'],
             'about_badge' => ['nullable', 'string', 'max:255'],
             'about_title' => ['nullable', 'string', 'max:255'],
@@ -97,6 +111,16 @@ class TenantPortalSettingController extends Controller
             'portal_email' => $validated['portal_email'] ?? null,
             'portal_address' => $validated['portal_address'] ?? null,
             'footer_description' => $validated['footer_description'] ?? null,
+            'facebook_url' => $validated['facebook_url'] ?? null,
+            'whatsapp_number' => $validated['whatsapp_number'] ?? null,
+            'messenger_url' => $validated['messenger_url'] ?? null,
+            'youtube_url' => $validated['youtube_url'] ?? null,
+            'google_map_embed_url' => $validated['google_map_embed_url'] ?? null,
+            'office_hours' => $validated['office_hours'] ?? null,
+            'notice_enabled' => $request->boolean('notice_enabled'),
+            'notice_text' => $validated['notice_text'] ?? null,
+            'meta_title' => $validated['meta_title'] ?? null,
+            'meta_description' => $validated['meta_description'] ?? null,
             'founded_year' => $validated['founded_year'] ?? null,
             'about_badge' => $validated['about_badge'] ?? null,
             'about_title' => $validated['about_title'] ?? null,
@@ -168,6 +192,18 @@ class TenantPortalSettingController extends Controller
                 Storage::disk('public')->delete($setting->footer_logo);
             }
             $data['footer_logo'] = $request->file('footer_logo')->store('tenants/portal', 'public');
+        }
+
+        // Handle Favicon upload or removal
+        if ($request->boolean('remove_favicon') && $setting->favicon) {
+            Storage::disk('public')->delete($setting->favicon);
+            $data['favicon'] = null;
+        }
+        if ($request->hasFile('favicon')) {
+            if ($setting->favicon) {
+                Storage::disk('public')->delete($setting->favicon);
+            }
+            $data['favicon'] = $request->file('favicon')->store('tenants/portal', 'public');
         }
 
         // Handle Homepage Hero Slides (preserve existing images, handle uploads & cleanup)
