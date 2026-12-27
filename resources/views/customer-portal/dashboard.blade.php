@@ -23,43 +23,32 @@
     .cpd-list-row:active {
         transform: scale(0.96);
     }
-    .cpd-top-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-        align-items: stretch;
-    }
-    .cpd-balance-col {
-        padding-right: 12px;
-        border-right: 1px solid #f1f5f9;
+    .cpd-top-status-row {
         display: flex;
-        flex-direction: column;
+        align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        min-width: 0;
-    }
-    .cpd-conn-col {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 8px;
-        min-width: 0;
+        gap: 10px;
+        flex-wrap: nowrap;
+        margin-top: 12px;
+        padding-top: 11px;
+        border-top: 1px solid #f1f5f9;
     }
     .cpd-btn-primary {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
+        gap: 7px;
         width: 100%;
-        height: 36px;
-        border-radius: 8px;
+        height: 42px;
+        padding: 0 16px;
+        border-radius: 10px;
         background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
         color: #ffffff;
-        font-size: 12px;
+        font-size: 13.5px;
         font-weight: 700;
         text-decoration: none;
         white-space: nowrap;
-        box-shadow: 0 4px 12px -4px rgba(2, 132, 199, 0.45);
+        box-shadow: 0 6px 14px -5px rgba(2, 132, 199, 0.5);
     }
     .cpd-btn-outline {
         display: inline-flex;
@@ -67,39 +56,50 @@
         justify-content: center;
         gap: 6px;
         width: 100%;
-        height: 34px;
-        border-radius: 8px;
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 9px;
         background: rgba(255, 255, 255, 0.14);
         border: 1px solid rgba(255, 255, 255, 0.4);
         color: #ffffff;
-        font-size: 11.5px;
+        font-size: 12.5px;
         font-weight: 700;
         text-decoration: none;
         white-space: nowrap;
     }
+    /* 6-column helper grid: first 6 items span 2 (3 per row), last 2 span 3 (full-width pair) */
     .cpd-quick-grid {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 9px;
     }
     .cpd-quick-tile {
+        grid-column: span 2 / span 2;
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 14px;
-        padding: 11px 6px 10px 6px;
+        padding: 12px 6px 10px 6px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 6px;
+        gap: 7px;
         text-align: center;
         text-decoration: none;
         color: #0f172a;
-        font-size: 11px;
+        font-size: 11.5px;
         font-weight: 700;
         line-height: 1.25;
+        white-space: nowrap;
         box-shadow: 0 4px 10px -6px rgba(15, 23, 42, 0.12);
         transition: border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+    .cpd-quick-tile.cpd-tile-wide {
+        grid-column: span 3 / span 3;
+        flex-direction: row;
+        gap: 9px;
+        padding: 12px 10px;
+        font-size: 12.5px;
     }
     .cpd-quick-tile:hover {
         border-color: #bae6fd;
@@ -134,8 +134,8 @@
     }
     .cpd-pkg-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        grid-template-columns: 1fr;
+        gap: 12px;
     }
     .cpd-pkg-card {
         background: linear-gradient(145deg, #07192f 0%, #0b2c52 60%, #0e4376 100%);
@@ -296,65 +296,65 @@
 @endphp
 
 <section class="cpd-wrap" aria-labelledby="dashboard-title">
-    {{-- 1. Billing Status & Connection Card --}}
+    {{-- 1. Full-Width Billing Status & Single-Row Connection/Usage Bar --}}
     <div class="cpd-card">
-        <div class="cpd-top-grid">
-            <div class="cpd-balance-col">
-                @if($hasDue)
-                    <div>
-                        <p style="margin: 0; font-size: 11px; font-weight: 700; color: #64748b;">{{ __('বকেয়া বিল') }}</p>
-                        <p style="margin: 3px 0 2px 0; font-size: 21px; font-weight: 800; font-family: monospace; color: #be123c; line-height: 1.15;">@currency($effectiveDue)</p>
-                        <p style="margin: 0; font-size: 10.5px; color: #64748b; line-height: 1.3;">{{ __('সংযোগ সচল রাখতে বকেয়া বিল পরিশোধ করুন') }}</p>
-                    </div>
-                    <a href="{{ route('customer.portal.invoices') }}" class="cpd-btn-primary">
-                        <span>{{ __('বিল পরিশোধ করুন') }}</span>
-                        <span aria-hidden="true">→</span>
-                    </a>
-                @else
-                    <div>
-                        <p style="margin: 0; font-size: 11px; font-weight: 700; color: #64748b;">{{ __('এই মাসের বিল') }}</p>
-                        <p style="margin: 3px 0 2px 0; font-size: 20px; font-weight: 800; color: #15803d; line-height: 1.2; display: flex; align-items: center; gap: 6px;">
-                            <i class="fas fa-circle-check" style="font-size: 17px;"></i>
-                            <span>{{ __('পরিশোধিত') }}</span>
-                        </p>
-                        <p style="margin: 0; font-size: 10.5px; color: #64748b; line-height: 1.35;">
-                            {{ __('মাসিক বিল') }}: <strong style="color: #0f172a; font-family: monospace;">@currency($customer->monthly_bill ?? 0)</strong>
-                            · {{ __('মেয়াদ') }}: <strong style="color: #0f172a;">{{ $customer->expiry_date?->format('d M, Y') ?? __('নির্ধারিত নয়') }}</strong>
-                        </p>
-                    </div>
-                    <a href="{{ route('customer.portal.invoices') }}" class="cpd-btn-primary" style="background: linear-gradient(135deg, #059669 0%, #047857 100%); box-shadow: 0 4px 12px -4px rgba(5, 150, 105, 0.45);">
-                        <span>{{ __('অ্যাডভান্স পেমেন্ট করুন') }}</span>
-                        <span aria-hidden="true">→</span>
-                    </a>
-                @endif
+        @if($hasDue)
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+                <div style="min-width: 0;">
+                    <p style="margin: 0; font-size: 11.5px; font-weight: 700; color: #64748b;">{{ __('বকেয়া বিল') }}</p>
+                    <p style="margin: 2px 0 0 0; font-size: 24px; font-weight: 800; font-family: 'Inter', monospace; color: #be123c; line-height: 1.15;">@currency($effectiveDue)</p>
+                </div>
+                <span style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 9999px; background: #ffe4e6; color: #be123c; font-size: 11.5px; font-weight: 800; white-space: nowrap;">
+                    <i class="fas fa-circle-exclamation"></i>
+                    <span>{{ __('অপরিশোধিত') }}</span>
+                </span>
             </div>
-
-            <div class="cpd-conn-col">
-                <div style="display: flex; align-items: center; gap: 9px;">
-                    <span style="width: 38px; height: 38px; border-radius: 10px; background: {{ $isActiveStatus ? '#dcfce7' : '#ffe4e6' }}; color: {{ $isActiveStatus ? '#15803d' : '#be123c' }}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                        <i class="fas fa-wifi"></i>
-                    </span>
-                    <div style="min-width: 0;">
-                        <p style="margin: 0; font-size: 11.5px; font-weight: 800; color: #0f172a; line-height: 1.25;">
-                            {{ __('সংযোগ:') }}
-                            <span style="color: {{ $isActiveStatus ? '#15803d' : '#be123c' }};">{{ $statusLabel }}</span>
-                        </p>
-                        <p style="margin: 2px 0 0 0; font-size: 11px; color: #475569; display: flex; align-items: center; gap: 5px;">
-                            <span style="width: 8px; height: 8px; border-radius: 9999px; background: {{ $isOnline ? '#16a34a' : '#94a3b8' }}; display: inline-block;"></span>
-                            <span>{{ $isOnline ? __('অনলাইন') : __('অফলাইন') }}</span>
-                        </p>
-                    </div>
+            <p style="margin: 0 0 12px 0; font-size: 12px; color: #475569; line-height: 1.35;">{{ __('সংযোগ সচল রাখতে বকেয়া বিল পরিশোধ করুন।') }}</p>
+            <a href="{{ route('customer.portal.invoices') }}" class="cpd-btn-primary">
+                <span>{{ __('বিল পরিশোধ করুন') }}</span>
+                <span aria-hidden="true">→</span>
+            </a>
+        @else
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
+                <div style="min-width: 0;">
+                    <p style="margin: 0; font-size: 11.5px; font-weight: 700; color: #64748b;">{{ __('এই মাসের বিল') }}</p>
+                    <p style="margin: 2px 0 0 0; font-size: 21px; font-weight: 800; color: #15803d; line-height: 1.25; display: flex; align-items: center; gap: 6px;">
+                        <i class="fas fa-circle-check" style="font-size: 18px;"></i>
+                        <span>{{ __('পরিশোধিত') }}</span>
+                    </p>
                 </div>
-
-                <div style="padding: 8px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                    <span style="font-size: 10.5px; color: #64748b; font-weight: 600;">{{ __('মাসিক ব্যবহার') }}</span>
-                    <span style="font-size: 12px; font-weight: 800; font-family: monospace; color: #0369a1;">{{ $formatData($usedGb) }}</span>
+                <div style="text-align: right; flex-shrink: 0;">
+                    <p style="margin: 0; font-size: 10.5px; color: #64748b; font-weight: 600;">{{ __('মাসিক বিল') }}</p>
+                    <p style="margin: 1px 0 0 0; font-size: 15px; font-weight: 800; font-family: 'Inter', monospace; color: #0b2c52;">@currency($customer->monthly_bill ?? 0)</p>
                 </div>
+            </div>
+            <p style="margin: 0 0 12px 0; font-size: 11.5px; color: #475569;">
+                {{ __('মেয়াদ শেষের তারিখ') }}: <strong style="color: #0f172a;">{{ $customer->expiry_date?->format('d M, Y') ?? __('নির্ধারিত নয়') }}</strong>
+            </p>
+            <a href="{{ route('customer.portal.invoices') }}" class="cpd-btn-primary" style="background: linear-gradient(135deg, #059669 0%, #047857 100%); box-shadow: 0 6px 14px -5px rgba(5, 150, 105, 0.5);">
+                <span>{{ __('অ্যাডভান্স পেমেন্ট করুন') }}</span>
+                <span aria-hidden="true">→</span>
+            </a>
+        @endif
+
+        <div class="cpd-top-status-row">
+            <div style="display: inline-flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap;">
+                <span style="width: 28px; height: 28px; border-radius: 8px; background: {{ $isActiveStatus ? '#dcfce7' : '#ffe4e6' }}; color: {{ $isActiveStatus ? '#15803d' : '#be123c' }}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px;">
+                    <i class="fas fa-wifi"></i>
+                </span>
+                <span style="font-size: 12px; font-weight: 800; color: #0f172a;">
+                    {{ __('সংযোগ:') }}
+                    <span style="color: {{ $isActiveStatus ? '#15803d' : '#be123c' }};">{{ $statusLabel }}</span>
+                </span>
+            </div>
+            <div style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 9999px; background: #f0f9ff; border: 1px solid #bae6fd; white-space: nowrap; flex-shrink: 0;">
+                <span style="font-size: 11px; font-weight: 600; color: #475569;">{{ __('মাসিক ব্যবহার:') }}</span>
+                <span style="font-size: 12px; font-weight: 800; font-family: 'Inter', monospace; color: #0369a1;">{{ $formatData($usedGb) }}</span>
             </div>
         </div>
     </div>
 
-    {{-- 2. Quick Action Tiles (8 Dynamic Routes) --}}
+    {{-- 2. Quick Action Tiles (2 rows of 3 + last 2 full-width) --}}
     <div class="cpd-quick-grid">
         <a href="{{ route('customer.portal.invoices') }}" class="cpd-quick-tile">
             <span class="cpd-quick-icon" style="background: #e0f2fe; color: #0284c7;"><i class="fas fa-file-invoice-dollar"></i></span>
@@ -362,11 +362,11 @@
         </a>
         <a href="{{ route('customer.portal.package') }}" class="cpd-quick-tile">
             <span class="cpd-quick-icon" style="background: #dcfce7; color: #15803d;"><i class="fas fa-gauge-high"></i></span>
-            <span>{{ __('আমার ইন্টারনেট') }}</span>
+            <span>{{ __('ইন্টারনেট') }}</span>
         </a>
         <a href="{{ route('customer.portal.payments') }}" class="cpd-quick-tile">
             <span class="cpd-quick-icon" style="background: #ede9fe; color: #6d28d9;"><i class="fas fa-receipt"></i></span>
-            <span>{{ __('পেমেন্ট হিস্ট্রি') }}</span>
+            <span>{{ __('পেমেন্ট') }}</span>
         </a>
         <a href="{{ route('customer.portal.tickets') }}" class="cpd-quick-tile">
             <span class="cpd-quick-icon" style="background: #fef3c7; color: #b45309;"><i class="fas fa-headset"></i></span>
@@ -380,11 +380,11 @@
             <span class="cpd-quick-icon" style="background: #ccfbf1; color: #0f766e;"><i class="fas fa-comment-dots"></i></span>
             <span>{{ __('মেসেজ') }}</span>
         </a>
-        <a href="{{ route('customer.portal.router-login') }}" class="cpd-quick-tile">
+        <a href="{{ route('customer.portal.router-login') }}" class="cpd-quick-tile cpd-tile-wide">
             <span class="cpd-quick-icon" style="background: #e0e7ff; color: #4338ca;"><i class="fas fa-wifi"></i></span>
             <span>{{ __('রাউটার লগইন') }}</span>
         </a>
-        <a href="{{ route('customer.portal.about') }}" class="cpd-quick-tile">
+        <a href="{{ route('customer.portal.about') }}" class="cpd-quick-tile cpd-tile-wide">
             <span class="cpd-quick-icon" style="background: #f1f5f9; color: #334155;"><i class="fas fa-circle-info"></i></span>
             <span>{{ __('আমাদের তথ্য') }}</span>
         </a>
