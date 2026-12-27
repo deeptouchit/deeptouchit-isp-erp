@@ -437,11 +437,6 @@
     </style>
 </head>
 <body class="public-payment-page min-h-screen bg-slate-50 text-slate-800 antialiased flex flex-col font-sans">
-    @if(!empty($portal?->notice_enabled) && !empty($portal?->notice_text))
-        <div style="background: #0f172a; color: #fde68a; font-size: 12px; font-weight: 600; text-align: center; padding: 6px 12px; border-bottom: 1px solid #334155;">
-            {{ $portal->notice_text }}
-        </div>
-    @endif
     @include('tenant-portal.partials.header')
 
     @yield('content')
