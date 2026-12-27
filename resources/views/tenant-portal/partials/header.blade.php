@@ -53,9 +53,10 @@
 
         {{-- Right Actions + Mobile Menu Toggle --}}
         <div class="flex items-center gap-2 flex-shrink-0">
-            {{-- Self Care Button (Desktop only) --}}
-            <a href="{{ $loginUrl }}" class="hidden lg:inline-flex items-center justify-center bg-white hover:bg-amber-50 text-slate-900 text-xs font-semibold whitespace-nowrap transition" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #fdbc1f;">
-                {{ __('সেলফ কেয়ার') }}
+            {{-- Customer Portal Login Button (Desktop only) --}}
+            <a href="{{ $loginUrl }}" class="hidden lg:inline-flex items-center justify-center bg-white hover:bg-amber-50 text-slate-900 text-xs font-semibold whitespace-nowrap transition" style="height: 34px; padding: 0 14px; gap: 6px; border-radius: 8px; border: 1px solid #fdbc1f;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                <span>{{ __('গ্রাহক লগইন') }}</span>
             </a>
 
             <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="{{ __('Menu') }}" class="lg:hidden p-2 rounded-md text-slate-800 hover:bg-slate-100">
@@ -75,9 +76,11 @@
             <a href="{{ route('tenant.portal.new-connection') }}" class="mob-nav-link {{ request()->routeIs('tenant.portal.new-connection') ? 'active' : '' }}">{{ __('নতুন সংযোগ') }}</a>
             <a href="{{ route('tenant.portal.contact') }}" class="mob-nav-link span-2 {{ request()->routeIs('tenant.portal.contact') ? 'active' : '' }}">{{ __('যোগাযোগ') }}</a>
         </div>
-        <div class="mob-nav-actions">
-            <a href="{{ $loginUrl }}" class="mob-btn-outline">{{ __('সেলফ কেয়ার') }}</a>
-            <a href="{{ route('tenant.portal.packages') }}" class="mob-btn-solid">{{ __('অফারসমূহ') }}</a>
+        <div class="mob-nav-actions" style="grid-template-columns: 1fr;">
+            <a href="{{ $loginUrl }}" class="mob-btn-solid" style="display: flex; align-items: center; justify-content: center; gap: 6px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                <span>{{ __('গ্রাহক লগইন') }}</span>
+            </a>
         </div>
     </div>
 </header>
