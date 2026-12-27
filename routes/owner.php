@@ -59,8 +59,16 @@ Route::prefix('owner')->name('owner.')->group(function () {
         // 2. SaaS Subscription Plans
         Route::get('/plans', [OwnerPlanController::class, 'index'])->middleware('owner.capability:plans.view')
             ->name('plans.index');
+        Route::get('/plans/create', [OwnerPlanController::class, 'create'])->middleware('owner.capability:plans.manage')
+            ->name('plans.create');
         Route::post('/plans', [OwnerPlanController::class, 'store'])->middleware('owner.capability:plans.manage')
             ->name('plans.store');
+        Route::post('/plans/seed-defaults', [OwnerPlanController::class, 'seedDefaults'])->middleware('owner.capability:plans.manage')
+            ->name('plans.seed-defaults');
+        Route::get('/plans/{plan}', [OwnerPlanController::class, 'show'])->middleware('owner.capability:plans.view')
+            ->name('plans.show');
+        Route::get('/plans/{plan}/edit', [OwnerPlanController::class, 'edit'])->middleware('owner.capability:plans.manage')
+            ->name('plans.edit');
         Route::put('/plans/{plan}', [OwnerPlanController::class, 'update'])->middleware('owner.capability:plans.manage')
             ->name('plans.update');
         Route::delete('/plans/{plan}', [OwnerPlanController::class, 'destroy'])
@@ -68,8 +76,6 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->name('plans.destroy');
         Route::post('/plans/{plan}/toggle', [OwnerPlanController::class, 'toggle'])->middleware('owner.capability:plans.manage')
             ->name('plans.toggle');
-        Route::post('/plans/seed-defaults', [OwnerPlanController::class, 'seedDefaults'])->middleware('owner.capability:plans.manage')
-            ->name('plans.seed-defaults');
 
         // 3. Tenant Management
         Route::get('/domains', [OwnerDomainController::class, 'index'])->name('domains.index');

@@ -55,6 +55,23 @@ class OwnerPlanController extends Controller
         ));
     }
 
+    public function create()
+    {
+        return view('owner.plans.create');
+    }
+
+    public function show(SaasPlan $plan)
+    {
+        $plan->loadCount('tenants');
+        return view('owner.plans.show', compact('plan'));
+    }
+
+    public function edit(SaasPlan $plan)
+    {
+        $plan->loadCount('tenants');
+        return view('owner.plans.edit', compact('plan'));
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -87,7 +104,7 @@ class OwnerPlanController extends Controller
             $slug = $slug . '-' . rand(100, 999);
         }
 
-        SaasPlan::create([
+        $plan = SaasPlan::create([
             'code' => $validated['code'] ?? ('P' . (SaasPlan::count() + 1)),
             'name' => $validated['name'],
             'slug' => $slug,
@@ -112,7 +129,9 @@ class OwnerPlanController extends Controller
             'sort_order' => SaasPlan::max('sort_order') + 1,
         ]);
 
-        return back()->with('success', 'New SaaS subscription pricing tier created successfully.');
+        return redirect()
+            ->route('owner.plans.show', $plan)
+            ->with('success', 'New SaaS subscription pricing tier created successfully.');
     }
 
     public function update(Request $request, SaasPlan $plan)
@@ -165,7 +184,9 @@ class OwnerPlanController extends Controller
             'features' => $featuresArray,
         ]);
 
-        return back()->with('success', "Plan '{$plan->name}' updated successfully.");
+        return redirect()
+            ->route('owner.plans.show', $plan)
+            ->with('success', "Plan '{$plan->name}' updated successfully.");
     }
 
     public function toggle(SaasPlan $plan, TenantAuditService $auditService)
