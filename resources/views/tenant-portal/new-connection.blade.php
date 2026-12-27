@@ -405,6 +405,12 @@
                             <strong style="font-family: ui-monospace, monospace;">{{ $phoneVal }}</strong>
                         </a>
                     @endif
+                    @foreach(collect($portal?->support_numbers ?? [])->filter(fn ($n) => is_array($n) && !empty($n['phone'])) as $supItem)
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $supItem['phone']) }}" class="nc-contact-item">
+                            <span style="color: #64748b; font-weight: 700;">{{ $supItem['label'] ?: __('সাপোর্ট') }}</span>
+                            <strong style="font-family: ui-monospace, monospace;">{{ $supItem['phone'] }}</strong>
+                        </a>
+                    @endforeach
                     @if($emailVal !== '')
                         <a href="mailto:{{ $emailVal }}" class="nc-contact-item">
                             <span style="color: #64748b; font-weight: 700;">{{ __('ইমেইল') }}</span>

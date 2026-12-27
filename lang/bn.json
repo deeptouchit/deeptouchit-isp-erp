@@ -4890,7 +4890,7 @@
     "Petty Cash": "খুচরা ক্যাশ (Petty Cash)",
     "Petty cash": "খুচরা ক্যাশ",
     "Phone": "মোবাইল নম্বর",
-    "Phone Number": "মোবাইল নম্বর",
+    "Phone Number": "ফোন নম্বর",
     "Phone:": "ফোন:",
     "Phone: :phone | Email: :email": "ফোন: :phone | ইমেইল: :email",
     "Physical Cash Book": "হাতে নগদ বই (Cash Book)",
@@ -8491,5 +8491,9 @@
     "Dedicated HTTP Subdomain (BDIX)": "ডেডিকেটেড HTTP সাবডোমেইন (BDIX)",
     "Live TV Subdomain URL": "লাইভ টিভি সাবডোমেইন URL",
     "Use http:// (not https://) for direct BDIX playback without mixed-content blocking.": "সরাসরি BDIX প্লেব্যাকের জন্য https:// নয়, http:// ব্যবহার করুন।",
-    "Live TV Subdomain URL must start with http:// or https://.": "লাইভ টিভি সাবডোমেইন URL অবশ্যই http:// অথবা https:// দিয়ে শুরু হতে হবে।"
+    "Live TV Subdomain URL must start with http:// or https://.": "লাইভ টিভি সাবডোমেইন URL অবশ্যই http:// অথবা https:// দিয়ে শুরু হতে হবে।",
+    "Support & Helpline Numbers": "সাপোর্ট ও হেল্পলাইন নম্বরসমূহ",
+    "Add Number": "নম্বর যোগ করুন",
+    "e.g. Billing / Support / Sales": "যেমন: বিলিং / সাপোর্ট / নতুন সংযোগ",
+    "Add multiple named numbers for support, billing, sales, and complaints.": "সাপোর্ট, বিলিং, নতুন সংযোগ ও অভিযোগের জন্য নামসহ একাধিক নম্বর যোগ করুন।"
 }

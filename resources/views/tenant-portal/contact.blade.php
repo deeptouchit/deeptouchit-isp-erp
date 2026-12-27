@@ -326,6 +326,33 @@
         </div>
     @endif
 
+    {{-- Named Support & Helpline Numbers --}}
+    @php
+        $namedNumbers = collect($portal?->support_numbers ?? [])->filter(fn ($n) => is_array($n) && !empty($n['phone']))->values();
+    @endphp
+    @if($namedNumbers->isNotEmpty())
+        <div class="ct-zone-section" style="margin-top: 32px;">
+            <div class="ct-section-head" style="margin-bottom: 18px;">
+                <span class="ct-badge">{{ __('সাপোর্ট ও হেল্পলাইন') }}</span>
+                <h2 class="ct-section-title" style="font-size: 22px;">
+                    {{ __('সকল') }}
+                    <span class="ct-title-accent">{{ __('যোগাযোগ নম্বরসমূহ') }}</span>
+                </h2>
+            </div>
+            <div class="ct-info-grid">
+                @foreach($namedNumbers as $item)
+                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $item['phone']) }}" class="ct-info-card">
+                        <div class="ct-icon">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        </div>
+                        <p class="ct-label">{{ $item['label'] ?: __('সাপোর্ট') }}</p>
+                        <p class="ct-value" style="font-family: ui-monospace, monospace;">{{ $item['phone'] }}</p>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     {{-- Dynamic Coverage Areas (From Tenant Coverage Zones) --}}
     <div class="ct-zone-section">
         <div class="ct-section-head">

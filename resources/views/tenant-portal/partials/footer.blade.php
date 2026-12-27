@@ -46,6 +46,9 @@
                     @if(!empty($portalPhone ?? $tenant->phone))
                         <li>{{ __('হেল্পলাইন') }}: <span style="color: #f8fafc; font-weight: 600;">{{ $portalPhone ?? $tenant->phone }}</span></li>
                     @endif
+                    @foreach(collect($portal?->support_numbers ?? [])->filter(fn ($n) => is_array($n) && !empty($n['phone']))->take(3) as $supItem)
+                        <li>{{ $supItem['label'] ?: __('সাপোর্ট') }}: <span style="color: #f8fafc; font-weight: 600;">{{ $supItem['phone'] }}</span></li>
+                    @endforeach
                     @if(!empty($portalEmail ?? $tenant->email))
                         <li>{{ __('ইমেইল') }}: <span style="color: #f8fafc; font-weight: 600;">{{ $portalEmail ?? $tenant->email }}</span></li>
                     @endif

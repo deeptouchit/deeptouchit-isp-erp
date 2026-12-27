@@ -18,6 +18,7 @@ class TenantPortalSetting extends Model
         'footer_logo',
         'hero_slides',
         'portal_phone',
+        'support_numbers',
         'portal_email',
         'portal_address',
         'footer_description',
@@ -56,6 +57,7 @@ class TenantPortalSetting extends Model
 
     protected $casts = [
         'hero_slides' => 'array',
+        'support_numbers' => 'array',
         'ftp_custom_servers' => 'array',
         'live_tv_servers' => 'array',
         'live_tv_dns_verified_at' => 'datetime',

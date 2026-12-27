@@ -8475,5 +8475,9 @@
     "Dedicated HTTP Subdomain (BDIX)": "Dedicated HTTP Subdomain (BDIX)",
     "Live TV Subdomain URL": "Live TV Subdomain URL",
     "Use http:// (not https://) for direct BDIX playback without mixed-content blocking.": "Use http:// (not https://) for direct BDIX playback without mixed-content blocking.",
-    "Live TV Subdomain URL must start with http:// or https://.": "Live TV Subdomain URL must start with http:// or https://."
+    "Live TV Subdomain URL must start with http:// or https://.": "Live TV Subdomain URL must start with http:// or https://.",
+    "Support & Helpline Numbers": "Support & Helpline Numbers",
+    "Add Number": "Add Number",
+    "e.g. Billing / Support / Sales": "e.g. Billing / Support / Sales",
+    "Add multiple named numbers for support, billing, sales, and complaints.": "Add multiple named numbers for support, billing, sales, and complaints."
 }

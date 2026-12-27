@@ -68,6 +68,9 @@ class TenantPortalSettingController extends Controller
             'hero_slides.*.image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
 
             'portal_phone' => ['nullable', 'string', 'max:50'],
+            'support_numbers' => ['nullable', 'array', 'max:15'],
+            'support_numbers.*.label' => ['nullable', 'string', 'max:100'],
+            'support_numbers.*.phone' => ['nullable', 'string', 'max:40'],
             'portal_email' => ['nullable', 'email', 'max:255'],
             'portal_address' => ['nullable', 'string', 'max:500'],
             'footer_description' => ['nullable', 'string', 'max:1000'],
@@ -161,6 +164,21 @@ class TenantPortalSettingController extends Controller
             ];
         }
         $data['ftp_custom_servers'] = $ftpRows;
+
+        // Clean named support/helpline phone numbers
+        $supportNumberRows = [];
+        foreach (($validated['support_numbers'] ?? []) as $row) {
+            $label = trim((string) ($row['label'] ?? ''));
+            $phone = trim((string) ($row['phone'] ?? ''));
+            if ($phone === '') {
+                continue;
+            }
+            $supportNumberRows[] = [
+                'label' => $label !== '' ? $label : 'Support',
+                'phone' => $phone,
+            ];
+        }
+        $data['support_numbers'] = $supportNumberRows;
 
         // Clean Live TV server rows
         $tvRows = [];

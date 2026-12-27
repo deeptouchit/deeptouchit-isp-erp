@@ -103,6 +103,11 @@
         $tvRows = [['label' => '', 'base_url' => '']];
     }
 
+    $supportNumberRows = old('support_numbers', $setting->support_numbers ?: []);
+    if (empty($supportNumberRows)) {
+        $supportNumberRows = [['label' => '', 'phone' => '']];
+    }
+
     $activeSlideCount = collect($setting->hero_slides ?? [])->filter(fn ($s) => is_array($s) && !empty($s['is_active']))->count();
     $ftpCount = collect($setting->ftp_custom_servers ?? [])->filter(fn ($r) => is_array($r) && !empty($r['url']))->count();
     $tvCount = collect($setting->live_tv_servers ?? [])->filter(fn ($r) => is_array($r) && !empty($r['base_url']))->count();
@@ -124,7 +129,7 @@
                 $initialTab = 'slider';
                 break;
             }
-            if (in_array($key, ['portal_phone', 'portal_email', 'portal_address', 'footer_description', 'facebook_url', 'whatsapp_number', 'messenger_url', 'youtube_url', 'google_map_embed_url', 'office_hours'], true)) {
+            if (in_array($key, ['portal_phone', 'portal_email', 'portal_address', 'footer_description', 'facebook_url', 'whatsapp_number', 'messenger_url', 'youtube_url', 'google_map_embed_url', 'office_hours'], true) || str_starts_with($key, 'support_numbers')) {
                 $initialTab = 'contact';
                 break;
             }
@@ -541,6 +546,29 @@
                 </div>
             </div>
 
+            <div class="pt-4 border-t border-slate-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xs font-bold text-slate-800">{{ __('Support & Helpline Numbers') }}</h2>
+                        <p class="text-[11px] text-slate-500">{{ __('Add multiple named numbers for support, billing, sales, and complaints.') }}</p>
+                    </div>
+                    <button type="button" id="addSupportNumBtn" class="h-[30px] px-3 rounded-lg bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-cyan-700 text-[11px] font-semibold cursor-pointer">
+                        + {{ __('Add Number') }}
+                    </button>
+                </div>
+                <div id="supportNumbersWrap" class="space-y-2">
+                    @foreach($supportNumberRows as $i => $row)
+                        <div class="support-num-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <input type="text" name="support_numbers[{{ $i }}][label]" value="{{ $row['label'] ?? '' }}" placeholder="{{ __('e.g. Billing / Support / Sales') }}" class="sm:col-span-5 h-[34px] bg-slate-50 px-3 rounded-lg border border-slate-200 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                            <div class="sm:col-span-7 flex items-center gap-1.5">
+                                <input type="text" name="support_numbers[{{ $i }}][phone]" value="{{ $row['phone'] ?? '' }}" placeholder="01XXXXXXXXX" class="flex-1 h-[34px] bg-slate-50 px-3 rounded-lg border border-slate-200 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                                <button type="button" class="remove-row-btn h-[34px] w-[34px] rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm cursor-pointer flex-shrink-0">&times;</button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
             <div class="pt-4 border-t border-slate-100">
                 <h2 class="text-xs font-bold text-slate-800 mb-3">{{ __('Social Media & Messaging') }}</h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -821,6 +849,8 @@ document.addEventListener('DOMContentLoaded', function () {
         'badge' => __('Badge'),
         'serverLabel' => __('Server Label'),
         'baseUrl' => __('Base URL'),
+        'supportLabelPh' => __('e.g. Billing / Support / Sales'),
+        'phonePh' => __('Phone Number'),
     ]);
 
     // Accent color picker sync
@@ -918,6 +948,22 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // Dynamic Support Number rows
+    const supWrap = document.getElementById('supportNumbersWrap');
+    const addSupBtn = document.getElementById('addSupportNumBtn');
+    if (supWrap && addSupBtn) {
+        addSupBtn.addEventListener('click', function () {
+            const idx = supWrap.querySelectorAll('.support-num-row').length;
+            if (idx >= 15) return;
+            const row = document.createElement('div');
+            row.className = 'support-num-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center';
+            row.innerHTML =
+                `<input type="text" name="support_numbers[${idx}][label]" placeholder="${i18n.supportLabelPh}" class="sm:col-span-5 h-[34px] bg-slate-50 px-3 rounded-lg border border-slate-200 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">` +
+                `<div class="sm:col-span-7 flex items-center gap-1.5"><input type="text" name="support_numbers[${idx}][phone]" placeholder="01XXXXXXXXX" class="flex-1 h-[34px] bg-slate-50 px-3 rounded-lg border border-slate-200 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden"><button type="button" class="remove-row-btn h-[34px] w-[34px] rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm cursor-pointer flex-shrink-0">&times;</button></div>`;
+            supWrap.appendChild(row);
+        });
+    }
+
     // Dynamic FTP rows
     const ftpWrap = document.getElementById('ftpRowsWrap');
     const addFtpBtn = document.getElementById('addFtpRowBtn');
@@ -963,7 +1009,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         const btn = e.target.closest('.remove-row-btn');
         if (!btn) return;
-        const row = btn.closest('.ftp-row, .tv-row');
+        const row = btn.closest('.ftp-row, .tv-row, .support-num-row');
         if (row && row.parentElement && row.parentElement.children.length > 1) {
             row.remove();
         }
