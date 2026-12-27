@@ -54,12 +54,15 @@ class CustomerPortalAuthController extends Controller
         $credentials = $request->validate([
             'login_identifier' => ['required', 'string', 'max:190'],
             'password' => ['required', 'string', 'max:255'],
+        ], [
+            'login_identifier.required' => __('কাস্টমার আইডি অথবা ইমেইল লিখুন।'),
+            'login_identifier.max' => __('কাস্টমার আইডি অথবা ইমেইলটি অতিরিক্ত বড়।'),
+            'password.required' => __('পাসওয়ার্ড লিখুন।'),
         ]);
 
         $identifier = trim($credentials['login_identifier']);
         $account = TenantCustomerAccount::query()
             ->where('tenant_id', $tenant->id)
-            ->where('status', 'active')
             ->where(function ($query) use ($identifier): void {
                 $query->where('login_identifier', $identifier)
                     ->orWhereHas('customer', function ($customerQuery) use ($identifier): void {
@@ -67,14 +70,44 @@ class CustomerPortalAuthController extends Controller
                     });
             })
             ->first();
+
         $guard = Auth::guard('customer');
-        $authenticated = $account && Hash::check($credentials['password'], $account->password);
-        if (!$authenticated || !$account || !$account->isActive()) {
+
+        if (! $account) {
             app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_LOGIN_FAILED');
             $guard->logoutCurrentDevice();
             $request->session()->forget('customer_password_fingerprint');
             throw ValidationException::withMessages([
-                'login_identifier' => 'The login details are invalid for this ISP.',
+                'login_identifier' => __('এই কাস্টমার আইডি অথবা ইমেইলটি পাওয়া যায়নি। সঠিক তথ্য দিয়ে আবার চেষ্টা করুন।'),
+            ]);
+        }
+
+        if ($account->status === 'disabled') {
+            app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_LOGIN_FAILED', $account);
+            $guard->logoutCurrentDevice();
+            $request->session()->forget('customer_password_fingerprint');
+            throw ValidationException::withMessages([
+                'login_identifier' => __('আপনার পোর্টাল অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।'),
+            ]);
+        }
+
+        if (! $account->isActive()) {
+            app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_LOGIN_FAILED', $account);
+            $guard->logoutCurrentDevice();
+            $request->session()->forget('customer_password_fingerprint');
+            throw ValidationException::withMessages([
+                'login_identifier' => __('আপনার পোর্টাল অ্যাকাউন্টটি এখনো সক্রিয় করা হয়নি। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।'),
+            ]);
+        }
+
+        if (! Hash::check($credentials['password'], $account->password)) {
+            app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_LOGIN_FAILED', $account);
+            $guard->logoutCurrentDevice();
+            $request->session()->forget('customer_password_fingerprint');
+            throw ValidationException::withMessages([
+                'password' => $account->force_password_change
+                    ? __('পাসওয়ার্ডটি সঠিক নয়। প্রথমবার লগইন করলে আপনার নিবন্ধিত মোবাইল নম্বরটি পাসওয়ার্ড হিসেবে ব্যবহার করুন।')
+                    : __('পাসওয়ার্ডটি সঠিক নয়। সঠিক পাসওয়ার্ড দিন অথবা "পাসওয়ার্ড ভুলে গেছেন?" থেকে রিসেট করুন।'),
             ]);
         }
 
