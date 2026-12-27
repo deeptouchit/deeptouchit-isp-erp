@@ -254,8 +254,23 @@
         @media (max-width: 1023px) {
             .tv-topbar {
                 position: relative;
-                padding: 8px 10px;
+                padding: 10px 10px 8px 10px;
                 gap: 8px;
+            }
+            .tv-brand-wrap {
+                width: 100%;
+                justify-content: space-between;
+                align-items: center;
+                padding-bottom: 2px;
+            }
+            .tv-brand-logo {
+                height: 28px;
+                max-width: 195px;
+            }
+            .tv-live-pill {
+                padding: 3px 10px;
+                font-size: 11px;
+                flex-shrink: 0;
             }
             .tv-server-tabs {
                 width: 100%;
