@@ -1,23 +1,239 @@
 @extends('customer-portal.layouts.app')
 
-@section('title', __('Payment Checkout'))
+@section('title', __('পেমেন্ট চেকআউট'))
+
+@push('styles')
+<style>
+    .cko-hero {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 4px;
+    }
+    .cko-hero-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+    .cko-back {
+        width: 34px;
+        height: 34px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        flex-shrink: 0;
+    }
+    .cko-hero-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1.4;
+        padding: 1px 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .cko-hero-sub {
+        margin: 0;
+        font-size: 11.5px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #bae6fd;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .cko-hero-right {
+        text-align: right;
+        flex-shrink: 0;
+    }
+    .cko-hero-lbl {
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #bae6fd;
+        letter-spacing: 0.04em;
+    }
+    .cko-hero-amt {
+        font-size: 17px;
+        font-weight: 800;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #ffffff;
+    }
+    .cko-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 10px 26px -14px rgba(7, 25, 47, 0.16);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .cko-section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .cko-section-title {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        line-height: 1.4;
+    }
+    .cko-section-title i { color: #0284c7; }
+    .cko-badge {
+        padding: 3px 10px;
+        border-radius: 9999px;
+        font-size: 10.5px;
+        font-weight: 700;
+        background: #f0f9ff;
+        color: #0369a1;
+        border: 1px solid #bae6fd;
+        text-transform: capitalize;
+        white-space: nowrap;
+    }
+    .cko-dl {
+        margin: 0;
+        padding: 0;
+    }
+    .cko-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 12.5px;
+    }
+    .cko-row:last-child { border-bottom: 0; }
+    .cko-row dt { color: #64748b; flex-shrink: 0; }
+    .cko-row dd {
+        margin: 0;
+        font-weight: 700;
+        color: #0f172a;
+        text-align: right;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .cko-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .cko-due { color: #be123c !important; }
+    .cko-total {
+        padding-top: 11px;
+        margin-top: 4px;
+        border-top: 1px dashed #cbd5e1;
+    }
+    .cko-total dt { font-weight: 800; color: #0f172a; font-size: 13.5px; }
+    .cko-total dd { font-weight: 800; color: #0369a1; font-size: 15px; }
+    .cko-gw-wrap {
+        padding-top: 12px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .cko-gw-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+    .cko-gw-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .checkout-gw-btn {
+        border-radius: 11px;
+        padding: 10px 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        background: #f8fafc;
+        border: 1.5px solid #e2e8f0;
+        color: #334155;
+        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .checkout-gw-btn:hover { border-color: #7dd3fc; }
+    .checkout-gw-btn.is-selected {
+        background: #f0f9ff;
+        border-color: #0284c7;
+        color: #0c4a6e;
+        box-shadow: 0 4px 12px -4px rgba(2, 132, 199, 0.35);
+    }
+    .checkout-gw-btn img {
+        height: 24px;
+        width: auto;
+        object-fit: contain;
+    }
+    .checkout-gw-btn span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .cko-submit {
+        width: 100%;
+        height: 46px;
+        border: 0;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        color: #ffffff;
+        font-size: 14.5px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        box-shadow: 0 10px 20px -8px rgba(2, 132, 199, 0.55);
+        transition: opacity 0.15s ease;
+    }
+    .cko-submit:hover { opacity: 0.96; }
+    @media (max-width: 420px) {
+        .cko-gw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+</style>
+@endpush
 
 @section('hero')
-<div class="flex items-center justify-between gap-3 pb-1">
-    <div class="min-w-0 flex items-center gap-2.5">
+<div class="cko-hero">
+    <div class="cko-hero-left">
         <a href="{{ route('customer.portal.invoices') }}"
-           aria-label="{{ __('Back') }}"
-           class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition flex-shrink-0">
-            <i class="fas fa-arrow-left text-xs"></i>
+           aria-label="{{ __('ফিরে যান') }}"
+           class="cko-back">
+            <i class="fas fa-arrow-left" style="font-size: 12px;"></i>
         </a>
-        <div class="min-w-0">
-            <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight truncate">{{ __('Payment Checkout') }}</h2>
-            <p class="text-[11px] text-pink-100/95 font-mono truncate">#{{ $invoice->invoice_no }}</p>
+        <div style="min-width: 0;">
+            <h2 class="cko-hero-title">{{ __('পেমেন্ট চেকআউট') }}</h2>
+            <p class="cko-hero-sub">#{{ $invoice->invoice_no }}</p>
         </div>
     </div>
-    <div class="text-right flex-shrink-0">
-        <span class="block text-[10px] text-pink-100/90 uppercase font-bold">{{ __('Payable') }}</span>
-        <span class="text-base sm:text-lg font-extrabold font-mono text-white">@currency($intent->amount)</span>
+    <div class="cko-hero-right">
+        <span class="cko-hero-lbl">{{ __('প্রদেয়') }}</span>
+        <span class="cko-hero-amt">@currency($intent->amount)</span>
     </div>
 </div>
 @endsection
@@ -32,102 +248,100 @@
 <section>
     <form method="POST"
           action="{{ route('customer.portal.payment.confirm', ['intent' => $intent->id]) }}"
-          class="rounded-2xl bg-white border border-pink-100/90 p-4 sm:p-5 shadow-md space-y-4">
+          class="cko-card"
+          novalidate>
         @csrf
         <input type="hidden" id="checkout-selected-gateway" name="gateway" value="{{ $intent->gateway }}">
 
-        {{-- Invoice & Customer Summary --}}
-        <div class="space-y-3">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-pink-100">
-                <p class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <i class="fas fa-file-invoice text-[#d80e6e]"></i>
-                    <span>{{ __('Invoice Details') }}</span>
+        <div>
+            <div class="cko-section-head">
+                <p class="cko-section-title">
+                    <i class="fas fa-file-invoice"></i>
+                    <span>{{ __('ইনভয়েসের বিবরণ') }}</span>
                 </p>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-[#d80e6e] border border-pink-200 capitalize">
+                <span class="cko-badge">
                     {{ __($invoice->status_badge['label'] ?? ucfirst((string) $invoice->status)) }}
                 </span>
             </div>
 
-            <dl class="divide-y divide-slate-100 text-xs">
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('ID') }}</dt>
-                    <dd class="font-bold font-mono text-slate-800">{{ $customer?->customer_id ?? '—' }}</dd>
+            <dl class="cko-dl">
+                <div class="cko-row">
+                    <dt>{{ __('গ্রাহক আইডি') }}</dt>
+                    <dd class="cko-mono">{{ $customer?->customer_id ?? '—' }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Customer') }}</dt>
-                    <dd class="font-bold text-slate-800 text-right truncate">{{ $customer?->name ?? '—' }}</dd>
+                <div class="cko-row">
+                    <dt>{{ __('গ্রাহকের নাম') }}</dt>
+                    <dd>{{ $customer?->name ?? '—' }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Mobile') }}</dt>
-                    <dd class="font-bold font-mono text-slate-800">{{ $customer?->phone ?: '—' }}</dd>
+                <div class="cko-row">
+                    <dt>{{ __('মোবাইল নম্বর') }}</dt>
+                    <dd class="cko-mono">{{ $customer?->phone ?: '—' }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Reseller') }}</dt>
-                    <dd class="font-semibold text-slate-800 text-right truncate">{{ $customer?->reseller?->name ?? __('Direct ISP') }}</dd>
+                <div class="cko-row">
+                    <dt>{{ __('রিসেলার') }}</dt>
+                    <dd>{{ $customer?->reseller?->name ?? __('ডাইরেক্ট ISP') }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Area / Zone') }}</dt>
-                    <dd class="font-semibold text-slate-800 text-right truncate">{{ $zoneName }}</dd>
+                <div class="cko-row">
+                    <dt>{{ __('এলাকা / জোন') }}</dt>
+                    <dd>{{ $zoneName }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Date') }}</dt>
-                    <dd class="font-semibold text-slate-700">{{ $invoice->issue_date?->format('d M Y') ?? '—' }}</dd>
+                <div class="cko-row">
+                    <dt>{{ __('তারিখ') }}</dt>
+                    <dd>{{ $invoice->issue_date?->format('d M Y') ?? '—' }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Invoice') }}</dt>
-                    <dd class="font-bold font-mono text-slate-800">#{{ $invoice->invoice_no }}</dd>
+                <div class="cko-row">
+                    <dt>{{ __('ইনভয়েস নম্বর') }}</dt>
+                    <dd class="cko-mono">#{{ $invoice->invoice_no }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Billing Month') }}</dt>
-                    <dd class="font-semibold font-mono text-slate-800">{{ $invoice->billing_month ?: ($invoice->issue_date?->format('M Y') ?? '—') }}</dd>
+                <div class="cko-row">
+                    <dt>{{ __('বিলিং মাস') }}</dt>
+                    <dd class="cko-mono">{{ $invoice->billing_month ?: ($invoice->issue_date?->format('M Y') ?? '—') }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Package') }}</dt>
-                    <dd class="font-semibold text-slate-800 text-right truncate">{{ $customer?->package_display_name ?: '—' }}</dd>
+                <div class="cko-row">
+                    <dt>{{ __('প্যাকেজ') }}</dt>
+                    <dd>{{ $customer?->package_display_name ?: '—' }}</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Price') }}</dt>
-                    <dd class="font-bold font-mono text-slate-800">@currency($packagePrice)</dd>
+                <div class="cko-row">
+                    <dt>{{ __('মাসিক মূল্য') }}</dt>
+                    <dd class="cko-mono">@currency($packagePrice)</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Due') }}</dt>
-                    <dd class="font-bold font-mono text-[#c20d65]">@currency($invoice->due_amount ?? $intent->amount)</dd>
+                <div class="cko-row">
+                    <dt>{{ __('বকেয়া') }}</dt>
+                    <dd class="cko-mono cko-due">@currency($invoice->due_amount ?? $intent->amount)</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-1.5">
-                    <dt class="text-slate-500">{{ __('Subtotal') }}</dt>
-                    <dd class="font-bold font-mono text-slate-800">@currency($invoice->amount ?? $invoice->total_payable ?? $intent->amount)</dd>
+                <div class="cko-row">
+                    <dt>{{ __('সাবটোটাল') }}</dt>
+                    <dd class="cko-mono">@currency($invoice->amount ?? $invoice->total_payable ?? $intent->amount)</dd>
                 </div>
-                <div class="flex items-center justify-between gap-3 pt-2">
-                    <dt class="font-extrabold text-slate-900">{{ __('Total Amount') }}</dt>
-                    <dd class="font-extrabold font-mono text-[#c20d65] text-sm">@currency($invoice->total_payable ?? $intent->amount)</dd>
+                <div class="cko-row cko-total">
+                    <dt>{{ __('মোট প্রদেয় টাকা') }}</dt>
+                    <dd class="cko-mono">@currency($invoice->total_payable ?? $intent->amount)</dd>
                 </div>
             </dl>
         </div>
 
-        {{-- Select Payment Method --}}
         @if(!empty($gateways))
-            <div class="space-y-2 pt-2 border-t border-pink-100">
-                <p class="text-xs font-extrabold text-slate-800">{{ __('Select Payment Method') }}</p>
-                <div class="grid grid-cols-3 gap-2" id="checkout-gateway-grid">
+            <div class="cko-gw-wrap">
+                <p class="cko-gw-title">{{ __('পেমেন্ট মাধ্যম নির্বাচন করুন') }}</p>
+                <div class="cko-gw-grid" id="checkout-gateway-grid">
                     @foreach($gateways as $gwSlug => $gw)
                         @php($isSelected = strtolower((string) $gwSlug) === strtolower((string) $intent->gateway))
                         <button type="button"
                                 data-checkout-gw="{{ $gwSlug }}"
-                                class="checkout-gw-btn relative rounded-xl px-1.5 py-2 flex flex-col items-center justify-center gap-1 text-[10.5px] font-bold transition cursor-pointer {{ $isSelected ? 'bg-[#fff5fa] border-2 border-[#ec0075] text-slate-900 shadow-xs' : 'bg-white border border-pink-100 text-slate-700 hover:border-pink-200' }}">
+                                class="checkout-gw-btn {{ $isSelected ? 'is-selected' : '' }}">
                             @if(!empty($gw['logo_url']))
-                                <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}" class="h-6 w-auto object-contain">
+                                <img src="{{ $gw['logo_url'] }}" alt="{{ $gw['name'] }}">
                             @endif
-                            <span class="truncate max-w-full">{{ $gw['name'] ?? strtoupper($gwSlug) }}</span>
+                            <span>{{ $gw['name'] ?? strtoupper($gwSlug) }}</span>
                         </button>
                     @endforeach
                 </div>
             </div>
         @endif
 
-        <button type="submit"
-                class="w-full h-11 rounded-xl bg-gradient-to-r from-[#d80e6e] to-[#a9106b] hover:opacity-95 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
-            <i class="fas fa-paper-plane text-xs"></i>
-            <span>{{ __('Pay Now') }} (@currency($intent->amount))</span>
+        <button type="submit" class="cko-submit">
+            <i class="fas fa-lock" style="font-size: 12px;"></i>
+            <span>{{ __('এখনই পরিশোধ করুন') }} (@currency($intent->amount))</span>
         </button>
     </form>
 </section>
@@ -146,16 +360,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!gw) return;
             hiddenInput.value = gw;
             buttons.forEach(function (other) {
-                var active = other === btn;
-                other.classList.toggle('bg-[#fff5fa]', active);
-                other.classList.toggle('border-2', active);
-                other.classList.toggle('border-[#ec0075]', active);
-                other.classList.toggle('text-slate-900', active);
-                other.classList.toggle('shadow-xs', active);
-                other.classList.toggle('bg-white', !active);
-                other.classList.toggle('border', !active);
-                other.classList.toggle('border-pink-100', !active);
-                other.classList.toggle('text-slate-700', !active);
+                other.classList.toggle('is-selected', other === btn);
             });
         });
     });

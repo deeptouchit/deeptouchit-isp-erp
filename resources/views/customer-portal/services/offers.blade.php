@@ -1,98 +1,171 @@
 @extends('customer-portal.layouts.app')
 
-@section('title', __('Special Offers'))
+@section('title', __('বিশেষ অফারসমূহ'))
+
+@push('styles')
+<style>
+    .offp-hero {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 6px;
+    }
+    .offp-hero-icon {
+        width: 46px; height: 46px; border-radius: 14px;
+        background: rgba(255, 255, 255, 0.16); border: 1.5px solid rgba(255, 255, 255, 0.35);
+        color: #bae6fd; display: flex; align-items: center; justify-content: center;
+        font-size: 19px; flex-shrink: 0;
+    }
+    .offp-hero-kicker { margin: 0; font-size: 11px; color: #bae6fd; line-height: 1.4; }
+    .offp-hero-title { margin: 0; font-size: 18px; font-weight: 800; color: #ffffff; line-height: 1.4; padding: 1px 0; }
+    .offp-hero-sub { margin: 0; font-size: 11.5px; color: rgba(255, 255, 255, 0.86); line-height: 1.4; }
+    .offp-wrap { display: flex; flex-direction: column; gap: 12px; }
+    .offp-bar {
+        background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px;
+        padding: 13px 15px; box-shadow: 0 8px 20px -14px rgba(7, 25, 47, 0.15);
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .offp-bar-title { margin: 0; font-size: 13.5px; font-weight: 800; color: #0f172a; }
+    .offp-bar-sub { margin: 2px 0 0 0; font-size: 11.5px; color: #64748b; }
+    .offp-home-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        border-radius: 9999px; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        color: #ffffff; font-size: 12px; font-weight: 700;
+        padding: 8px 14px; text-decoration: none; white-space: nowrap;
+        box-shadow: 0 6px 14px -6px rgba(2, 132, 199, 0.5);
+    }
+    .offp-card {
+        background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px;
+        overflow: hidden; box-shadow: 0 8px 20px -14px rgba(7, 25, 47, 0.15);
+    }
+    .offp-thumb-wrap { position: relative; height: 165px; width: 100%; background: #f0f9ff; }
+    .offp-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .offp-badge {
+        display: inline-flex; align-items: center; border-radius: 9999px;
+        background: #0284c7; color: #ffffff; font-size: 10.5px; font-weight: 700;
+        padding: 4px 10px; white-space: nowrap;
+    }
+    .offp-badge-float { position: absolute; top: 10px; right: 10px; box-shadow: 0 4px 10px rgba(2, 132, 199, 0.35); }
+    .offp-body { padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+    .offp-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .offp-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .offp-tag-icon {
+        width: 38px; height: 38px; border-radius: 11px;
+        background: #f0f9ff; border: 1px solid #bae6fd; color: #0284c7;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .offp-title { margin: 0; font-size: 15px; font-weight: 800; color: #0f172a; line-height: 1.4; }
+    .offp-date { margin: 2px 0 0 0; font-size: 11.5px; color: #64748b; }
+    .offp-desc { margin: 0; font-size: 13px; color: #475569; line-height: 1.55; }
+    .offp-cta {
+        display: inline-flex; align-items: center; gap: 7px;
+        border-radius: 9999px; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        color: #ffffff; font-size: 12px; font-weight: 700;
+        padding: 8px 16px; text-decoration: none;
+        box-shadow: 0 6px 14px -6px rgba(2, 132, 199, 0.45);
+    }
+    .offp-empty {
+        background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 14px;
+        padding: 32px 18px; text-align: center;
+    }
+    .offp-empty-icon {
+        width: 48px; height: 48px; border-radius: 14px;
+        background: #f0f9ff; color: #0284c7;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 12px auto; font-size: 19px;
+    }
+    .offp-empty-title { margin: 0; font-size: 14.5px; font-weight: 800; color: #1e293b; }
+    .offp-empty-sub { margin: 4px 0 0 0; font-size: 12.5px; color: #64748b; }
+</style>
+@endpush
 
 @section('hero')
-<div class="flex items-center gap-3 pb-4">
-    <div class="w-12 h-12 rounded-full bg-white/20 border-2 border-white/70 text-white flex items-center justify-center text-lg shadow-sm flex-shrink-0">
+<div class="offp-hero">
+    <div class="offp-hero-icon" aria-hidden="true">
         <i class="fas fa-gift"></i>
     </div>
-    <div class="min-w-0">
-        <p class="text-[11px] text-pink-100/95 leading-tight">{{ __('Promotions & Deals') }}</p>
-        <h2 id="offers-title" class="text-base sm:text-lg font-extrabold text-white truncate leading-snug">{{ __('Special Offers') }}</h2>
-        <p class="text-[11px] text-pink-100/90">{{ __('Exclusive packages and renewal discounts for you') }}</p>
+    <div style="min-width: 0;">
+        <p class="offp-hero-kicker">{{ __('প্রোমোশন ও ডিসকাউন্ট') }}</p>
+        <h2 id="offers-title" class="offp-hero-title">{{ __('বিশেষ অফারসমূহ') }}</h2>
+        <p class="offp-hero-sub">{{ __('আপনার জন্য এক্সক্লুসিভ প্যাকেজ ও রিনিউয়াল ছাড়') }}</p>
     </div>
 </div>
 @endsection
 
 @section('content')
-<section class="space-y-3" aria-labelledby="offers-title">
-    <div class="rounded-2xl bg-white p-3.5 shadow-md border border-pink-100/80 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-            <p class="text-xs font-bold text-slate-800">{{ __('Available Offers') }}</p>
-            <p class="text-[11px] text-slate-500">{{ __(':count active offers', ['count' => $offers->total()]) }}</p>
+<section class="offp-wrap" aria-labelledby="offers-title">
+    <div class="offp-bar">
+        <div style="min-width: 0;">
+            <p class="offp-bar-title">{{ __('সক্রিয় অফারসমূহ') }}</p>
+            <p class="offp-bar-sub">{{ __(':count টি অফার চালু আছে', ['count' => $offers->total()]) }}</p>
         </div>
 
-        <a href="{{ route('customer.portal.dashboard') }}"
-           class="inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white text-[11px] font-bold px-3.5 py-2 shadow-sm transition whitespace-nowrap">
-            <i class="fas fa-home text-[10px]"></i>
-            <span>{{ __('Home') }}</span>
+        <a href="{{ route('customer.portal.dashboard') }}" class="offp-home-btn">
+            <i class="fas fa-home" style="font-size: 11px;"></i>
+            <span>{{ __('হোম') }}</span>
         </a>
     </div>
 
     @forelse($offers as $offer)
-        <article class="overflow-hidden rounded-2xl border border-pink-200/80 bg-white shadow-sm">
+        <article class="offp-card">
             @if($offer->thumbnail_url)
-                <div class="relative h-40 w-full bg-pink-50">
-                    <img src="{{ $offer->thumbnail_url }}"
-                         alt="{{ $offer->title }}"
-                         class="h-full w-full object-cover">
+                <div class="offp-thumb-wrap">
+                    <img src="{{ $offer->thumbnail_url }}" alt="{{ $offer->title }}">
                     @if($offer->badge_text || $offer->discount_text)
-                        <span class="absolute top-3 right-3 inline-flex items-center rounded-full bg-[#e10b72] text-white text-[10px] font-bold px-2.5 py-0.5 shadow-sm whitespace-nowrap">
+                        <span class="offp-badge offp-badge-float">
                             {{ $offer->discount_text ?: $offer->badge_text }}
                         </span>
                     @endif
                 </div>
             @endif
 
-            <div class="p-4 space-y-2.5 bg-gradient-to-br from-white to-pink-50/30">
-                <div class="flex items-start justify-between gap-2">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-9 h-9 rounded-xl bg-pink-100 text-[#c20d65] flex items-center justify-center flex-shrink-0">
-                            <i class="fas fa-tags text-sm"></i>
+            <div class="offp-body">
+                <div class="offp-top">
+                    <div class="offp-head-left">
+                        <span class="offp-tag-icon" aria-hidden="true">
+                            <i class="fas fa-tags" style="font-size: 14px;"></i>
                         </span>
-                        <div class="min-w-0">
-                            <h3 class="text-sm font-extrabold text-slate-800 leading-snug">{{ $offer->title }}</h3>
+                        <div style="min-width: 0;">
+                            <h3 class="offp-title">{{ $offer->title }}</h3>
                             @if($offer->ends_at)
-                                <p class="text-[11px] text-slate-500">{{ __('Valid until :date', ['date' => $offer->ends_at->format('d M Y')]) }}</p>
+                                <p class="offp-date">{{ __('মেয়াদ: :date পর্যন্ত', ['date' => $offer->ends_at->format('d M Y')]) }}</p>
                             @endif
                         </div>
                     </div>
 
                     @if(! $offer->thumbnail_url && ($offer->badge_text || $offer->discount_text))
-                        <span class="inline-flex items-center rounded-full bg-[#e10b72] text-white text-[10px] font-bold px-2.5 py-0.5 whitespace-nowrap">
+                        <span class="offp-badge">
                             {{ $offer->discount_text ?: $offer->badge_text }}
                         </span>
                     @endif
                 </div>
 
                 @if($offer->description)
-                    <p class="text-xs text-slate-600 leading-relaxed">{{ $offer->description }}</p>
+                    <p class="offp-desc">{{ $offer->description }}</p>
                 @endif
 
                 @if($offer->cta_url)
-                    <div class="pt-1">
-                        <a href="{{ $offer->cta_url }}"
-                           class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#e10b72] to-[#b50966] hover:opacity-95 text-white px-4 py-1.5 text-[11px] font-bold shadow-sm transition">
-                            <span>{{ $offer->cta_label ?: __('Claim Offer') }}</span>
-                            <i class="fas fa-arrow-right text-[9.5px]"></i>
+                    <div>
+                        <a href="{{ $offer->cta_url }}" class="offp-cta">
+                            <span>{{ $offer->cta_label ?: __('অফারটি নিন') }}</span>
+                            <i class="fas fa-arrow-right" style="font-size: 10px;"></i>
                         </a>
                     </div>
                 @endif
             </div>
         </article>
     @empty
-        <div class="rounded-2xl bg-white border border-dashed border-pink-200 p-8 text-center shadow-sm">
-            <div class="w-12 h-12 rounded-2xl bg-pink-50 text-[#c20d65] flex items-center justify-center mx-auto mb-3">
-                <i class="fas fa-gift text-lg"></i>
+        <div class="offp-empty">
+            <div class="offp-empty-icon" aria-hidden="true">
+                <i class="fas fa-gift"></i>
             </div>
-            <p class="text-sm font-bold text-slate-700">{{ __('No active offers right now.') }}</p>
-            <p class="mt-1 text-xs text-slate-500">{{ __('Check back later for special discounts and promotions.') }}</p>
+            <p class="offp-empty-title">{{ __('এই মুহূর্তে কোনো সক্রিয় অফার নেই।') }}</p>
+            <p class="offp-empty-sub">{{ __('বিশেষ ডিসকাউন্ট ও প্রোমোশনের জন্য পরে আবার চেক করুন।') }}</p>
         </div>
     @endforelse
 
     @if($offers->hasPages())
-        <div class="pt-1">
+        <div style="padding-top: 4px;">
             {{ $offers->links() }}
         </div>
     @endif

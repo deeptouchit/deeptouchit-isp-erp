@@ -1,66 +1,165 @@
 @extends('customer-portal.layouts.app')
 
-@section('title', __('Live Support Chat'))
+@section('title', __('লাইভ সাপোর্ট চ্যাট'))
+
+@push('styles')
+<style>
+    .tktc-hero {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 4px;
+    }
+    .tktc-hero-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .tktc-back {
+        width: 34px; height: 34px; border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #ffffff; display: flex; align-items: center; justify-content: center;
+        text-decoration: none; flex-shrink: 0;
+    }
+    .tktc-hero-title {
+        margin: 0; font-size: 16.5px; font-weight: 800; color: #ffffff;
+        line-height: 1.4; padding: 1px 0;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tktc-hero-sub {
+        margin: 0; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #bae6fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tktc-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        border-radius: 9999px; background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        padding: 4px 10px; font-size: 10.5px; font-weight: 700;
+        color: #ffffff; flex-shrink: 0; white-space: nowrap;
+    }
+    .tktc-dot { width: 6px; height: 6px; border-radius: 9999px; background: #34d399; display: inline-block; }
+    .tktc-shell {
+        background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px;
+        box-shadow: 0 10px 26px -14px rgba(7, 25, 47, 0.16);
+        overflow: hidden; display: flex; flex-direction: column;
+        min-height: 430px; max-height: 70vh;
+    }
+    .tktc-messages {
+        flex: 1; overflow-y: auto; padding: 14px;
+        display: flex; flex-direction: column; gap: 10px;
+        background: #f8fafc;
+    }
+    .tktc-row { display: flex; }
+    .tktc-row-me { justify-content: flex-end; }
+    .tktc-row-them { justify-content: flex-start; }
+    .tktc-bubble {
+        max-width: 82%; border-radius: 15px; padding: 9px 13px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .tktc-bubble-me {
+        background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        color: #ffffff; border-bottom-right-radius: 4px;
+    }
+    .tktc-bubble-them {
+        background: #ffffff; border: 1px solid #e2e8f0;
+        color: #1e293b; border-bottom-left-radius: 4px;
+    }
+    .tktc-msg-text {
+        margin: 0; font-size: 13px; line-height: 1.5; white-space: pre-line; word-break: break-word;
+    }
+    .tktc-msg-meta { margin: 4px 0 0 0; font-size: 10px; line-height: 1.3; }
+    .tktc-bubble-me .tktc-msg-meta { color: #e0f2fe; text-align: right; }
+    .tktc-bubble-them .tktc-msg-meta { color: #64748b; }
+    .tktc-empty { text-align: center; font-size: 12.5px; color: #64748b; padding: 28px 10px; margin: 0; }
+    .tktc-composer {
+        padding: 10px 12px; background: #ffffff; border-top: 1px solid #e2e8f0;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .tktc-input {
+        flex: 1; height: 42px; padding: 0 15px; border-radius: 9999px;
+        border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+        font-size: 14px; outline: none;
+    }
+    .tktc-input:focus {
+        background: #ffffff; border-color: #0284c7;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+    .tktc-send {
+        width: 42px; height: 42px; border-radius: 9999px; border: 0;
+        background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        color: #ffffff; display: flex; align-items: center; justify-content: center;
+        cursor: pointer; flex-shrink: 0;
+        box-shadow: 0 6px 14px -4px rgba(2, 132, 199, 0.5);
+    }
+    @media (max-width: 480px) {
+        .tktc-input { font-size: 16px; }
+    }
+</style>
+@endpush
 
 @section('hero')
-<div class="flex items-center justify-between gap-3 pb-1">
-    <div class="min-w-0 flex items-center gap-2.5">
+@php
+    $statusLabel = match ((string) $ticket->status) {
+        'open' => __('অপেক্ষমাণ'),
+        'in_progress' => __('চলমান'),
+        'resolved' => __('সমাধানকৃত'),
+        'closed' => __('বন্ধ'),
+        default => ucfirst((string) $ticket->status),
+    };
+@endphp
+<div class="tktc-hero">
+    <div class="tktc-hero-left">
         <a href="{{ route('customer.portal.tickets') }}"
-           aria-label="{{ __('Back') }}"
-           class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition flex-shrink-0">
-            <i class="fas fa-arrow-left text-xs"></i>
+           aria-label="{{ __('ফিরে যান') }}"
+           class="tktc-back">
+            <i class="fas fa-arrow-left" style="font-size: 12px;"></i>
         </a>
-        <div class="min-w-0">
-            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight truncate">{{ $ticket->subject }}</h2>
-            <p class="text-[11px] text-pink-100/95 font-mono truncate">#{{ $ticket->ticket_number }}</p>
+        <div style="min-width: 0;">
+            <h2 class="tktc-hero-title">{{ $ticket->subject }}</h2>
+            <p class="tktc-hero-sub">#{{ $ticket->ticket_number }}</p>
         </div>
     </div>
-    <span id="chat-status-badge" class="inline-flex items-center gap-1 rounded-full bg-white/20 border border-white/30 px-2.5 py-1 text-[10px] font-bold text-white capitalize flex-shrink-0">
-        <i class="fas fa-circle text-[6px] text-emerald-300"></i>
-        <span>{{ $ticket->status === 'open' ? __('Pending') : __($ticket->status === 'in_progress' ? 'In Progress' : ucfirst((string) $ticket->status)) }}</span>
+    <span id="chat-status-badge" class="tktc-badge">
+        <span class="tktc-dot"></span>
+        <span>{{ $statusLabel }}</span>
     </span>
 </div>
 @endsection
 
 @section('content')
-<section class="rounded-2xl bg-white border border-pink-100/90 shadow-md overflow-hidden flex flex-col" style="min-height: 420px; max-height: 72vh;">
-    {{-- Chat Messages --}}
-    <div id="chat-messages" class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3 bg-[#fdf7fb]/60">
+<section class="tktc-shell">
+    <div id="chat-messages" class="tktc-messages">
         @forelse($ticket->publicMessages as $message)
             @php($isCustomer = $message->sender_type === 'customer')
-            <div data-msg-id="{{ $message->id }}" class="flex {{ $isCustomer ? 'justify-end' : 'justify-start' }}">
-                <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 shadow-2xs {{ $isCustomer ? 'bg-[#d80e6e] text-white rounded-br-sm' : 'bg-white border border-pink-100 text-slate-800 rounded-bl-sm' }}">
-                    <p class="text-xs sm:text-[13px] whitespace-pre-line leading-relaxed">{{ $message->message }}</p>
-                    <p class="mt-1 text-[9.5px] {{ $isCustomer ? 'text-pink-100 text-right' : 'text-slate-400' }}">
-                        {{ $isCustomer ? __('You') : __('Support Team') }} &middot; {{ $message->created_at?->format('d M, h:i A') }}
+            <div data-msg-id="{{ $message->id }}" class="tktc-row {{ $isCustomer ? 'tktc-row-me' : 'tktc-row-them' }}">
+                <div class="tktc-bubble {{ $isCustomer ? 'tktc-bubble-me' : 'tktc-bubble-them' }}">
+                    <p class="tktc-msg-text">{{ $message->message }}</p>
+                    <p class="tktc-msg-meta">
+                        {{ $isCustomer ? __('আপনি') : __('সাপোর্ট টিম') }} &middot; {{ $message->created_at?->format('d M, h:i A') }}
                     </p>
                 </div>
             </div>
         @empty
-            <p id="chat-empty-state" class="text-center text-xs text-slate-500 py-8">{{ __('No messages yet. Start typing below.') }}</p>
+            <p id="chat-empty-state" class="tktc-empty">{{ __('এখনও কোনো বার্তা নেই। নিচে লিখে শুরু করুন।') }}</p>
         @endforelse
     </div>
 
-    {{-- Message Composer --}}
     <form id="chat-reply-form"
           data-no-global-loading="true"
           method="POST"
           action="{{ route('customer.portal.ticket.reply', ['ticket' => $ticket->id]) }}"
-          class="p-2.5 sm:p-3 bg-white border-t border-pink-100 flex items-center gap-2">
+          class="tktc-composer"
+          novalidate>
         @csrf
         <input id="chat-reply-input"
                name="message"
                type="text"
-               required
                maxlength="5000"
                autocomplete="off"
-               placeholder="{{ __('Type your message...') }}"
-               class="flex-1 h-10 px-3.5 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#d80e6e] focus:ring-2 focus:ring-pink-100 text-xs sm:text-sm text-slate-800 outline-none" />
+               placeholder="{{ __('আপনার বার্তা লিখুন...') }}"
+               class="tktc-input" />
         <button type="submit"
                 id="chat-send-btn"
-                aria-label="{{ __('Send') }}"
-                class="w-10 h-10 rounded-full bg-[#d80e6e] hover:bg-[#b90b5d] text-white flex items-center justify-center shadow-xs transition flex-shrink-0 cursor-pointer">
-            <i class="fas fa-paper-plane text-xs"></i>
+                aria-label="{{ __('পাঠান') }}"
+                class="tktc-send">
+            <i class="fas fa-paper-plane" style="font-size: 13px;"></i>
         </button>
     </form>
 </section>
@@ -76,9 +175,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!box || !form || !input) return;
 
-    function scrollToBottom() {
-        box.scrollTop = box.scrollHeight;
-    }
+    function scrollToBottom() { box.scrollTop = box.scrollHeight; }
     scrollToBottom();
 
     function getLastMessageId() {
@@ -94,18 +191,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var wrapper = document.createElement('div');
         wrapper.setAttribute('data-msg-id', msg.id);
-        wrapper.className = 'flex ' + (msg.is_customer ? 'justify-end' : 'justify-start');
+        wrapper.className = 'tktc-row ' + (msg.is_customer ? 'tktc-row-me' : 'tktc-row-them');
 
         var bubble = document.createElement('div');
-        bubble.className = 'max-w-[82%] rounded-2xl px-3.5 py-2.5 shadow-2xs ' + (msg.is_customer ? 'bg-[#d80e6e] text-white rounded-br-sm' : 'bg-white border border-pink-100 text-slate-800 rounded-bl-sm');
+        bubble.className = 'tktc-bubble ' + (msg.is_customer ? 'tktc-bubble-me' : 'tktc-bubble-them');
 
         var text = document.createElement('p');
-        text.className = 'text-xs sm:text-[13px] whitespace-pre-line leading-relaxed';
+        text.className = 'tktc-msg-text';
         text.textContent = msg.message;
 
         var meta = document.createElement('p');
-        meta.className = 'mt-1 text-[9.5px] ' + (msg.is_customer ? 'text-pink-100 text-right' : 'text-slate-400');
-        meta.textContent = (msg.is_customer ? @json(__('You')) : @json(__('Support Team'))) + ' · ' + msg.time;
+        meta.className = 'tktc-msg-meta';
+        meta.textContent = (msg.is_customer ? @json(__('আপনি')) : @json(__('সাপোর্ট টিম'))) + ' · ' + msg.time;
 
         bubble.appendChild(text);
         bubble.appendChild(meta);
@@ -131,9 +228,7 @@ document.addEventListener('DOMContentLoaded', function () {
         })
         .then(function (res) { return res.ok ? res.json() : Promise.reject(res); })
         .then(function (data) {
-            if (data && data.message) {
-                appendMessage(data.message);
-            }
+            if (data && data.message) appendMessage(data.message);
             input.value = '';
         })
         .catch(function () {
