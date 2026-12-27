@@ -1,4 +1,18 @@
 <!doctype html>
+@php
+    $portal = $portal ?? (isset($tenant) ? ($tenant->portalSetting ?? null) : null);
+    $brandName = $brandName ?? (isset($tenant) ? ($tenant->company_name ?: $tenant->name) : config('app.name'));
+    $displayBrandBn = $displayBrandBn ?? (trim((string) ($portal?->brand_name_bn ?? '')) ?: $brandName);
+    $portalLogoPath = trim((string) ($portal?->portal_logo ?? ''));
+    $footerLogoPath = trim((string) ($portal?->footer_logo ?? ''));
+    $faviconPath = trim((string) ($portal?->favicon ?? ''));
+    $logoUrl = $logoUrl ?? ($portalLogoPath !== '' ? asset('storage/' . ltrim($portalLogoPath, '/')) : asset('images/tenant-portal/bnlogo.png'));
+    $footerLogoUrl = $footerLogoUrl ?? ($footerLogoPath !== '' ? asset('storage/' . ltrim($footerLogoPath, '/')) : $logoUrl);
+    $faviconUrl = $faviconUrl ?? ($faviconPath !== '' ? asset('storage/' . ltrim($faviconPath, '/')) : null);
+    $portalPhone = $portalPhone ?? trim((string) ($portal?->portal_phone ?: ($tenant->phone ?? '')));
+    $portalEmail = $portalEmail ?? trim((string) ($portal?->portal_email ?: ($tenant->email ?? '')));
+    $portalAddress = $portalAddress ?? trim((string) ($portal?->portal_address ?: ($tenant->address ?? '')));
+@endphp
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
@@ -7,7 +21,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <title>@yield('title', ($portal?->meta_title ?: ($displayBrandBn ?? ($tenant->company_name ?? $tenant->name))))</title>
+    <title>@yield('title', ($portal?->meta_title ?: $displayBrandBn))</title>
     @if(!empty($portal?->meta_description))
         <meta name="description" content="{{ $portal->meta_description }}">
     @endif
