@@ -1,9 +1,17 @@
 {{-- Top Navigation Bar --}}
 <header class="pp-header sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3" style="padding-top: 10px; padding-bottom: 10px;">
-        {{-- Brand Logo (Dynamic from Tenant Portal Settings) --}}
-        <a href="{{ $homeUrl }}" class="flex items-center min-w-0 shrink-0">
-            <img src="{{ $logoUrl ?? asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $displayBrandBn ?? $brandName }}" class="h-9 sm:h-11 w-auto max-w-[160px] sm:max-w-[200px] object-contain flex-shrink-0">
+        {{-- Brand Logo & Name (Dynamic from Tenant Portal Settings) --}}
+        @php
+            $headerBrandLabel = trim((string) ($displayBrandBn ?? ($brandName ?? '')));
+        @endphp
+        <a href="{{ $homeUrl }}" class="flex items-center min-w-0 shrink" style="gap: 8px; text-decoration: none;">
+            <img src="{{ $logoUrl ?? asset('images/tenant-portal/bnlogo.png') }}" alt="{{ $headerBrandLabel }}" class="h-9 sm:h-10 w-auto object-contain flex-shrink-0" style="max-width: 140px;">
+            @if($headerBrandLabel !== '')
+                <span class="min-w-0" style="font-size: 16px; font-weight: 800; color: #0f172a; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    {{ $headerBrandLabel }}
+                </span>
+            @endif
         </a>
 
         {{-- Desktop Navigation (Pill Container) --}}
