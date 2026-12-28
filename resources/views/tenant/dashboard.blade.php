@@ -720,10 +720,14 @@ function dashboardCollectionTrend(config) {
             if (!canvas || !this.hasData || typeof Chart === 'undefined') return;
             const ctx = canvas.getContext('2d');
             const isDark = document.documentElement.classList.contains('dark');
-            const labels = this.bars.map(b => b.label || '');
-            const values = this.bars.map(b => Number(b.amount || 0));
-            const formatted = this.bars.map(b => b.formatted || String(b.amount || 0));
-            const dates = this.bars.map(b => b.date || b.label || '');
+            const rawBars = this.bars.map(b => ({
+                label: b.label || '',
+                date: b.date || b.label || '',
+                amount: Number(b.amount || 0),
+                formatted: b.formatted || ('BDT ' + Number(b.amount || 0).toLocaleString()),
+            }));
+            const labels = rawBars.map(b => b.label);
+            const values = rawBars.map(b => b.amount);
 
             const maxVal = Math.max(0, ...values);
             const barGrad = ctx.createLinearGradient(0, 0, 0, 200);
@@ -736,15 +740,20 @@ function dashboardCollectionTrend(config) {
 
             const bgColors = values.map(v => (maxVal > 0 && v === maxVal) ? peakGrad : barGrad);
 
-            if (this.chartInstance) {
-                this.chartInstance.data.labels = labels;
-                this.chartInstance.data.datasets[0].data = values;
-                this.chartInstance.data.datasets[0].backgroundColor = bgColors;
-                this.chartInstance.update('none');
+            // Store Chart.js instance outside Alpine's reactive Proxy so hover tooltips work cleanly.
+            window.__dashTrendBars = rawBars;
+            if (window.__dashTrendChart && window.__dashTrendChart.canvas === canvas) {
+                window.__dashTrendChart.data.labels = labels;
+                window.__dashTrendChart.data.datasets[0].data = values;
+                window.__dashTrendChart.data.datasets[0].backgroundColor = bgColors;
+                window.__dashTrendChart.update('none');
                 return;
             }
+            if (window.__dashTrendChart) {
+                try { window.__dashTrendChart.destroy(); } catch (e) {}
+            }
 
-            this.chartInstance = new Chart(ctx, {
+            window.__dashTrendChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
                     labels,
@@ -772,6 +781,7 @@ function dashboardCollectionTrend(config) {
                     plugins: {
                         legend: { display: false },
                         tooltip: {
+                            enabled: true,
                             backgroundColor: 'rgba(15, 23, 42, 0.94)',
                             titleColor: '#94a3b8',
                             bodyColor: '#6ee7b7',
@@ -781,8 +791,14 @@ function dashboardCollectionTrend(config) {
                             cornerRadius: 8,
                             displayColors: false,
                             callbacks: {
-                                title: (items) => dates[items[0]?.dataIndex] || '',
-                                label: (item) => formatted[item.dataIndex] || '',
+                                title: (items) => {
+                                    const idx = items[0]?.dataIndex ?? -1;
+                                    return (window.__dashTrendBars && window.__dashTrendBars[idx]?.date) || '';
+                                },
+                                label: (item) => {
+                                    const idx = item?.dataIndex ?? -1;
+                                    return (window.__dashTrendBars && window.__dashTrendBars[idx]?.formatted) || '';
+                                },
                             }
                         }
                     },
