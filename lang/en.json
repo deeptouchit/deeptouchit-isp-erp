@@ -8565,5 +8565,21 @@
     "SMS Charge": "SMS Charge",
     "Sajedur Rahman Saju": "Sajedur Rahman Saju",
     "Salzar Rahman Sabu": "Salzar Rahman Sabu",
-    "Sohel Rana": "Sohel Rana"
+    "Sohel Rana": "Sohel Rana",
+    "Add Payroll": "Add Payroll",
+    "Add Payroll Sheet": "Add Payroll Sheet",
+    "Edit Payroll Sheet": "Edit Payroll Sheet",
+    "Edit Staff Advance": "Edit Staff Advance",
+    "Salary Month": "Salary Month",
+    "Update": "Update",
+    "Delete this payroll sheet? Any linked advances will be restored to pending.": "Delete this payroll sheet? Any linked advances will be restored to pending.",
+    "Delete this advance record?": "Delete this advance record?",
+    "Cannot edit an advance that has already been deducted from payroll.": "Cannot edit an advance that has already been deducted from payroll.",
+    "Cannot delete an advance that has already been deducted from payroll.": "Cannot delete an advance that has already been deducted from payroll.",
+    "Advance :voucher updated.": "Advance :voucher updated.",
+    "Advance :voucher deleted.": "Advance :voucher deleted.",
+    "A payroll sheet already exists for this staff member and month.": "A payroll sheet already exists for this staff member and month.",
+    "Payroll sheet created for :name (:voucher).": "Payroll sheet created for :name (:voucher).",
+    "Payroll :voucher updated.": "Payroll :voucher updated.",
+    "Payroll :voucher deleted.": "Payroll :voucher deleted."
 }

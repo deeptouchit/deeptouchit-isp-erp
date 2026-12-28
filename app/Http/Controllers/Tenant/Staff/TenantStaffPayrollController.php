@@ -270,6 +270,188 @@ class TenantStaffPayrollController extends Controller
         return back()->with('success', $msg);
     }
 
+    public function updateAdvance(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $validated = $request->validate([
+            'user_id' => 'required|integer',
+            'amount' => 'required|numeric|min:0.01',
+            'advance_date' => 'required|date',
+            'payment_method' => 'required|in:CASH,BKASH,NAGAD,BANK',
+            'reason' => 'nullable|string|max:255',
+        ]);
+
+        $advance = TenantStaffAdvance::where('tenant_id', $tenant->id)->findOrFail($id);
+        if ($advance->status === 'deducted') {
+            $err = __('Cannot edit an advance that has already been deducted from payroll.');
+            return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
+        }
+
+        $staff = $this->eligibleStaffQuery($tenant->id)->findOrFail($validated['user_id']);
+
+        $advance->update([
+            'user_id' => $staff->id,
+            'amount' => $validated['amount'],
+            'advance_date' => $validated['advance_date'],
+            'payment_method' => $validated['payment_method'],
+            'reason' => $validated['reason'] ?? null,
+        ]);
+
+        $this->logActivity($tenant->id, 'staff_advance_updated', "Updated advance {$advance->voucher_no} ({$advance->amount}) for {$staff->name}", $request);
+
+        $msg = __('Advance :voucher updated.', ['voucher' => $advance->voucher_no]);
+        return $request->wantsJson() ? response()->json(['success' => true, 'message' => $msg, 'advance' => $advance->fresh()]) : back()->with('success', $msg);
+    }
+
+    public function destroyAdvance(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $advance = TenantStaffAdvance::where('tenant_id', $tenant->id)->findOrFail($id);
+        if ($advance->status === 'deducted') {
+            $err = __('Cannot delete an advance that has already been deducted from payroll.');
+            return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
+        }
+
+        $voucher = $advance->voucher_no;
+        $advance->delete();
+
+        $this->logActivity($tenant->id, 'staff_advance_deleted', "Deleted advance {$voucher}", $request);
+
+        $msg = __('Advance :voucher deleted.', ['voucher' => $voucher]);
+        return $request->wantsJson() ? response()->json(['success' => true, 'message' => $msg]) : back()->with('success', $msg);
+    }
+
+    public function storePayroll(Request $request): JsonResponse|RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $validated = $request->validate([
+            'user_id' => 'required|integer',
+            'salary_month' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'basic_salary' => 'required|numeric|min:0',
+            'allowance' => 'nullable|numeric|min:0',
+            'commission_bonus' => 'nullable|numeric|min:0',
+            'advance_deduction' => 'nullable|numeric|min:0',
+            'other_deduction' => 'nullable|numeric|min:0',
+            'paid_amount' => 'nullable|numeric|min:0',
+            'payment_method' => 'required|in:CASH,BKASH,NAGAD,BANK',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $staff = $this->eligibleStaffQuery($tenant->id)->findOrFail($validated['user_id']);
+        $exists = TenantStaffPayroll::where('tenant_id', $tenant->id)
+            ->where('user_id', $staff->id)
+            ->where('salary_month', $validated['salary_month'])
+            ->exists();
+
+        if ($exists) {
+            $err = __('A payroll sheet already exists for this staff member and month.');
+            return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
+        }
+
+        $basic = (float) $validated['basic_salary'];
+        $allowance = (float) ($validated['allowance'] ?? 0);
+        $bonus = (float) ($validated['commission_bonus'] ?? 0);
+        $advDeduct = (float) ($validated['advance_deduction'] ?? 0);
+        $otherDeduct = (float) ($validated['other_deduction'] ?? 0);
+        $net = max(0, $basic + $allowance + $bonus - $advDeduct - $otherDeduct);
+        $paid = min($net, (float) ($validated['paid_amount'] ?? 0));
+        $due = max(0, $net - $paid);
+        $status = $due <= 0.009 ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid');
+
+        $payroll = TenantStaffPayroll::create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $staff->id,
+            'salary_month' => $validated['salary_month'],
+            'voucher_no' => TenantStaffPayroll::generateVoucherNo($tenant->id),
+            'basic_salary' => $basic,
+            'allowance' => $allowance,
+            'commission_bonus' => $bonus,
+            'advance_deduction' => $advDeduct,
+            'other_deduction' => $otherDeduct,
+            'net_payable' => $net,
+            'paid_amount' => $paid,
+            'due_amount' => $due,
+            'payment_method' => $validated['payment_method'],
+            'status' => $status,
+            'paid_at' => $paid > 0 ? now() : null,
+            'paid_by' => $paid > 0 ? Auth::id() : null,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        $this->logActivity($tenant->id, 'staff_payroll_created', "Manually created payroll {$payroll->voucher_no} for {$staff->name} ({$validated['salary_month']})", $request);
+
+        $msg = __('Payroll sheet created for :name (:voucher).', ['name' => $staff->name, 'voucher' => $payroll->voucher_no]);
+        return $request->wantsJson() ? response()->json(['success' => true, 'message' => $msg, 'payroll' => $payroll]) : back()->with('success', $msg);
+    }
+
+    public function updatePayroll(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $validated = $request->validate([
+            'basic_salary' => 'required|numeric|min:0',
+            'allowance' => 'nullable|numeric|min:0',
+            'commission_bonus' => 'nullable|numeric|min:0',
+            'advance_deduction' => 'nullable|numeric|min:0',
+            'other_deduction' => 'nullable|numeric|min:0',
+            'paid_amount' => 'nullable|numeric|min:0',
+            'payment_method' => 'required|in:CASH,BKASH,NAGAD,BANK',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $payroll = TenantStaffPayroll::with('user')->where('tenant_id', $tenant->id)->findOrFail($id);
+
+        $basic = (float) $validated['basic_salary'];
+        $allowance = (float) ($validated['allowance'] ?? 0);
+        $bonus = (float) ($validated['commission_bonus'] ?? 0);
+        $advDeduct = (float) ($validated['advance_deduction'] ?? 0);
+        $otherDeduct = (float) ($validated['other_deduction'] ?? 0);
+        $net = max(0, $basic + $allowance + $bonus - $advDeduct - $otherDeduct);
+        $paid = min($net, (float) ($validated['paid_amount'] ?? $payroll->paid_amount));
+        $due = max(0, $net - $paid);
+        $status = $due <= 0.009 ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid');
+
+        $payroll->update([
+            'basic_salary' => $basic,
+            'allowance' => $allowance,
+            'commission_bonus' => $bonus,
+            'advance_deduction' => $advDeduct,
+            'other_deduction' => $otherDeduct,
+            'net_payable' => $net,
+            'paid_amount' => $paid,
+            'due_amount' => $due,
+            'payment_method' => $validated['payment_method'],
+            'status' => $status,
+            'paid_at' => $paid > 0 ? ($payroll->paid_at ?? now()) : null,
+            'paid_by' => $paid > 0 ? ($payroll->paid_by ?? Auth::id()) : null,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        $this->logActivity($tenant->id, 'staff_payroll_updated', "Updated payroll {$payroll->voucher_no} ({$payroll->user?->name})", $request);
+
+        $msg = __('Payroll :voucher updated.', ['voucher' => $payroll->voucher_no]);
+        return $request->wantsJson() ? response()->json(['success' => true, 'message' => $msg, 'payroll' => $payroll->fresh()]) : back()->with('success', $msg);
+    }
+
+    public function destroyPayroll(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $payroll = TenantStaffPayroll::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        DB::transaction(function () use ($tenant, $payroll): void {
+            // Restore any advances linked to this payroll back to pending
+            TenantStaffAdvance::where('tenant_id', $tenant->id)
+                ->where('deducted_payroll_id', $payroll->id)
+                ->update(['status' => 'pending', 'deducted_payroll_id' => null]);
+
+            $payroll->delete();
+        });
+
+        $this->logActivity($tenant->id, 'staff_payroll_deleted', "Deleted payroll {$payroll->voucher_no}", $request);
+
+        $msg = __('Payroll :voucher deleted.', ['voucher' => $payroll->voucher_no]);
+        return $request->wantsJson() ? response()->json(['success' => true, 'message' => $msg]) : back()->with('success', $msg);
+    }
+
     public function pay(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $tenant = $this->getTenant();

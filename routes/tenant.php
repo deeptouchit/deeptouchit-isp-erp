@@ -416,7 +416,12 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::get('/', 'index')->name('index');
                 Route::post('/profile', 'saveSalaryProfile')->name('profile');
                 Route::post('/generate', 'generate')->name('generate');
+                Route::post('/store', 'storePayroll')->name('store');
+                Route::put('/{id}', 'updatePayroll')->whereNumber('id')->name('update');
+                Route::delete('/{id}', 'destroyPayroll')->whereNumber('id')->name('destroy');
                 Route::post('/advance', 'storeAdvance')->name('advance');
+                Route::put('/advance/{id}', 'updateAdvance')->whereNumber('id')->name('advance.update');
+                Route::delete('/advance/{id}', 'destroyAdvance')->whereNumber('id')->name('advance.destroy');
                 Route::post('/{id}/pay', 'pay')->whereNumber('id')->name('pay');
                 Route::get('/{id}/payslip', 'payslip')->whereNumber('id')->name('payslip');
             });
