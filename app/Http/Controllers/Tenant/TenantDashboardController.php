@@ -175,14 +175,23 @@ class TenantDashboardController extends Controller
 
         if ($canViewBilling) {
             if (Schema::hasTable('tenant_customer_payments')) {
+                $hasPaidAtCol = Schema::hasColumn('tenant_customer_payments', 'paid_at');
+                $hasIspNetCol = Schema::hasColumn('tenant_customer_payments', 'isp_net_amount');
+                $hasResellerCommCol = Schema::hasColumn('tenant_customer_payments', 'reseller_commission');
+                $payDateExpr = $hasPaidAtCol ? 'DATE(COALESCE(paid_at, created_at))' : 'DATE(created_at)';
+                $netAmtExpr = $resellerId
+                    ? ($hasResellerCommCol ? 'COALESCE(reseller_commission, 0)' : 'amount')
+                    : ($hasIspNetCol ? 'COALESCE(isp_net_amount, amount)' : 'amount');
+
                 $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
+                    ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED'])
                     ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId))
                     ->when($isCollectorRole && $hasCollectedBy, fn ($q) => $q->where('collected_by', $user->id));
 
-                $todayCollection = (float) ((clone $paymentQuery)->whereDate('created_at', today())->sum('amount') ?? 0);
-                $thisMonthCollection = (float) ((clone $paymentQuery)->where('created_at', '>=', now()->startOfMonth())->sum('amount') ?? 0);
-                $monthlyRevenue = (float) ((clone $paymentQuery)->where('created_at', '>=', $periodStart)->sum('amount') ?? 0);
-                $prevRevenue = (float) ((clone $paymentQuery)->whereBetween('created_at', [$prevPeriodStart, $prevPeriodEnd])->sum('amount') ?? 0);
+                $todayCollection = (float) ((clone $paymentQuery)->whereRaw("{$payDateExpr} = ?", [today()->toDateString()])->selectRaw("COALESCE(SUM({$netAmtExpr}), 0) as total")->value('total') ?? 0);
+                $thisMonthCollection = (float) ((clone $paymentQuery)->whereRaw("{$payDateExpr} >= ?", [now()->startOfMonth()->toDateString()])->whereRaw("{$payDateExpr} <= ?", [now()->endOfMonth()->toDateString()])->selectRaw("COALESCE(SUM({$netAmtExpr}), 0) as total")->value('total') ?? 0);
+                $monthlyRevenue = (float) ((clone $paymentQuery)->whereRaw("{$payDateExpr} >= ?", [$periodStart->toDateString()])->selectRaw("COALESCE(SUM({$netAmtExpr}), 0) as total")->value('total') ?? 0);
+                $prevRevenue = (float) ((clone $paymentQuery)->whereRaw("{$payDateExpr} BETWEEN ? AND ?", [$prevPeriodStart->toDateString(), $prevPeriodEnd->toDateString()])->selectRaw("COALESCE(SUM({$netAmtExpr}), 0) as total")->value('total') ?? 0);
                 if ($prevRevenue > 0) {
                     $revenueGrowthPct = round((($monthlyRevenue - $prevRevenue) / $prevRevenue) * 100, 1);
                 }
@@ -193,8 +202,8 @@ class TenantDashboardController extends Controller
                 $trendDays = $period === '7d' ? 6 : ($period === 'month' ? max(0, now()->day - 1) : 29);
                 $trendStart = now()->subDays($trendDays)->startOfDay();
                 $dailyTotals = (clone $paymentQuery)
-                    ->where('created_at', '>=', $trendStart)
-                    ->selectRaw('DATE(created_at) as day, SUM(amount) as total')
+                    ->whereRaw("{$payDateExpr} >= ?", [$trendStart->toDateString()])
+                    ->selectRaw("{$payDateExpr} as day, SUM({$netAmtExpr}) as total")
                     ->groupBy('day')
                     ->pluck('total', 'day');
 
@@ -210,8 +219,8 @@ class TenantDashboardController extends Controller
 
                 if (Schema::hasColumn('tenant_customer_payments', 'payment_method')) {
                     $paymentMethodBreakdown = (clone $paymentQuery)
-                        ->where('created_at', '>=', $periodStart)
-                        ->selectRaw("COALESCE(NULLIF(payment_method, ''), 'Cash') as method, SUM(amount) as total")
+                        ->whereRaw("{$payDateExpr} >= ?", [$periodStart->toDateString()])
+                        ->selectRaw("COALESCE(NULLIF(payment_method, ''), 'Cash') as method, SUM({$netAmtExpr}) as total")
                         ->groupBy('method')
                         ->orderByDesc('total')
                         ->limit(4)
