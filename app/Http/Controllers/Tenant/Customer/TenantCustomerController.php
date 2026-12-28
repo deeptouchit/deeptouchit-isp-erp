@@ -1851,6 +1851,16 @@ class TenantCustomerController extends Controller
                             'running_state' => $discovered['running_state'],
                             'vendor' => $discovered['vendor'],
                             'model' => $discovered['model'],
+                            ...\App\Services\Network\Olt\NormalizedOnuRecord::provenance(
+                                (string) ($discovered['source'] ?? $discovered['vendor'] ?? 'olt_discovery'),
+                                [
+                                    'mac_address' => $onuMac,
+                                    'status' => $discovered['status'] ?? null,
+                                    'rx_power_dbm' => $discovered['rx_power_dbm'] ?? $existingOnu?->rx_power_dbm,
+                                    'tx_power_dbm' => $discovered['tx_power_dbm'] ?? $existingOnu?->tx_power_dbm,
+                                    'distance_m' => $discovered['distance_m'] ?? $existingOnu?->distance_m,
+                                ]
+                            ),
                         ]
                     );
                     $customer->update([

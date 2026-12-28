@@ -249,6 +249,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
                         'rx_power_dbm' => $payload['rx_power_dbm'],
                         'tx_power_dbm' => $payload['tx_power_dbm'],
                         'distance_m' => $payload['distance_m'],
+                        ...NormalizedOnuRecord::provenance($this->vendorKey(), $payload),
                     ]);
                 } else {
                     $updates = array_filter([
@@ -261,6 +262,7 @@ class EcomCgiHttpsDriver implements OltDriverContract
                         'rx_power_dbm' => $payload['rx_power_dbm'] ?? null,
                         'tx_power_dbm' => $payload['tx_power_dbm'] ?? null,
                         'distance_m' => $payload['distance_m'] ?? null,
+                        ...NormalizedOnuRecord::provenance($this->vendorKey(), $payload),
                     ], static fn ($value) => $value !== null && $value !== '');
                     if ($updates) $saved->update($updates);
                 }

@@ -32,6 +32,42 @@ final class NormalizedOnuRecord
         return $record;
     }
 
+    /**
+     * Dynamically derive provenance confidence from observed ONU fields.
+     */
+    public static function confidence(array $payload): string
+    {
+        $hasMac = !empty(trim((string) ($payload['mac_address'] ?? '')));
+        $status = strtolower(trim((string) ($payload['status'] ?? '')));
+        $hasStatus = in_array($status, ['online', 'offline'], true);
+        $hasOptical = ($payload['rx_power_dbm'] ?? null) !== null
+            || ($payload['tx_power_dbm'] ?? null) !== null
+            || ($payload['distance_m'] ?? null) !== null;
+
+        if ($hasMac && $hasStatus && $hasOptical) {
+            return 'verified';
+        }
+
+        if ($hasMac || $hasStatus || $hasOptical) {
+            return 'partial';
+        }
+
+        return 'inferred';
+    }
+
+    /**
+     * Build dynamic data_source and data_confidence attributes for persistence.
+     *
+     * @return array{data_source: string, data_confidence: string}
+     */
+    public static function provenance(string $source, array $payload): array
+    {
+        return [
+            'data_source' => trim($source) !== '' ? trim($source) : 'unknown',
+            'data_confidence' => self::confidence($payload),
+        ];
+    }
+
     private static function value(array $raw, array $keys, mixed $default = null): mixed
     {
         foreach ($keys as $key) {

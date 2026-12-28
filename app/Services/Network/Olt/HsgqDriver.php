@@ -308,7 +308,7 @@ class HsgqDriver implements OltDriverContract
         $plan = $this->buildSyncPlan($olt, $snapshot);
 
         if (!$plan['success']) {
-            foreach ($plan['onus'] as $payload) TenantOnu::updateOrCreate(['olt_id' => $payload['olt_id'], 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + ['control_flag' => 1]);
+            foreach ($plan['onus'] as $payload) TenantOnu::updateOrCreate(['olt_id' => $payload['olt_id'], 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + ['control_flag' => 1]);
             return [
                 'success' => false,
                 'message' => __('HSGQ ONU inventory response was incomplete; existing inventory was preserved.'),
@@ -334,7 +334,7 @@ class HsgqDriver implements OltDriverContract
             foreach ($plan['onus'] as $payload) {
                 $saved = TenantOnu::updateOrCreate(
                     ['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']],
-                    $payload + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]
+                    $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]
                 );
                 $savedIds[] = $saved->id;
             }
