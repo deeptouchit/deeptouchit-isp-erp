@@ -450,7 +450,7 @@
                         todayFormatted: @js(currency($todayCollection)),
                         axisLabels: @js([currency($barMax), currency($barMax * 0.5), currency(0)])
                     })" class="{{ $showNetworkCard ? 'lg:col-span-5' : 'lg:col-span-12' }} bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 sm:p-4 flex flex-col justify-between">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-cyan-600 text-white shadow-xs flex items-center justify-center text-xs flex-shrink-0">
                                     <i class="fas fa-chart-area"></i>
@@ -463,19 +463,9 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-1.5 text-[10.5px] font-mono">
-                                <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 font-bold whitespace-nowrap">
-                                    <span x-text="todayFormatted">@currency($todayCollection)</span> <span class="font-sans font-medium text-[10px]">{{ __('Today') }}</span>
-                                </span>
-                                <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 border border-sky-200/80 dark:border-sky-800/60 text-sky-700 dark:text-sky-300 font-semibold whitespace-nowrap">
-                                    <span class="font-sans font-normal text-sky-500">{{ __('Peak') }}:</span>
-                                    <span x-text="peakFormatted"></span>
-                                </span>
-                                <span class="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold whitespace-nowrap">
-                                    <span class="font-sans font-normal text-slate-400">{{ __('Avg') }}:</span>
-                                    <span x-text="avgFormatted"></span>
-                                </span>
-                            </div>
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-mono font-bold whitespace-nowrap flex-shrink-0">
+                                <span x-text="todayFormatted">@currency($todayCollection)</span> <span class="font-sans font-medium text-[10px]">{{ __('Today') }}</span>
+                            </span>
                         </div>
 
                         <div class="relative flex-1 min-h-[195px]">
