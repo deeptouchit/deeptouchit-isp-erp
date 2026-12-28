@@ -257,6 +257,91 @@
                 @endforeach
             </div>
         @endif
+
+        {{-- Secondary Role-Scoped Cards (Matching Top KPI Strip Design) --}}
+        @if($canViewCustomers || $canViewSubscription || $canViewTickets || $canViewFieldJobs || $canViewInstallations || $canViewResellers || $canViewWallet)
+            <div id="dashboard-secondary-cards" class="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                @if($canViewCustomers)
+                    <a href="{{ $customersDashUrl }}" class="overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-stretch transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <div class="w-11 sm:w-12 bg-teal-600 text-white flex items-center justify-center flex-shrink-0 text-base sm:text-lg">
+                            <i class="fas fa-user-plus"></i>
+                        </div>
+                        <div class="min-w-0 flex-1 px-2.5 sm:px-3 py-2.5 flex flex-col justify-center gap-0.5">
+                            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block truncate">{{ __('New Customers (Month)') }}</span>
+                            <span class="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">{{ number_format($newConnectionsThisMonth ?? 0) }}</span>
+                        </div>
+                    </a>
+                @endif
+                @if($canViewSubscription)
+                    <a href="{{ route('tenant.billing.dashboard') }}" class="overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-stretch transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <div class="w-11 sm:w-12 {{ ($daysRemaining !== null && $daysRemaining < 15) ? 'bg-rose-600' : 'bg-indigo-600' }} text-white flex items-center justify-center flex-shrink-0 text-base sm:text-lg">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <div class="min-w-0 flex-1 px-2.5 sm:px-3 py-2.5 flex flex-col justify-center gap-0.5">
+                            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block truncate">{{ __('Subscription') }}</span>
+                            <span class="text-sm sm:text-base font-bold font-mono leading-tight truncate {{ ($daysRemaining !== null && $daysRemaining < 15) ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-slate-100' }}">
+                                {{ $daysRemaining === null ? __('Lifetime') : max(0, $daysRemaining) . ' ' . __('days') }}
+                            </span>
+                        </div>
+                    </a>
+                @endif
+                @if($canViewResellers)
+                    <a href="{{ route('tenant.resellers.index') }}" class="overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-stretch transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <div class="w-11 sm:w-12 bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 text-base sm:text-lg">
+                            <i class="fas fa-handshake"></i>
+                        </div>
+                        <div class="min-w-0 flex-1 px-2.5 sm:px-3 py-2.5 flex flex-col justify-center gap-0.5">
+                            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block truncate">{{ __('Resellers') }}</span>
+                            <span class="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">{{ number_format($resellerCount ?? 0) }}</span>
+                        </div>
+                    </a>
+                @endif
+                @if($canViewWallet)
+                    <a href="{{ route('tenant.resellers.recharge') }}" class="overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-stretch transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <div class="w-11 sm:w-12 bg-purple-600 text-white flex items-center justify-center flex-shrink-0 text-base sm:text-lg">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                        <div class="min-w-0 flex-1 px-2.5 sm:px-3 py-2.5 flex flex-col justify-center gap-0.5">
+                            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block truncate">{{ __('Wallet Balance') }}</span>
+                            <span class="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">@currency($availableBalance)</span>
+                        </div>
+                    </a>
+                @endif
+                @if($canViewTickets)
+                    <a href="{{ $ticketsDashUrl }}" class="overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-stretch transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <div class="w-11 sm:w-12 bg-amber-500 text-white flex items-center justify-center flex-shrink-0 text-base sm:text-lg">
+                            <i class="fas fa-headset"></i>
+                        </div>
+                        <div class="min-w-0 flex-1 px-2.5 sm:px-3 py-2.5 flex flex-col justify-center gap-0.5">
+                            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block truncate">{{ __('Open Tickets') }}</span>
+                            <span class="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">{{ number_format($openTicketsCount) }}</span>
+                        </div>
+                    </a>
+                @endif
+                @if($canViewFieldJobs)
+                    <a href="{{ route('tenant.tickets.field-jobs') }}" class="overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-stretch transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <div class="w-11 sm:w-12 bg-cyan-600 text-white flex items-center justify-center flex-shrink-0 text-base sm:text-lg">
+                            <i class="fas fa-screwdriver-wrench"></i>
+                        </div>
+                        <div class="min-w-0 flex-1 px-2.5 sm:px-3 py-2.5 flex flex-col justify-center gap-0.5">
+                            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block truncate">{{ __('Field Jobs') }}</span>
+                            <span class="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">{{ number_format($pendingFieldJobsCount) }}</span>
+                        </div>
+                    </a>
+                @endif
+                @if($canViewInstallations)
+                    <a href="{{ route('tenant.tickets.installations') }}" class="overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700 shadow-sm flex items-stretch transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                        <div class="w-11 sm:w-12 bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 text-base sm:text-lg">
+                            <i class="fas fa-plug"></i>
+                        </div>
+                        <div class="min-w-0 flex-1 px-2.5 sm:px-3 py-2.5 flex flex-col justify-center gap-0.5">
+                            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block truncate">{{ __('Installations') }}</span>
+                            <span class="text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-slate-100 leading-tight truncate">{{ number_format($pendingInstallationsCount ?? 0) }}</span>
+                        </div>
+                    </a>
+                @endif
+            </div>
+        @endif
     </div>
 
         {{-- Middle Row: Network Overview Banner + Interactive Collection Trend Chart --}}
@@ -564,77 +649,6 @@
                         @endforelse
                     </div>
                 </div>
-            </div>
-        @endif
-
-        {{-- Secondary Role-Scoped Cards --}}
-        @if($canViewCustomers || $canViewSubscription || $canViewTickets || $canViewFieldJobs || $canViewInstallations || $canViewResellers || $canViewWallet)
-            <div id="dashboard-secondary-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                @if($canViewCustomers)
-                    <a href="{{ $customersDashUrl }}" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 hover:border-teal-300 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 truncate">{{ __('New Customers (Month)') }}</span>
-                            <i class="fas fa-user-plus text-teal-600 dark:text-teal-400 text-xs"></i>
-                        </div>
-                        <div class="text-base font-bold font-mono text-teal-700 dark:text-teal-300">{{ number_format($newConnectionsThisMonth ?? 0) }}</div>
-                    </a>
-                @endif
-                @if($canViewSubscription)
-                    <a href="{{ route('tenant.billing.dashboard') }}" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-indigo-300 shadow-xs p-3 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">{{ __('Subscription') }}</span>
-                            <i class="fas fa-calendar-check text-indigo-600 dark:text-indigo-400 text-xs"></i>
-                        </div>
-                        <div class="text-base font-bold font-mono {{ ($daysRemaining !== null && $daysRemaining < 15) ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100' }}">
-                            {{ $daysRemaining === null ? __('Lifetime') : max(0, $daysRemaining) . ' ' . __('days') }}
-                        </div>
-                    </a>
-                @endif
-                @if($canViewResellers)
-                    <a href="{{ route('tenant.resellers.index') }}" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 hover:border-indigo-300 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">{{ __('Resellers') }}</span>
-                            <i class="fas fa-handshake text-indigo-600 dark:text-indigo-400 text-xs"></i>
-                        </div>
-                        <div class="text-base font-bold font-mono text-indigo-700 dark:text-indigo-300">{{ number_format($resellerCount ?? 0) }}</div>
-                    </a>
-                @endif
-                @if($canViewWallet)
-                    <a href="{{ route('tenant.resellers.recharge') }}" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 hover:border-purple-300 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">{{ __('Wallet Balance') }}</span>
-                            <i class="fas fa-wallet text-purple-600 dark:text-purple-400 text-xs"></i>
-                        </div>
-                        <div class="text-base font-bold font-mono text-purple-700 dark:text-purple-300">@currency($availableBalance)</div>
-                    </a>
-                @endif
-                @if($canViewTickets)
-                    <a href="{{ $ticketsDashUrl }}" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 hover:border-amber-300 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">{{ __('Open Tickets') }}</span>
-                            <i class="fas fa-headset text-amber-600 dark:text-amber-400 text-xs"></i>
-                        </div>
-                        <div class="text-base font-bold font-mono text-amber-700 dark:text-amber-300">{{ number_format($openTicketsCount) }}</div>
-                    </a>
-                @endif
-                @if($canViewFieldJobs)
-                    <a href="{{ route('tenant.tickets.field-jobs') }}" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 hover:border-cyan-300 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">{{ __('Field Jobs') }}</span>
-                            <i class="fas fa-screwdriver-wrench text-cyan-600 dark:text-cyan-400 text-xs"></i>
-                        </div>
-                        <div class="text-base font-bold font-mono text-cyan-700 dark:text-cyan-300">{{ number_format($pendingFieldJobsCount) }}</div>
-                    </a>
-                @endif
-                @if($canViewInstallations)
-                    <a href="{{ route('tenant.tickets.installations') }}" class="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 hover:border-emerald-300 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">{{ __('Installations') }}</span>
-                            <i class="fas fa-plug text-emerald-600 dark:text-emerald-400 text-xs"></i>
-                        </div>
-                        <div class="text-base font-bold font-mono text-emerald-700 dark:text-emerald-300">{{ number_format($pendingInstallationsCount ?? 0) }}</div>
-                    </a>
-                @endif
             </div>
         @endif
     @endif

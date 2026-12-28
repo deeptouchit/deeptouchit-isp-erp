@@ -8607,5 +8607,6 @@
     "Invoice / Bill": "ইনভয়েস / বিল",
     "Select Unpaid Invoice": "বকেয়া ইনভয়েস নির্বাচন করুন",
     "No unpaid invoice found for this carrier.": "এই ক্যারিয়ারের কোনো বকেয়া ইনভয়েস পাওয়া যায়নি।",
-    "Payment amount cannot exceed the invoice total due (:max).": "পেমেন্টের পরিমাণ ইনভয়েসের সর্বোচ্চ বকেয়া (:max)-এর বেশি হতে পারবে না।"
+    "Payment amount cannot exceed the invoice total due (:max).": "পেমেন্টের পরিমাণ ইনভয়েসের সর্বোচ্চ বকেয়া (:max)-এর বেশি হতে পারবে না।",
+    "New Customers (Month)": "নতুন গ্রাহক (মাস)"
 }
