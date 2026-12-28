@@ -735,21 +735,24 @@ function dashboardCollectionTrend(config) {
             const formatted = this.bars.map(b => b.formatted || String(b.amount || 0));
             const dates = this.bars.map(b => b.date || b.label || '');
 
+            const maxVal = Math.max(0, ...values);
+            const barGrad = ctx.createLinearGradient(0, 0, 0, 200);
+            barGrad.addColorStop(0, 'rgba(2, 132, 199, 0.92)');
+            barGrad.addColorStop(1, 'rgba(56, 189, 248, 0.55)');
+
+            const peakGrad = ctx.createLinearGradient(0, 0, 0, 200);
+            peakGrad.addColorStop(0, 'rgba(5, 150, 105, 0.95)');
+            peakGrad.addColorStop(1, 'rgba(52, 211, 153, 0.65)');
+
+            const bgColors = values.map(v => (maxVal > 0 && v === maxVal) ? peakGrad : barGrad);
+
             if (this.chartInstance) {
                 this.chartInstance.data.labels = labels;
                 this.chartInstance.data.datasets[0].data = values;
-                this.chartInstance.data.datasets[1].data = values;
+                this.chartInstance.data.datasets[0].backgroundColor = bgColors;
                 this.chartInstance.update('none');
                 return;
             }
-
-            const barGrad = ctx.createLinearGradient(0, 0, 0, 200);
-            barGrad.addColorStop(0, 'rgba(14, 165, 233, 0.36)');
-            barGrad.addColorStop(1, 'rgba(14, 165, 233, 0.04)');
-
-            const lineGrad = ctx.createLinearGradient(0, 0, 0, 200);
-            lineGrad.addColorStop(0, 'rgba(2, 132, 199, 0.18)');
-            lineGrad.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
 
             this.chartInstance = new Chart(ctx, {
                 type: 'bar',
@@ -757,31 +760,15 @@ function dashboardCollectionTrend(config) {
                     labels,
                     datasets: [
                         {
-                            type: 'bar',
                             label: @js(__('Collection')),
                             data: values,
-                            backgroundColor: barGrad,
-                            hoverBackgroundColor: 'rgba(2, 132, 199, 0.55)',
-                            borderRadius: 4,
+                            backgroundColor: bgColors,
+                            hoverBackgroundColor: '#0369a1',
+                            borderRadius: { topLeft: 5, topRight: 5, bottomLeft: 0, bottomRight: 0 },
                             borderSkipped: 'bottom',
-                            maxBarThickness: 18,
-                            order: 2,
-                        },
-                        {
-                            type: 'line',
-                            label: @js(__('Trend')),
-                            data: values,
-                            borderColor: '#0284c7',
-                            backgroundColor: lineGrad,
-                            borderWidth: 2.2,
-                            tension: 0.38,
-                            fill: true,
-                            pointRadius: 0,
-                            pointHoverRadius: 5,
-                            pointHoverBackgroundColor: '#0284c7',
-                            pointHoverBorderColor: '#ffffff',
-                            pointHoverBorderWidth: 2,
-                            order: 1,
+                            maxBarThickness: 22,
+                            categoryPercentage: 0.78,
+                            barPercentage: 0.88,
                         }
                     ]
                 },
@@ -805,7 +792,7 @@ function dashboardCollectionTrend(config) {
                             displayColors: false,
                             callbacks: {
                                 title: (items) => dates[items[0]?.dataIndex] || '',
-                                label: (item) => item.datasetIndex === 1 ? (formatted[item.dataIndex] || '') : null,
+                                label: (item) => formatted[item.dataIndex] || '',
                             }
                         }
                     },
