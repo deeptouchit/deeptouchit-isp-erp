@@ -398,7 +398,7 @@
                 </button>
             </div>
 
-            <form action="{{ route('tenant.upstream.payment.store') }}" method="POST" class="p-4 space-y-3">
+            <form action="{{ route('tenant.upstream.payment.store') }}" method="POST" novalidate class="p-4 space-y-3">
                 @csrf
                 <div>
                     <label class="block text-[11px] font-medium text-slate-700 mb-1">
@@ -406,6 +406,7 @@
                     </label>
                     <select name="provider_id"
                             x-model="paymentData.provider_id"
+                            @change="paymentData.invoice_id = ''; paymentData.amount = 0"
                             required
                             class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                         <option value="">{{ __('Select Carrier') }}</option>
@@ -413,6 +414,31 @@
                         <option value="{{ $p->id }}">{{ $p->name }} ({{ __($p->carrier_type ?: 'Upstream Carrier') }})</option>
                         @endforeach
                     </select>
+                    @error('provider_id')
+                        <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">
+                        {{ __('Invoice / Bill') }} <span class="text-rose-500">*</span>
+                    </label>
+                    <select name="invoice_id"
+                            x-model="paymentData.invoice_id"
+                            @change="onInvoiceSelected()"
+                            required
+                            class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                        <option value="">{{ __('Select Unpaid Invoice') }}</option>
+                        <template x-for="inv in filteredPayableInvoices" :key="inv.id">
+                            <option :value="String(inv.id)" x-text="inv.invoice_no + ' (' + inv.month_label + ') — {{ __('Due:') }} ' + inv.due_formatted"></option>
+                        </template>
+                    </select>
+                    <p x-show="paymentData.provider_id && filteredPayableInvoices.length === 0" class="mt-1 text-[11px] text-amber-600">
+                        {{ __('No unpaid invoice found for this carrier.') }}
+                    </p>
+                    @error('invoice_id')
+                        <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
@@ -617,13 +643,36 @@
                 },
             },
 
+            payableInvoices: @js(($payableInvoices ?? collect())->map(fn ($inv) => [
+                'id' => $inv->id,
+                'provider_id' => $inv->provider_id,
+                'invoice_no' => $inv->invoice_no,
+                'month_label' => $inv->billing_month ? $inv->billing_month->format('M Y') : '-',
+                'due_amount' => (float) $inv->due_amount,
+                'due_formatted' => number_format((float) $inv->due_amount, 2),
+            ])->values()),
+
             paymentData: {
                 provider_id: '',
+                invoice_id: '',
                 amount: 0,
                 payment_method: 'BANK_TRANSFER',
                 bank_name: '',
                 transaction_ref: '',
                 paid_at: '{{ date('Y-m-d\TH:i') }}'
+            },
+
+            get filteredPayableInvoices() {
+                if (!this.paymentData.provider_id) return this.payableInvoices;
+                return this.payableInvoices.filter(inv => String(inv.provider_id) === String(this.paymentData.provider_id));
+            },
+
+            onInvoiceSelected() {
+                const found = this.payableInvoices.find(inv => String(inv.id) === String(this.paymentData.invoice_id));
+                if (found) {
+                    this.paymentData.provider_id = String(found.provider_id);
+                    this.paymentData.amount = found.due_amount;
+                }
             },
 
             methodLabel(m) {

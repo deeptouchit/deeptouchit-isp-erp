@@ -692,6 +692,13 @@ class TenantUpstreamController extends Controller
             ->where('is_active', true)
             ->get(['id', 'name', 'carrier_type']);
 
+        $payableInvoices = TenantUpstreamInvoice::where('tenant_id', $tenant->id)
+            ->where('due_amount', '>', 0)
+            ->whereNotIn('payment_status', ['PAID', 'CANCELLED', 'paid', 'cancelled'])
+            ->orderByDesc('billing_month')
+            ->orderByDesc('id')
+            ->get(['id', 'provider_id', 'invoice_no', 'billing_month', 'total_amount', 'due_amount', 'payment_status']);
+
         // 6 KPI Metrics
         $allPayments = TenantUpstreamPayment::where('tenant_id', $tenant->id)->get();
         $totalDisbursed = (float) $allPayments->sum('amount');
@@ -707,6 +714,7 @@ class TenantUpstreamController extends Controller
             'tenant',
             'payments',
             'providers',
+            'payableInvoices',
             'totalDisbursed',
             'totalVouchersCount',
             'bankTransferTotal',
