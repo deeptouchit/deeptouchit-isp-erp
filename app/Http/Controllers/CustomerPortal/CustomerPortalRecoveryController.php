@@ -43,8 +43,8 @@ class CustomerPortalRecoveryController extends Controller
                     if (!filter_var($appUrl, FILTER_VALIDATE_URL) || (!app()->environment('testing') && parse_url($appUrl, PHP_URL_SCHEME) !== 'https')) {
                         throw new \RuntimeException('A valid HTTPS application URL is required.');
                     }
-                    $path = URL::temporarySignedRoute('customer.portal.clean.recovery.reset', now()->addMinutes(30), [
-                        'tenant' => $tenant->slug, 'account' => $account->id, 'version' => $this->version($account),
+                    $path = URL::temporarySignedRoute('customer.portal.recovery.reset', now()->addMinutes(30), [
+                        'account' => $account->id, 'version' => $this->version($account),
                     ], absolute: false);
                     $url = $appUrl . $path;
                     $sent = Mail::raw(__('Use this link to reset your customer portal password. It expires in 30 minutes:') . "\n\n" . $url,

@@ -148,31 +148,3 @@ Route::name('customer.portal.')->group(function () use ($resolveHostTenant, $req
 // Keep named `login` route alias pointing cleanly to customer.portal.login
 // (Redirects to /admin/login on base/owner domain, renders customer login on tenant domains)
 Route::get('/auth/login', fn () => redirect()->route('customer.portal.login'))->name('login');
-
-// Legacy /{tenant:slug}/* routes: keep signed reset/activate links working, 301 redirect everything else.
-Route::prefix('{tenant:slug}')->name('customer.portal.clean.')->group(function () {
-    Route::get('/manifest.webmanifest', fn () => redirect('/manifest.webmanifest', 301))->name('manifest');
-    Route::get('/login', fn (Request $request) => redirect('/login' . ($request->getQueryString() ? '?' . $request->getQueryString() : ''), 301))->name('login');
-    Route::post('/login', [CustomerPortalAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
-    Route::get('/forgot-password', fn () => redirect('/forgot-password', 301))->name('recovery.request');
-    Route::match(['get', 'post'], '/reset-password/{account}', [CustomerPortalRecoveryController::class, 'reset'])
-        ->whereNumber('account')->middleware([CustomerPortalNoStore::class, 'signed:relative', 'throttle:5,1'])->name('recovery.reset');
-    Route::match(['get', 'post'], '/activate/{account}', [CustomerPortalAuthController::class, 'activate'])
-        ->whereNumber('account')->middleware(['signed', 'throttle:5,1', CustomerPortalNoStore::class])->name('activation.show');
-    Route::get('/', fn () => redirect('/customer', 301))->name('dashboard');
-    Route::get('/{any}', function (Tenant $tenant, string $any) {
-        return redirect('/customer/' . ltrim($any, '/'), 301);
-    })->where('any', 'bills.*|package.*|traffic.*|payments.*|support.*|faq|password.*|profile|notifications.*|messages|offers|router-login|about');
-});
-
-// Legacy /portal/{tenant} redirect for existing bookmarks.
-Route::get('/portal/{tenant:slug}/{any?}', function (Tenant $tenant, ?string $any = null) {
-    $trimmed = ltrim((string) $any, '/');
-    if ($trimmed === 'login') {
-        return redirect('/login', 301);
-    }
-    if ($trimmed === 'forgot-password') {
-        return redirect('/forgot-password', 301);
-    }
-    return redirect('/customer' . ($trimmed !== '' ? '/' . $trimmed : ''), 301);
-})->where('any', '.*');

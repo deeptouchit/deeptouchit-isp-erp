@@ -56,7 +56,7 @@ class EnsureCustomerAccount
             return redirect()->route('customer.portal.login');
         }
 
-        if ($account->force_password_change && !$request->routeIs('customer.portal.password.*', 'customer.portal.logout', 'customer.portal.clean.password.*', 'customer.portal.clean.logout')) {
+        if ($account->force_password_change && !$request->routeIs('customer.portal.password.*', 'customer.portal.logout')) {
             return redirect()->route('customer.portal.password.edit');
         }
 

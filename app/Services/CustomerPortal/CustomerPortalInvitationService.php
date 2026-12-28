@@ -44,8 +44,7 @@ class CustomerPortalInvitationService
                 'verified_email_fingerprint' => null,
             ])->save();
 
-            $url = URL::temporarySignedRoute('customer.portal.clean.activation.show', now()->addMinutes(30), [
-                'tenant' => $tenant->slug,
+            $url = URL::temporarySignedRoute('customer.portal.activation.show', now()->addMinutes(30), [
                 'account' => $account->id,
                 'version' => $this->version($account, $email),
             ]);
