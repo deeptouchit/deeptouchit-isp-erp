@@ -237,6 +237,7 @@
                                         'cheque_no' => $payment->cheque_no,
                                         'transaction_ref' => $payment->transaction_ref,
                                         'paid_at' => $payment->paid_at ? $payment->paid_at->format('d M, Y h:i A') : '-',
+                                        'paid_at_raw' => $payment->paid_at ? $payment->paid_at->format('Y-m-d\TH:i') : '',
                                         'creator_name' => $payment->creator->name ?? __('System Admin'),
                                         'notes' => $payment->notes,
                                     ]) }})"
@@ -300,6 +301,7 @@
                                         'cheque_no' => $payment->cheque_no,
                                         'transaction_ref' => $payment->transaction_ref,
                                         'paid_at' => $payment->paid_at ? $payment->paid_at->format('d M, Y h:i A') : '-',
+                                        'paid_at_raw' => $payment->paid_at ? $payment->paid_at->format('Y-m-d\TH:i') : '',
                                         'creator_name' => $payment->creator->name ?? __('System Admin'),
                                         'notes' => $payment->notes,
                                     ]) }}, $event)"
@@ -365,6 +367,15 @@
             <i class="fas fa-print w-4 text-indigo-500 text-[11px]"></i>
             <span>{{ __('Print Payment Voucher') }}</span>
         </a>
+
+        @if(auth()->user() && (auth()->user()->isIspAdmin() || auth()->user()->isOwner()))
+        <button type="button"
+                @click="openEditPayment(activeMenu)"
+                class="w-full text-left px-3 py-1.5 hover:bg-cyan-50 flex items-center gap-2 text-cyan-700 transition cursor-pointer">
+            <i class="fas fa-pen-to-square w-4 text-cyan-600 text-[11px]"></i>
+            <span>{{ __('Edit Payment') }}</span>
+        </button>
+        @endif
 
         <div class="border-t border-slate-100 my-0.5"></div>
 
@@ -515,6 +526,73 @@
         </div>
     </div>
 
+    <!-- Modal 3: Admin-Only Edit Payment Modal -->
+    @if(auth()->user() && (auth()->user()->isIspAdmin() || auth()->user()->isOwner()))
+    <div x-show="showEditPaymentModal"
+         x-cloak
+         class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50">
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden"
+             @click.away="showEditPaymentModal = false">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200 flex items-center justify-center text-xs">
+                        <i class="fas fa-pen-to-square"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Edit Payment Voucher') }}</h3>
+                        <p class="text-[10.5px] text-slate-500 font-mono" x-text="editPaymentData.voucher_no"></p>
+                    </div>
+                </div>
+                <button type="button" @click="showEditPaymentModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer">
+                    <i class="fas fa-xmark text-xs"></i>
+                </button>
+            </div>
+            <form :action="`/admin/upstream/payments/${editPaymentData.id}`" method="POST" novalidate class="p-4 space-y-3">
+                @csrf
+                @method('PUT')
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Paid Amount') }} ({{ $currencySymbol }}) <span class="text-rose-500">*</span></label>
+                        <input type="number" step="0.01" min="0.01" name="amount" x-model="editPaymentData.amount" required class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-emerald-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Payment Method') }} <span class="text-rose-500">*</span></label>
+                        <select name="payment_method" x-model="editPaymentData.payment_method" required class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                            <option value="BANK_TRANSFER">{{ __('Bank Transfer / BEFTN') }}</option>
+                            <option value="CHEQUE">{{ __('Bank Cheque') }}</option>
+                            <option value="RTGS">{{ __('RTGS Instant') }}</option>
+                            <option value="CASH">{{ __('Cash') }}</option>
+                            <option value="OTHER">{{ __('Other Method') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Bank Name / Branch') }}</label>
+                        <input type="text" name="bank_name" x-model="editPaymentData.bank_name" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Cheque / Trx Reference') }}</label>
+                        <input type="text" name="transaction_ref" x-model="editPaymentData.transaction_ref" class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Payment Date & Time') }} <span class="text-rose-500">*</span></label>
+                    <input type="datetime-local" name="paid_at" x-model="editPaymentData.paid_at" required class="w-full h-[34px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-700 mb-1">{{ __('Notes / Remarks') }}</label>
+                    <textarea name="notes" x-model="editPaymentData.notes" rows="2" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden"></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="showEditPaymentModal = false" class="h-[34px] px-3.5 border border-slate-300 rounded-lg text-xs text-slate-700 hover:bg-slate-100 cursor-pointer">{{ __('Cancel') }}</button>
+                    <button type="submit" class="h-[34px] px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold cursor-pointer">{{ __('Update Payment') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endif
+
     <!-- Modal 2: View Payment Voucher Details Modal -->
     <div x-show="showDetailsModal"
          x-cloak
@@ -613,7 +691,9 @@
             activeMenu: null,
             menuPos: { top: '0px', bottom: 'auto', right: '0px', left: 'auto' },
             showPaymentModal: false,
+            showEditPaymentModal: false,
             showDetailsModal: false,
+            editPaymentData: { id: '', voucher_no: '', amount: '', payment_method: 'BANK_TRANSFER', bank_name: '', transaction_ref: '', paid_at: '{{ date('Y-m-d\TH:i') }}', notes: '' },
             detailsData: {},
             i18n: {
                 paymentVoucher: @js(__('Payment Voucher')),
@@ -721,6 +801,22 @@
                     paid_at: '{{ date('Y-m-d\TH:i') }}'
                 };
                 this.showPaymentModal = true;
+            },
+
+            openEditPayment(item) {
+                if (!item) return;
+                this.activeMenu = null;
+                this.editPaymentData = {
+                    id: item.id,
+                    voucher_no: item.voucher_no || '',
+                    amount: item.amount || 0,
+                    payment_method: item.payment_method || 'BANK_TRANSFER',
+                    bank_name: item.bank_name || '',
+                    transaction_ref: item.transaction_ref || item.cheque_no || '',
+                    paid_at: item.paid_at_raw || '{{ date('Y-m-d\TH:i') }}',
+                    notes: item.notes || '',
+                };
+                this.showEditPaymentModal = true;
             },
 
             viewPaymentDetails(item) {

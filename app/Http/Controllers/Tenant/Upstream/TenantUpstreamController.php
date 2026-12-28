@@ -744,6 +744,96 @@ class TenantUpstreamController extends Controller
     }
 
     /**
+     * Update an existing Upstream Payment Voucher (ISP Admin / Owner ONLY).
+     */
+    public function updatePayment(Request $request, int $id): RedirectResponse
+    {
+        $user = Auth::user();
+        abort_unless($user && ($user->isIspAdmin() || $user->isOwner()), 403, __('Only ISP Admin can edit upstream payments.'));
+
+        $tenant = $this->getTenant();
+
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0.01',
+            'payment_method' => 'required|string|in:BANK_TRANSFER,CHEQUE,RTGS,CASH,OTHER',
+            'bank_name' => 'nullable|string|max:255',
+            'cheque_no' => 'nullable|string|max:100',
+            'transaction_ref' => 'nullable|string|max:100',
+            'paid_at' => 'required|date',
+            'notes' => 'nullable|string',
+        ]);
+
+        $newAmount = round((float) $validated['amount'], 2);
+
+        DB::transaction(function () use ($tenant, $id, $validated, $newAmount): void {
+            $paymentTable = (new TenantUpstreamPayment())->getTable();
+            $invoiceTable = (new TenantUpstreamInvoice())->getTable();
+            $hasPaidAt = Schema::hasColumn($paymentTable, 'paid_at');
+            $voucherColumn = Schema::hasColumn($paymentTable, 'voucher_no') ? 'voucher_no' : 'reference_no';
+
+            $payment = TenantUpstreamPayment::where('tenant_id', $tenant->id)->lockForUpdate()->findOrFail($id);
+            $oldAmount = round((float) $payment->amount, 2);
+            $oldMethod = $payment->payment_method;
+            $voucherNo = $payment->{$voucherColumn};
+
+            if ($payment->invoice_id) {
+                $invoice = TenantUpstreamInvoice::where('tenant_id', $tenant->id)->whereKey($payment->invoice_id)->lockForUpdate()->first();
+                if ($invoice) {
+                    $maxAllowed = round((float) $invoice->due_amount + $oldAmount, 2);
+                    if ($newAmount > $maxAllowed) {
+                        abort(422, __('Payment amount cannot exceed the invoice total due (:max).', ['max' => number_format($maxAllowed, 2)]));
+                    }
+
+                    $updatedPaid = round(max(0, (float) $invoice->paid_amount - $oldAmount + $newAmount), 2);
+                    $updatedDue = round(max(0, (float) $invoice->total_amount - $updatedPaid), 2);
+                    $newStatus = $updatedDue <= 0.009
+                        ? TenantUpstreamInvoice::STATUS_PAID
+                        : ($updatedPaid > 0 ? TenantUpstreamInvoice::STATUS_PARTIAL : TenantUpstreamInvoice::STATUS_UNPAID);
+
+                    $invoice->paid_amount = $updatedPaid;
+                    $invoice->due_amount = $updatedDue;
+                    $invoice->{Schema::hasColumn($invoiceTable, 'payment_status') ? 'payment_status' : 'status'} = Schema::hasColumn($invoiceTable, 'payment_status') ? $newStatus : strtolower($newStatus);
+                    $invoice->save();
+                }
+            }
+
+            $updates = [
+                'amount' => $newAmount,
+                'payment_method' => $validated['payment_method'],
+                'notes' => $validated['notes'] ?? null,
+            ];
+            if (Schema::hasColumn($paymentTable, 'bank_name')) $updates['bank_name'] = $validated['bank_name'] ?? null;
+            if (Schema::hasColumn($paymentTable, 'cheque_no')) $updates['cheque_no'] = $validated['cheque_no'] ?? null;
+            if (Schema::hasColumn($paymentTable, 'transaction_ref')) $updates['transaction_ref'] = $validated['transaction_ref'] ?? null;
+            $updates[$hasPaidAt ? 'paid_at' : 'payment_date'] = $validated['paid_at'];
+            $payment->update($updates);
+
+            if ($voucherNo) {
+                FinancialLedgerEntry::where('tenant_id', $tenant->id)
+                    ->where('entry_type', 'upstream_payment')
+                    ->where('reference', 'UPSTREAM-' . $voucherNo)
+                    ->update(['amount' => $newAmount]);
+            }
+
+            app(FinancialAuditService::class)->record(
+                $tenant,
+                'upstream_payment_updated',
+                'Upstream payment updated by admin',
+                [
+                    'payment_id' => $payment->id,
+                    'voucher_no' => $voucherNo,
+                    'old_amount' => $oldAmount,
+                    'new_amount' => $newAmount,
+                    'old_method' => $oldMethod,
+                    'new_method' => $validated['payment_method'],
+                ]
+            );
+        });
+
+        return back()->with('success', __('Payment voucher updated successfully.'));
+    }
+
+    /**
      * Delete a Payment Voucher.
      */
     public function destroyPayment(Request $request, $id)

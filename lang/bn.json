@@ -8598,5 +8598,14 @@
     "Payroll sheet created for :name (:voucher).": ":name-এর জন্য বেতন শিট (:voucher) তৈরি হয়েছে।",
     "Payroll :voucher updated.": "বেতন শিট :voucher আপডেট হয়েছে।",
     "Payroll :voucher deleted.": "বেতন শিট :voucher মুছে ফেলা হয়েছে।",
-    "No advance records found.": "কোনো অগ্রিম রেকর্ড পাওয়া যায়নি।"
+    "No advance records found.": "কোনো অগ্রিম রেকর্ড পাওয়া যায়নি।",
+    "Edit Payment": "পেমেন্ট এডিট করুন",
+    "Edit Payment Voucher": "পেমেন্ট ভাউচার এডিট করুন",
+    "Update Payment": "পেমেন্ট আপডেট করুন",
+    "Only ISP Admin can edit upstream payments.": "আপস্ট্রিম পেমেন্ট এডিট করার অধিকার শুধুমাত্র ISP অ্যাডমিনের রয়েছে।",
+    "Payment voucher updated successfully.": "পেমেন্ট ভাউচার সফলভাবে আপডেট হয়েছে।",
+    "Invoice / Bill": "ইনভয়েস / বিল",
+    "Select Unpaid Invoice": "বকেয়া ইনভয়েস নির্বাচন করুন",
+    "No unpaid invoice found for this carrier.": "এই ক্যারিয়ারের কোনো বকেয়া ইনভয়েস পাওয়া যায়নি।",
+    "Payment amount cannot exceed the invoice total due (:max).": "পেমেন্টের পরিমাণ ইনভয়েসের সর্বোচ্চ বকেয়া (:max)-এর বেশি হতে পারবে না।"
 }

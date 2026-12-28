@@ -807,6 +807,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::get('/payments', 'payments')->middleware('permission:upstream.payments_access,upstream.payments')->name('payments');
             Route::post('/payments', 'storePayment')->middleware('permission:upstream.payments_create,upstream.payments_access,upstream.payments')->name('payment.store');
             Route::get('/payments/{id}/voucher', 'voucher')->middleware('permission:upstream.payments_access,upstream.payments')->whereNumber('id')->name('payment.voucher');
+            Route::put('/payments/{id}', 'updatePayment')->whereNumber('id')->name('payment.update');
             Route::post('/payments/{id}/reverse', 'reversePayment')->middleware('permission:upstream.payments_access,upstream.payments')->whereNumber('id')->name('payment.reverse');
             Route::delete('/payments/{id}', 'destroyPayment')->middleware('permission:upstream.payments_delete,upstream.delete,upstream.payments_access,upstream.payments')->whereNumber('id')->name('payment.destroy');
         });
