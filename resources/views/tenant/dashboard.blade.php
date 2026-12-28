@@ -478,75 +478,9 @@
                             </div>
                         </div>
 
-                        <div class="relative flex-1 min-h-[175px]">
-                            {{-- Floating Tooltip --}}
-                            <div x-show="activePoint"
-                                 x-cloak
-                                 class="pointer-events-none absolute z-20 -top-1 right-2 px-2.5 py-1 rounded-lg bg-slate-900/95 text-white shadow-lg flex items-center gap-2 text-[11px] border border-slate-700/80">
-                                <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
-                                <span class="text-slate-300 font-medium" x-text="activePoint ? activePoint.date : ''"></span>
-                                <span class="font-mono font-bold text-emerald-300" x-text="activePoint ? activePoint.formatted : ''"></span>
-                            </div>
-
-                            <div x-show="hasData" class="w-full">
-                                <svg viewBox="0 0 560 185" class="w-full h-[175px] sm:h-[190px] overflow-visible" role="img" aria-label="{{ __('Collection trend chart') }}" @mouseleave="activePoint = null">
-                                    <defs>
-                                        <linearGradient id="dashTrendAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.30" />
-                                            <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.10" />
-                                            <stop offset="100%" stop-color="#10b981" stop-opacity="0.01" />
-                                        </linearGradient>
-                                        <linearGradient id="dashTrendStrokeGrad" x1="0" y1="0" x2="1" y2="0">
-                                            <stop offset="0%" stop-color="#0284c7" />
-                                            <stop offset="50%" stop-color="#0ea5e9" />
-                                            <stop offset="100%" stop-color="#10b981" />
-                                        </linearGradient>
-                                    </defs>
-
-                                    {{-- Horizontal dashed gridlines + compact Y-axis ticks --}}
-                                    <template x-for="(tick, idx) in yTicks" :key="idx">
-                                        <g>
-                                            <line x1="48" :y1="tick.y" x2="552" :y2="tick.y" stroke="currentColor" class="text-slate-200/80 dark:text-slate-800" stroke-width="1" stroke-dasharray="3 4" />
-                                            <text x="42" :y="tick.y + 3.5" text-anchor="end" class="fill-slate-400 dark:fill-slate-500 font-mono" font-size="10" x-text="tick.label"></text>
-                                        </g>
-                                    </template>
-
-                                    {{-- Vertical crosshair on hover --}}
-                                    <line x-show="activePoint" :x1="activePoint ? activePoint.x : 0" y1="16" :x2="activePoint ? activePoint.x : 0" y2="156" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="3 3" opacity="0.65" />
-
-                                    {{-- Smooth Area Fill & Line Stroke --}}
-                                    <path :d="smoothAreaPath" fill="url(#dashTrendAreaGrad)" />
-                                    <path :d="smoothLinePath" fill="none" stroke="url(#dashTrendStrokeGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-
-                                    {{-- X-axis labels --}}
-                                    <template x-for="(point, index) in points" :key="'x-' + point.date">
-                                        <text x-show="points.length <= 10 || index === 0 || index === points.length - 1 || index % 5 === 0"
-                                              :x="point.x"
-                                              y="176"
-                                              text-anchor="middle"
-                                              class="fill-slate-400 dark:fill-slate-500 font-mono"
-                                              font-size="10"
-                                              x-text="point.label"></text>
-                                    </template>
-
-                                    {{-- Active glowing dot --}}
-                                    <g x-show="activePoint">
-                                        <circle :cx="activePoint ? activePoint.x : 0" :cy="activePoint ? activePoint.y : 0" r="7" fill="#0284c7" opacity="0.18" />
-                                        <circle :cx="activePoint ? activePoint.x : 0" :cy="activePoint ? activePoint.y : 0" r="4" fill="#0284c7" stroke="#ffffff" stroke-width="2" />
-                                    </g>
-
-                                    {{-- Invisible wide hit targets for smooth hovering --}}
-                                    <template x-for="(point, index) in points" :key="'hit-' + point.date">
-                                        <rect :x="point.x - (504 / Math.max(points.length, 1)) / 2"
-                                              y="12"
-                                              :width="504 / Math.max(points.length, 1)"
-                                              height="150"
-                                              fill="transparent"
-                                              class="cursor-pointer"
-                                              @mouseenter="activePoint = point"
-                                              @click="activePoint = point" />
-                                    </template>
-                                </svg>
+                        <div class="relative flex-1 min-h-[195px]">
+                            <div x-show="hasData" class="w-full h-[195px] sm:h-[210px]">
+                                <canvas x-ref="trendCanvas" class="w-full h-full"></canvas>
                             </div>
                             <div x-show="!hasData" class="h-full flex flex-col items-center justify-center py-8 text-center text-xs text-slate-400">
                                 <i class="fas fa-chart-line text-lg mb-1.5 text-slate-300 dark:text-slate-600"></i>
@@ -713,7 +647,7 @@
 @endsection
 
 @push('scripts')
-@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 (() => {
     const refreshSummary = async () => {
@@ -753,9 +687,10 @@ function dashboardCollectionTrend(config) {
         bars: config.bars || [],
         todayFormatted: config.todayFormatted || '',
         axisLabels: config.axisLabels || [],
-        activePoint: null,
+        chartInstance: null,
         timer: null,
         init() {
+            this.$nextTick(() => this.renderChart());
             this.fetchLive();
             this.timer = setInterval(() => this.fetchLive(), 30000);
         },
@@ -769,38 +704,17 @@ function dashboardCollectionTrend(config) {
                 this.bars = Array.isArray(data.bars) ? data.bars : this.bars;
                 this.todayFormatted = data.today_formatted || this.todayFormatted;
                 this.axisLabels = Array.isArray(data.axis_labels) ? data.axis_labels : this.axisLabels;
-                this.activePoint = null;
+                this.$nextTick(() => this.renderChart());
             } catch (error) {}
         },
         get hasData() {
             return this.bars.some((bar) => Number(bar.amount || 0) > 0);
         },
-        get maxAmount() {
-            return Math.max(1, ...this.bars.map((bar) => Number(bar.amount || 0)));
-        },
-        get points() {
-            const count = this.bars.length;
-            return this.bars.map((bar, index) => ({
-                ...bar,
-                x: count > 1 ? 48 + ((index / (count - 1)) * 504) : 300,
-                y: 156 - ((Number(bar.amount || 0) / this.maxAmount) * 136),
-                formatted: bar.formatted || ''
-            }));
-        },
         formatCompact(val) {
             const n = Number(val || 0);
             if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
-            if (n >= 1000) return Math.round(n / 1000) + 'k';
+            if (n >= 1000) return (n >= 10000 ? Math.round(n / 1000) : (n / 1000).toFixed(1)) + 'k';
             return String(Math.round(n));
-        },
-        get yTicks() {
-            const max = this.maxAmount;
-            return [
-                { y: 20, label: this.formatCompact(max) },
-                { y: 65, label: this.formatCompact(max * 0.66) },
-                { y: 111, label: this.formatCompact(max * 0.33) },
-                { y: 156, label: '0' }
-            ];
         },
         get peakFormatted() {
             const max = Math.max(0, ...this.bars.map(b => Number(b.amount || 0)));
@@ -811,29 +725,119 @@ function dashboardCollectionTrend(config) {
             const sum = this.bars.reduce((s, b) => s + Number(b.amount || 0), 0);
             return this.formatCompact(sum / this.bars.length);
         },
-        get smoothLinePath() {
-            const pts = this.points;
-            if (!pts.length) return '';
-            if (pts.length === 1) return `M ${pts[0].x},${pts[0].y}`;
-            let d = `M ${pts[0].x},${pts[0].y}`;
-            for (let i = 0; i < pts.length - 1; i++) {
-                const p0 = pts[i];
-                const p1 = pts[i + 1];
-                const cx = (p0.x + p1.x) / 2;
-                d += ` C ${cx},${p0.y} ${cx},${p1.y} ${p1.x},${p1.y}`;
+        renderChart() {
+            const canvas = this.$refs.trendCanvas;
+            if (!canvas || !this.hasData || typeof Chart === 'undefined') return;
+            const ctx = canvas.getContext('2d');
+            const isDark = document.documentElement.classList.contains('dark');
+            const labels = this.bars.map(b => b.label || '');
+            const values = this.bars.map(b => Number(b.amount || 0));
+            const formatted = this.bars.map(b => b.formatted || String(b.amount || 0));
+            const dates = this.bars.map(b => b.date || b.label || '');
+
+            if (this.chartInstance) {
+                this.chartInstance.data.labels = labels;
+                this.chartInstance.data.datasets[0].data = values;
+                this.chartInstance.data.datasets[1].data = values;
+                this.chartInstance.update('none');
+                return;
             }
-            return d;
-        },
-        get smoothAreaPath() {
-            const pts = this.points;
-            if (!pts.length) return '';
-            return `${this.smoothLinePath} L ${pts[pts.length - 1].x},156 L ${pts[0].x},156 Z`;
-        },
-        get linePoints() {
-            return this.points.map((point) => `${point.x},${point.y}`).join(' ');
-        },
-        get areaPoints() {
-            return this.points.length ? `48,156 ${this.linePoints} 552,156` : '';
+
+            const barGrad = ctx.createLinearGradient(0, 0, 0, 200);
+            barGrad.addColorStop(0, 'rgba(14, 165, 233, 0.36)');
+            barGrad.addColorStop(1, 'rgba(14, 165, 233, 0.04)');
+
+            const lineGrad = ctx.createLinearGradient(0, 0, 0, 200);
+            lineGrad.addColorStop(0, 'rgba(2, 132, 199, 0.18)');
+            lineGrad.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
+
+            this.chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: @js(__('Collection')),
+                            data: values,
+                            backgroundColor: barGrad,
+                            hoverBackgroundColor: 'rgba(2, 132, 199, 0.55)',
+                            borderRadius: 4,
+                            borderSkipped: 'bottom',
+                            maxBarThickness: 18,
+                            order: 2,
+                        },
+                        {
+                            type: 'line',
+                            label: @js(__('Trend')),
+                            data: values,
+                            borderColor: '#0284c7',
+                            backgroundColor: lineGrad,
+                            borderWidth: 2.2,
+                            tension: 0.38,
+                            fill: true,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            pointHoverBackgroundColor: '#0284c7',
+                            pointHoverBorderColor: '#ffffff',
+                            pointHoverBorderWidth: 2,
+                            order: 1,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.94)',
+                            titleColor: '#94a3b8',
+                            bodyColor: '#6ee7b7',
+                            titleFont: { size: 11, weight: '600' },
+                            bodyFont: { size: 12, weight: '700', family: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
+                            padding: 10,
+                            cornerRadius: 8,
+                            displayColors: false,
+                            callbacks: {
+                                title: (items) => dates[items[0]?.dataIndex] || '',
+                                label: (item) => item.datasetIndex === 1 ? (formatted[item.dataIndex] || '') : null,
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: {
+                                color: isDark ? '#64748b' : '#94a3b8',
+                                font: { size: 10, family: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 10,
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            border: { display: false },
+                            grid: {
+                                color: isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(226, 232, 240, 0.8)',
+                                borderDash: [3, 4],
+                            },
+                            ticks: {
+                                color: isDark ? '#64748b' : '#94a3b8',
+                                font: { size: 10, family: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
+                                maxTicksLimit: 5,
+                                callback: (val) => this.formatCompact(val),
+                            }
+                        }
+                    }
+                }
+            });
         }
     };
 }
