@@ -108,6 +108,8 @@ class TenantDashboardController extends Controller
         $totalOutstandingDue = 0.0;
         $expiredOnlyCount = 0;
         $expiredDueAmount = 0.0;
+        $activeDueCount = 0;
+        $activeDueAmount = 0.0;
         $customerGrowthPct = null;
         $newConnectionsThisMonth = 0;
         $recentCustomers = collect();
@@ -159,6 +161,20 @@ class TenantDashboardController extends Controller
                 $totalOutstandingDue = (float) ((clone $customerQuery)->sum('due_amount') ?? 0);
                 $expiredOnlyCount = (int) (clone $customerQuery)->where('status', 'expired')->count();
                 $expiredDueAmount = (float) ((clone $customerQuery)->where('status', 'expired')->sum('due_amount') ?? 0);
+
+                // Match exact /admin/customers/due listing scope
+                $duePageQuery = (clone $customerQuery)
+                    ->whereNotIn('status', ['disabled', 'disconnected', 'archived', 'suspended'])
+                    ->where(function ($eq) {
+                        $eq->whereNull('expiry_date')
+                            ->orWhereDate('expiry_date', '>=', today());
+                    })
+                    ->where(function ($dq) {
+                        $dq->where('due_amount', '>', 0)
+                            ->orWhere('status', 'due');
+                    });
+                $activeDueCount = (int) (clone $duePageQuery)->count();
+                $activeDueAmount = (float) ((clone $duePageQuery)->sum('due_amount') ?? 0);
             }
         }
 
@@ -399,6 +415,8 @@ class TenantDashboardController extends Controller
             'totalOutstandingDue',
             'expiredOnlyCount',
             'expiredDueAmount',
+            'activeDueCount',
+            'activeDueAmount',
             'dailyCollectionBars',
             'routerCount',
             'onlineRouters',
