@@ -596,7 +596,7 @@
                                 @endforeach
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <a href="{{ $collectionsDashUrl }}" class="rounded-lg bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100/80 dark:border-emerald-800/60 p-2.5 flex items-center gap-2.5 hover:border-emerald-300 dark:hover:border-emerald-700 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
                                 <span class="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-[11px] flex-shrink-0"><i class="fas fa-check"></i></span>
                                 <div class="min-w-0">
@@ -609,6 +609,13 @@
                                 <div class="min-w-0">
                                     <div class="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-100 truncate">@currency($expiredDueAmount ?? 0)</div>
                                     <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">{{ __('Expired') }} ({{ number_format($expiredOnlyCount ?? 0) }})</div>
+                                </div>
+                            </a>
+                            <a href="{{ route('tenant.customers.due') }}" class="rounded-lg bg-rose-50/60 dark:bg-rose-950/30 border border-rose-100/80 dark:border-rose-800/60 p-2.5 flex items-center gap-2.5 hover:border-rose-300 dark:hover:border-rose-700 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+                                <span class="w-7 h-7 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-300 flex items-center justify-center text-[11px] flex-shrink-0"><i class="fas fa-exclamation"></i></span>
+                                <div class="min-w-0">
+                                    <div class="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-100 truncate">@currency($totalOutstandingDue)</div>
+                                    <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">{{ __('Due Customers') }} ({{ number_format($dueCustomers ?? 0) }})</div>
                                 </div>
                             </a>
                         </div>
