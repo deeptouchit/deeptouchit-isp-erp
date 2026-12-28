@@ -1353,7 +1353,7 @@ class TenantExpenseAccountController extends Controller
         }
 
         if ($reseller) {
-            $commPct = (float) ($reseller->commission_percent ?? 0);
+            $commPct = (float) ($reseller->commission_rate ?? 0);
             if ($commPct > 0) {
                 $resellerShare = round($rawAmount * ($commPct / 100), 2);
                 $adminShare = round($rawAmount - $resellerShare, 2);
