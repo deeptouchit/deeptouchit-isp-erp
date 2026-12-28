@@ -1763,6 +1763,8 @@ class TenantCustomerController extends Controller
 
     /**
      * Fetch live telemetry for only the ONU associated with this customer.
+     * Dynamically matches locally in tenant_onus or discovers across the customer's
+     * configured OLT (or all tenant OLTs when olt_id is not yet set).
      */
     public function syncOnu(Request $request, int $id): JsonResponse
     {
@@ -1771,37 +1773,100 @@ class TenantCustomerController extends Controller
         $onu = $customer->onu_device;
         $api = app(\App\Services\Network\OltApiService::class);
 
-        if (!$onu && $customer->olt) {
-            $discovered = $api->findCustomerOnu($customer->olt, $customer);
-            if ($discovered && !empty($discovered['pon_port']) && (int) ($discovered['onu_id'] ?? 0) > 0) {
-                $existingOnu = \App\Models\TenantOnu::where('olt_id', $customer->olt->id)
-                    ->where('pon_port', $discovered['pon_port'])
-                    ->where('onu_id', (int) $discovered['onu_id'])
-                    ->first();
-                $onuMac = $discovered['mac_address']
-                    ?: ($existingOnu?->mac_address ?: $discovered['router_mac']);
-                $onu = \App\Models\TenantOnu::updateOrCreate(
-                    ['olt_id' => $customer->olt->id, 'pon_port' => $discovered['pon_port'], 'onu_id' => (int) $discovered['onu_id']],
-                    [
+        $normalizeMac = static fn (?string $mac): string => strtoupper((string) preg_replace('/[^a-fA-F0-9]/', '', (string) $mac));
+        $candidateMacs = array_values(array_unique(array_filter([
+            $normalizeMac($customer->mac_address),
+            $normalizeMac($customer->onu_mac_sn),
+        ])));
+        $customerUsername = trim((string) ($customer->username ?? ''));
+
+        // Step 1: Fast local DB match inside tenant_onus by PPPoE username or normalized MAC
+        if (!$onu && ($customerUsername !== '' || !empty($candidateMacs))) {
+            $localMatch = \App\Models\TenantOnu::where('tenant_id', $tenant->id)
+                ->where(fn ($w) => $w->whereNull('customer_id')->orWhere('customer_id', $customer->id))
+                ->where(function ($q) use ($customerUsername, $candidateMacs): void {
+                    if ($customerUsername !== '') {
+                        $q->orWhereRaw('LOWER(pppoe_username) = ?', [strtolower($customerUsername)]);
+                    }
+                    foreach ($candidateMacs as $hexMac) {
+                        if (strlen($hexMac) >= 12) {
+                            $q->orWhereRaw("REPLACE(REPLACE(REPLACE(UPPER(COALESCE(mac_address, '')), ':', ''), '-', ''), '.', '') = ?", [$hexMac])
+                              ->orWhereRaw("REPLACE(REPLACE(REPLACE(UPPER(COALESCE(router_mac, '')), ':', ''), '-', ''), '.', '') = ?", [$hexMac]);
+                        }
+                    }
+                })
+                ->first();
+
+            if ($localMatch) {
+                $localMatch->update([
+                    'customer_id' => $customer->id,
+                    'pppoe_username' => $localMatch->pppoe_username ?: ($customerUsername !== '' ? $customerUsername : null),
+                    'router_mac' => $localMatch->router_mac ?: ($customer->mac_address ?: null),
+                ]);
+                $customer->update([
+                    'olt_id' => $customer->olt_id ?: $localMatch->olt_id,
+                    'pon_port' => $customer->pon_port ?: $localMatch->pon_port,
+                    'onu_mac_sn' => $customer->onu_mac_sn ?: $localMatch->mac_address,
+                ]);
+                $onu = $localMatch;
+            }
+        }
+
+        // Step 2: Live discovery across configured OLT (or all tenant OLTs if olt_id is unset)
+        if (!$onu) {
+            $candidateOlts = $customer->olt
+                ? collect([$customer->olt])
+                : \App\Models\TenantOlt::where('tenant_id', $tenant->id)->orderBy('id')->get();
+
+            foreach ($candidateOlts as $candidateOlt) {
+                try {
+                    $discovered = $api->findCustomerOnu($candidateOlt, $customer);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Customer ONU discovery failed on OLT', [
                         'tenant_id' => $tenant->id,
                         'customer_id' => $customer->id,
-                        'name' => $discovered['name'] ?: "ONU {$discovered['pon_port']}:{$discovered['onu_id']}",
-                        'mac_address' => $onuMac,
-                        'router_mac' => $discovered['router_mac'],
-                        'pppoe_username' => $customer->username,
-                        'status' => $discovered['status'],
-                        'running_state' => $discovered['running_state'],
-                        'vendor' => $discovered['vendor'],
-                        'model' => $discovered['model'],
-                    ]
-                );
+                        'olt_id' => $candidateOlt->id,
+                        'olt_name' => $candidateOlt->name,
+                        'error' => $e->getMessage(),
+                    ]);
+                    continue;
+                }
+                if ($discovered && !empty($discovered['pon_port']) && (int) ($discovered['onu_id'] ?? 0) > 0) {
+                    $existingOnu = \App\Models\TenantOnu::where('olt_id', $candidateOlt->id)
+                        ->where('pon_port', $discovered['pon_port'])
+                        ->where('onu_id', (int) $discovered['onu_id'])
+                        ->first();
+                    $onuMac = $discovered['mac_address']
+                        ?: ($existingOnu?->mac_address ?: $discovered['router_mac']);
+                    $onu = \App\Models\TenantOnu::updateOrCreate(
+                        ['olt_id' => $candidateOlt->id, 'pon_port' => $discovered['pon_port'], 'onu_id' => (int) $discovered['onu_id']],
+                        [
+                            'tenant_id' => $tenant->id,
+                            'customer_id' => $customer->id,
+                            'name' => $discovered['name'] ?: "ONU {$discovered['pon_port']}:{$discovered['onu_id']}",
+                            'mac_address' => $onuMac,
+                            'router_mac' => $discovered['router_mac'] ?: $customer->mac_address,
+                            'pppoe_username' => $customer->username,
+                            'status' => $discovered['status'],
+                            'running_state' => $discovered['running_state'],
+                            'vendor' => $discovered['vendor'],
+                            'model' => $discovered['model'],
+                        ]
+                    );
+                    $customer->update([
+                        'olt_id' => $candidateOlt->id,
+                        'pon_port' => $discovered['pon_port'],
+                        'onu_mac_sn' => $customer->onu_mac_sn ?: $onuMac,
+                    ]);
+                    break;
+                }
             }
         }
 
         if (!$onu) {
             return response()->json([
                 'success' => false,
-                'message' => __('No matching ONU was found on the customer\'s configured OLT.'),
+                'message' => __('No matching ONU was found on any configured OLT.'),
             ], 404);
         }
 
