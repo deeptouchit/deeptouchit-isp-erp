@@ -13,6 +13,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->is('owner', 'owner/*')) {
+                return route('owner.login');
+            }
+
+            if ($request->is('admin', 'admin/*')) {
+                return route('tenant.login');
+            }
+
+            return route('customer.portal.login');
+        });
         $middleware->validateCsrfTokens(except: [
             'api/*',
             'webhooks/*',
