@@ -46,33 +46,65 @@ class TenantExpenseCategory extends Model
     public static function seedDefaultCategories(int $tenantId, ?int $resellerId = null): void
     {
         $defaults = [
-            // Expense Categories
-            ['name' => 'Upstream Bandwidth & IIG/NTTN', 'type' => 'EXPENSE', 'code' => 'EXP-01', 'monthly_budget' => 50000.00, 'icon' => 'fa-network-wired'],
-            ['name' => 'Fiber Cable, Splicing & Pole Rent', 'type' => 'EXPENSE', 'code' => 'EXP-02', 'monthly_budget' => 15000.00, 'icon' => 'fa-bezier-curve'],
-            ['name' => 'Office, POP & Tower Rent', 'type' => 'EXPENSE', 'code' => 'EXP-03', 'monthly_budget' => 20000.00, 'icon' => 'fa-building'],
-            ['name' => 'Electricity & Generator Power', 'type' => 'EXPENSE', 'code' => 'EXP-04', 'monthly_budget' => 10000.00, 'icon' => 'fa-bolt'],
-            ['name' => 'Staff Salary & Field Allowances', 'type' => 'EXPENSE', 'code' => 'EXP-05', 'monthly_budget' => 60000.00, 'icon' => 'fa-users-gear'],
-            ['name' => 'Hardware, OLT, Switch & ONU Assets', 'type' => 'EXPENSE', 'code' => 'EXP-06', 'monthly_budget' => 25000.00, 'icon' => 'fa-server'],
-            ['name' => 'Cloud SaaS, Radius & SMS Credits', 'type' => 'EXPENSE', 'code' => 'EXP-07', 'monthly_budget' => 5000.00, 'icon' => 'fa-cloud'],
-            ['name' => 'Office Entertainment & Stationary', 'type' => 'EXPENSE', 'code' => 'EXP-08', 'monthly_budget' => 5000.00, 'icon' => 'fa-mug-hot'],
-            ['name' => 'BTRC Licensing, Govt Tax & VAT', 'type' => 'EXPENSE', 'code' => 'EXP-09', 'monthly_budget' => 10000.00, 'icon' => 'fa-landmark'],
-            ['name' => 'Marketing, Leaflets & Promotion', 'type' => 'EXPENSE', 'code' => 'EXP-10', 'monthly_budget' => 5000.00, 'icon' => 'fa-bullhorn'],
-            ['name' => 'Vehicle Fuel & Emergency Conveyance', 'type' => 'EXPENSE', 'code' => 'EXP-11', 'monthly_budget' => 8000.00, 'icon' => 'fa-motorcycle'],
-            ['name' => 'General Miscellaneous Expense', 'type' => 'EXPENSE', 'code' => 'EXP-12', 'monthly_budget' => 5000.00, 'icon' => 'fa-receipt'],
+            // Simple, practical everyday ISP operating expense heads
+            ['name' => 'Bazar / Household Expense', 'type' => 'EXPENSE', 'code' => 'EXP-01', 'monthly_budget' => 0.00, 'icon' => 'fa-basket-shopping'],
+            ['name' => 'Staff Salary & Allowances', 'type' => 'EXPENSE', 'code' => 'EXP-02', 'monthly_budget' => 0.00, 'icon' => 'fa-users-gear'],
+            ['name' => 'Office Rent', 'type' => 'EXPENSE', 'code' => 'EXP-03', 'monthly_budget' => 0.00, 'icon' => 'fa-building'],
+            ['name' => 'Office Expense', 'type' => 'EXPENSE', 'code' => 'EXP-04', 'monthly_budget' => 0.00, 'icon' => 'fa-mug-hot'],
+            ['name' => 'Electricity & Generator', 'type' => 'EXPENSE', 'code' => 'EXP-05', 'monthly_budget' => 0.00, 'icon' => 'fa-bolt'],
+            ['name' => 'Upstream Bill', 'type' => 'EXPENSE', 'code' => 'EXP-06', 'monthly_budget' => 0.00, 'icon' => 'fa-network-wired'],
+            ['name' => 'Maintenance & Hardware', 'type' => 'EXPENSE', 'code' => 'EXP-07', 'monthly_budget' => 0.00, 'icon' => 'fa-screwdriver-wrench'],
+            ['name' => 'Marketing & Conveyance', 'type' => 'EXPENSE', 'code' => 'EXP-08', 'monthly_budget' => 0.00, 'icon' => 'fa-bullhorn'],
 
-            // Non-Retail Direct Income Categories
-            ['name' => 'New Connection & Installation Fees', 'type' => 'INCOME', 'code' => 'INC-01', 'monthly_budget' => 20000.00, 'icon' => 'fa-plug-circle-bolt'],
-            ['name' => 'ONU & WiFi Router Device Sales', 'type' => 'INCOME', 'code' => 'INC-02', 'monthly_budget' => 30000.00, 'icon' => 'fa-microchip'],
-            ['name' => 'Optical Fiber Line Laying Surcharge', 'type' => 'INCOME', 'code' => 'INC-03', 'monthly_budget' => 10000.00, 'icon' => 'fa-route'],
-            ['name' => 'Hardware Repair & Service Charges', 'type' => 'INCOME', 'code' => 'INC-04', 'monthly_budget' => 5000.00, 'icon' => 'fa-screwdriver-wrench'],
-            ['name' => 'Other Miscellaneous Income', 'type' => 'INCOME', 'code' => 'INC-05', 'monthly_budget' => 5000.00, 'icon' => 'fa-hand-holding-dollar'],
+            // Simple direct income heads
+            ['name' => 'New Connection Fee', 'type' => 'INCOME', 'code' => 'INC-01', 'monthly_budget' => 0.00, 'icon' => 'fa-plug-circle-bolt'],
+            ['name' => 'Router / ONU Sales', 'type' => 'INCOME', 'code' => 'INC-02', 'monthly_budget' => 0.00, 'icon' => 'fa-microchip'],
+            ['name' => 'Other Income', 'type' => 'INCOME', 'code' => 'INC-03', 'monthly_budget' => 0.00, 'icon' => 'fa-hand-holding-dollar'],
         ];
 
         foreach ($defaults as $d) {
-            self::firstOrCreate(
-                ['tenant_id' => $tenantId, 'reseller_id' => $resellerId, 'name' => $d['name']],
-                array_merge($d, ['is_active' => true, 'monthly_budget' => $resellerId ? 0 : $d['monthly_budget']])
-            );
+            $existsQuery = self::query()
+                ->where('tenant_id', $tenantId)
+                ->where('type', $d['type'])
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($d['name'])]);
+
+            if ($resellerId === null) {
+                $existsQuery->whereNull('reseller_id');
+            } else {
+                $existsQuery->where('reseller_id', $resellerId);
+            }
+
+            if ($existsQuery->exists()) {
+                continue;
+            }
+
+            self::create(array_merge($d, [
+                'tenant_id' => $tenantId,
+                'reseller_id' => $resellerId,
+                'is_active' => true,
+            ]));
         }
+    }
+
+    public static function nextCode(int $tenantId, string $type, ?int $resellerId = null): string
+    {
+        $prefix = strtoupper($type) === 'INCOME' ? 'INC-' : 'EXP-';
+        $existing = self::query()
+            ->where('tenant_id', $tenantId)
+            ->when($resellerId === null, fn ($q) => $q->whereNull('reseller_id'), fn ($q) => $q->where('reseller_id', $resellerId))
+            ->where('code', 'like', $prefix . '%')
+            ->pluck('code');
+
+        $max = 0;
+        foreach ($existing as $code) {
+            if (preg_match('/^' . preg_quote($prefix, '/') . '(\d+)$/', (string) $code, $m)) {
+                $num = (int) $m[1];
+                if ($num > $max) {
+                    $max = $num;
+                }
+            }
+        }
+
+        return $prefix . str_pad((string) ($max + 1), 2, '0', STR_PAD_LEFT);
     }
 }

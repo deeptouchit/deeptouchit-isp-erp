@@ -472,7 +472,7 @@
                 </button>
             </div>
 
-            <form @submit.prevent="submitVoucher()">
+            <form @submit.prevent="submitVoucher()" novalidate>
                 <div class="p-4 space-y-3.5 text-xs">
                     {{-- Type Selector Tabs --}}
                     <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-lg">
@@ -492,25 +492,28 @@
                         {{-- Category / Account Head --}}
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Account Head') }} <span class="text-rose-500">*</span></label>
-                            <select x-model="voucherForm.category_id" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                            <select x-model="voucherForm.category_id" @change="clearVoucherError('category_id')" data-field="category_id" :class="voucherErrors.category_id ? 'border-rose-500' : 'border-slate-200'" required class="w-full bg-slate-50 border rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
                                 <option value="">{{ __('Select Account Head') }}</option>
                                 <template x-for="cat in filteredCategories" :key="cat.id">
                                     <option :value="cat.id" x-text="cat.label || cat.name"></option>
                                 </template>
                             </select>
+                            <p x-show="voucherErrors.category_id" x-text="voucherErrors.category_id" class="mt-1 text-[11px] text-rose-600"></p>
                         </div>
 
                         {{-- Amount --}}
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Amount (:currency)', ['currency' => $currencySymbol ?? 'à§³']) }} <span class="text-rose-500">*</span></label>
-                            <input type="number" step="0.01" min="1" x-model="voucherForm.amount" required class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 font-mono font-bold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Amount (:currency)', ['currency' => $currencySymbol ?? '৳']) }} <span class="text-rose-500">*</span></label>
+                            <input type="number" step="0.01" min="0.01" x-model="voucherForm.amount" @input="clearVoucherError('amount')" data-field="amount" :class="voucherErrors.amount ? 'border-rose-500' : 'border-slate-200'" required class="w-full bg-slate-50 border rounded-lg text-xs px-3 py-1.5 font-mono font-bold text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                            <p x-show="voucherErrors.amount" x-text="voucherErrors.amount" class="mt-1 text-[11px] text-rose-600"></p>
                         </div>
                     </div>
 
                     {{-- Title / Particulars --}}
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Description / Particulars') }} <span class="text-rose-500">*</span></label>
-                        <input type="text" x-model="voucherForm.title" required placeholder="{{ __('e.g. Monthly IIG bandwidth trunk payment to Summit') }}" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                        <input type="text" x-model="voucherForm.title" @input="clearVoucherError('title')" data-field="title" :class="voucherErrors.title ? 'border-rose-500' : 'border-slate-200'" required placeholder="{{ __('e.g. Monthly IIG bandwidth trunk payment to Summit') }}" class="w-full bg-slate-50 border rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
+                        <p x-show="voucherErrors.title" x-text="voucherErrors.title" class="mt-1 text-[11px] text-rose-600"></p>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -598,11 +601,12 @@
 
             <div class="p-4 space-y-4 text-xs overflow-y-auto flex-1">
                 {{-- Quick Add / Edit Category Form --}}
-                <form @submit.prevent="submitNewCategory()" class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5">
+                <form @submit.prevent="submitNewCategory()" novalidate class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5">
                     <span class="text-[11px] font-bold text-slate-800 block" x-text="editingCategoryId ? @js(__('Edit Account Head')) : @js(__('Create New Account Head'))"></span>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div class="sm:col-span-2">
-                            <input type="text" x-model="newCategoryForm.name" required placeholder="{{ __('Category Name (e.g. Office Generator Diesel)') }}" class="w-full bg-white border border-slate-200 rounded-lg text-xs px-2.5 py-1.5 focus:border-cyan-500 focus:outline-none">
+                            <input type="text" x-model="newCategoryForm.name" @input="categoryError = ''" :class="categoryError ? 'border-rose-500' : 'border-slate-200'" required placeholder="{{ __('Category Name (e.g. Bazar / Staff Bill)') }}" class="w-full bg-white border rounded-lg text-xs px-2.5 py-1.5 focus:border-cyan-500 focus:outline-none">
+                            <p x-show="categoryError" x-text="categoryError" class="mt-1 text-[11px] text-rose-600"></p>
                         </div>
                         <div>
                             <select x-model="newCategoryForm.type" required class="w-full bg-white border border-slate-200 rounded-lg text-xs px-2 py-1.5 focus:border-cyan-500 focus:outline-none">
@@ -619,30 +623,41 @@
                     </div>
                 </form>
 
+                {{-- Filter Tabs & Search --}}
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200/70">
+                        <button type="button" @click="categoryTab = 'EXPENSE'" class="px-3 py-1 rounded-md text-[11px] font-bold transition cursor-pointer" :class="categoryTab === 'EXPENSE' ? 'bg-white text-rose-700 shadow-2xs' : 'text-slate-600 hover:text-slate-800'">
+                            {{ __('Expense') }} (<span x-text="categories.filter(c => c.type === 'EXPENSE').length"></span>)
+                        </button>
+                        <button type="button" @click="categoryTab = 'INCOME'" class="px-3 py-1 rounded-md text-[11px] font-bold transition cursor-pointer" :class="categoryTab === 'INCOME' ? 'bg-white text-emerald-700 shadow-2xs' : 'text-slate-600 hover:text-slate-800'">
+                            {{ __('Income') }} (<span x-text="categories.filter(c => c.type === 'INCOME').length"></span>)
+                        </button>
+                    </div>
+                    <input type="text" x-model="categorySearch" placeholder="{{ __('Search category...') }}" class="h-[30px] sm:w-48 bg-slate-50 border border-slate-200 rounded-md text-[11px] px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-none">
+                </div>
+
                 {{-- List Existing Categories --}}
-                <div class="space-y-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">{{ __('Active Chart of Accounts:') }}</span>
-                    <div class="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-60 overflow-y-auto bg-white">
-                        @foreach($allCategories as $cat)
-                            <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <span class="w-2 h-2 rounded-full flex-shrink-0 {{ $cat->type === 'INCOME' ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
-                                    <span class="font-semibold text-slate-800 truncate">{{ __($cat->name) }}</span>
-                                    <span class="text-[10px] font-mono text-slate-400 flex-shrink-0">({{ $cat->code }})</span>
-                                </div>
-                                <div class="flex items-center gap-1.5 flex-shrink-0">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $cat->type === 'INCOME' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
-                                        {{ $cat->type === 'INCOME' ? __('INCOME') : __('EXPENSE') }}
-                                    </span>
-                                    <button type="button" @click="editCategory({{ $cat->id }}, @js($cat->name), '{{ $cat->type }}')" title="{{ __('Edit') }}" class="w-6 h-6 rounded hover:bg-slate-200 text-slate-500 hover:text-cyan-700 transition flex items-center justify-center cursor-pointer">
-                                        <i class="fas fa-pen-to-square text-[11px]"></i>
-                                    </button>
-                                    <button type="button" @click="deleteCategory({{ $cat->id }})" title="{{ __('Delete') }}" class="w-6 h-6 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-700 transition flex items-center justify-center cursor-pointer">
-                                        <i class="fas fa-trash-alt text-[11px]"></i>
-                                    </button>
-                                </div>
+                <div class="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-60 overflow-y-auto bg-white">
+                    <template x-for="cat in modalCategories" :key="cat.id">
+                        <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full flex-shrink-0" :class="cat.type === 'INCOME' ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                                <span class="font-semibold text-slate-800 truncate" x-text="cat.label || cat.name"></span>
+                                <span class="text-[10px] font-mono text-slate-400 flex-shrink-0" x-text="'(' + (cat.code || '-') + ')'"></span>
                             </div>
-                        @endforeach
+                            <div class="flex items-center gap-1.5 flex-shrink-0">
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 text-slate-600" x-text="(cat.tx_count || 0) + ' tx'"></span>
+                                <button type="button" @click="editCategory(cat.id, cat.name, cat.type)" title="{{ __('Edit') }}" class="w-6 h-6 rounded hover:bg-slate-200 text-slate-500 hover:text-cyan-700 transition flex items-center justify-center cursor-pointer">
+                                    <i class="fas fa-pen-to-square text-[11px]"></i>
+                                </button>
+                                <button type="button" @click="deleteCategory(cat.id)" :disabled="(cat.tx_count || 0) > 0" :title="(cat.tx_count || 0) > 0 ? @js(__('Cannot delete a category that already has transactions.')) : @js(__('Delete'))" class="w-6 h-6 rounded transition flex items-center justify-center" :class="(cat.tx_count || 0) > 0 ? 'text-slate-300 cursor-not-allowed' : 'hover:bg-rose-100 text-slate-400 hover:text-rose-700 cursor-pointer'">
+                                    <i class="fas fa-trash-alt text-[11px]"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="modalCategories.length === 0" class="p-4 text-center text-[11px] text-slate-400">
+                        {{ __('No categories found.') }}
                     </div>
                 </div>
             </div>
@@ -925,11 +940,15 @@
             editingVoucherId: null,
             showCategoryModal: false,
             editingCategoryId: null,
+            categoryTab: 'EXPENSE',
+            categorySearch: '',
+            categoryError: '',
+            voucherErrors: {},
             showPrintModal: false,
             isSubmitting: false,
             viewData: null,
 
-            categories: @js($allCategories->map(fn($c) => ['id' => $c->id, 'name' => $c->name, 'label' => __($c->name), 'type' => $c->type, 'code' => $c->code])),
+            categories: @js($allCategories->map(fn($c) => ['id' => $c->id, 'name' => $c->name, 'label' => __($c->name), 'type' => $c->type, 'code' => $c->code, 'tx_count' => (int) ($c->transactions_count ?? 0)])),
 
             voucherForm: {
                 type: 'EXPENSE',
@@ -952,6 +971,21 @@
 
             get filteredCategories() {
                 return this.categories.filter(c => c.type === this.voucherForm.type);
+            },
+
+            get modalCategories() {
+                const q = (this.categorySearch || '').trim().toLowerCase();
+                return this.categories.filter(c => {
+                    if (c.type !== this.categoryTab) return false;
+                    if (!q) return true;
+                    return (c.name || '').toLowerCase().includes(q) || (c.label || '').toLowerCase().includes(q) || (c.code || '').toLowerCase().includes(q);
+                });
+            },
+
+            clearVoucherError(field) {
+                if (this.voucherErrors && this.voucherErrors[field]) {
+                    delete this.voucherErrors[field];
+                }
             },
 
             toggleMenu(item, event) {
@@ -983,6 +1017,7 @@
 
             openVoucherModal(type = 'EXPENSE') {
                 this.editingVoucherId = null;
+                this.voucherErrors = {};
                 this.voucherForm = {
                     type: type,
                     category_id: '',
@@ -1039,7 +1074,21 @@
                         body: JSON.stringify(this.voucherForm)
                     });
                     const data = await res.json();
+                    if (res.status === 422 && data.errors) {
+                        const mapped = {};
+                        Object.entries(data.errors).forEach(([k, v]) => {
+                            mapped[k] = Array.isArray(v) ? v[0] : String(v);
+                        });
+                        this.voucherErrors = mapped;
+                        const firstKey = Object.keys(mapped)[0];
+                        this.$nextTick(() => {
+                            const el = document.querySelector(`[data-field="${firstKey}"]`);
+                            if (el) el.focus();
+                        });
+                        return;
+                    }
                     if (data.success) {
+                        this.voucherErrors = {};
                         this.showVoucherModal = false;
                         this.editingVoucherId = null;
                         await Swal.fire({
@@ -1126,7 +1175,12 @@
                         body: JSON.stringify(this.newCategoryForm)
                     });
                     const data = await res.json();
+                    if (res.status === 422) {
+                        this.categoryError = data.errors?.name?.[0] || data.message || this.i18n.failed_to_create_category;
+                        return;
+                    }
                     if (data.success) {
+                        this.categoryError = '';
                         this.editingCategoryId = null;
                         this.newCategoryForm.name = '';
                         this.showCategoryModal = false;

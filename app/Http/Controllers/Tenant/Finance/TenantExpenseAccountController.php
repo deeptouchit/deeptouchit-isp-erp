@@ -66,6 +66,7 @@ class TenantExpenseAccountController extends Controller
         $expenseRoute = $this->expenseRoute();
 
         $allCategories = $this->accountQuery(TenantExpenseCategory::class, $tenant->id)
+            ->withCount('transactions')
             ->where('is_active', true)
             ->orderBy('type')
             ->orderBy('name')
@@ -538,6 +539,14 @@ class TenantExpenseAccountController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
+            $this->logVoucherActivity(
+                $tenant->id,
+                $user,
+                'expense_voucher_created',
+                "Created {$validated['type']} voucher {$voucherNo} ({$validated['amount']}) - {$validated['title']}",
+                $request
+            );
+
             DB::commit();
 
             $currency = $tenant->currency_symbol ?? '৳';
@@ -605,6 +614,14 @@ class TenantExpenseAccountController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
+            $this->logVoucherActivity(
+                $tenant->id,
+                Auth::user(),
+                'expense_voucher_updated',
+                "Updated {$validated['type']} voucher {$voucher->voucher_no} ({$validated['amount']}) - {$validated['title']}",
+                $request
+            );
+
             DB::commit();
 
             $currency = $tenant->currency_symbol ?? '৳';
@@ -635,6 +652,7 @@ class TenantExpenseAccountController extends Controller
     public function storeCategory(Request $request): JsonResponse
     {
         $tenant = $this->getTenant();
+        $resellerId = $this->resellerAccountPortal() ? $this->accountReseller($tenant) : null;
 
         $validated = $request->validate([
             'name' => 'required|string|max:100',
@@ -644,12 +662,28 @@ class TenantExpenseAccountController extends Controller
             'description' => 'nullable|string|max:255',
         ]);
 
+        $cleanName = trim($validated['name']);
+        $duplicate = TenantExpenseCategory::query()
+            ->where('tenant_id', $tenant->id)
+            ->when($resellerId === null, fn ($q) => $q->whereNull('reseller_id'), fn ($q) => $q->where('reseller_id', $resellerId))
+            ->whereRaw('UPPER(type) = ?', [$validated['type']])
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($cleanName)])
+            ->exists();
+
+        if ($duplicate) {
+            return response()->json([
+                'success' => false,
+                'message' => __('This account head already exists.'),
+                'errors' => ['name' => [__('This account head already exists.')]],
+            ], 422);
+        }
+
         $category = TenantExpenseCategory::create([
             'tenant_id' => $tenant->id,
-            'reseller_id' => $this->resellerAccountPortal() ? $this->accountReseller($tenant) : null,
-            'name' => $validated['name'],
+            'reseller_id' => $resellerId,
+            'name' => $cleanName,
             'type' => $validated['type'],
-            'code' => ($validated['code'] ?? null) ?: ($validated['type'] === 'INCOME' ? 'INC-' : 'EXP-') . rand(10, 99),
+            'code' => ($validated['code'] ?? null) ?: TenantExpenseCategory::nextCode($tenant->id, $validated['type'], $resellerId),
             'monthly_budget' => $validated['monthly_budget'] ?? 0.00,
             'description' => $validated['description'] ?? null,
             'is_active' => true,
@@ -672,8 +706,25 @@ class TenantExpenseAccountController extends Controller
             'type' => 'required|in:EXPENSE,INCOME',
         ]);
 
+        $cleanName = trim($validated['name']);
+        $duplicate = TenantExpenseCategory::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('id', '!=', $category->id)
+            ->when($category->reseller_id === null, fn ($q) => $q->whereNull('reseller_id'), fn ($q) => $q->where('reseller_id', $category->reseller_id))
+            ->whereRaw('UPPER(type) = ?', [$validated['type']])
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($cleanName)])
+            ->exists();
+
+        if ($duplicate) {
+            return response()->json([
+                'success' => false,
+                'message' => __('This account head already exists.'),
+                'errors' => ['name' => [__('This account head already exists.')]],
+            ], 422);
+        }
+
         $category->update([
-            'name' => $validated['name'],
+            'name' => $cleanName,
             'type' => $validated['type'],
         ]);
 
@@ -892,6 +943,8 @@ class TenantExpenseAccountController extends Controller
             'approved_by' => Auth::id(),
         ]);
 
+        $this->logVoucherActivity($tenant->id, Auth::user(), 'expense_voucher_approved', "Approved voucher {$voucher->voucher_no}", $request);
+
         $msg = __('Voucher :voucher has been approved.', ['voucher' => $voucher->voucher_no]);
 
         if ($request->wantsJson()) {
@@ -914,6 +967,8 @@ class TenantExpenseAccountController extends Controller
             'approved_by' => Auth::id(),
         ]);
 
+        $this->logVoucherActivity($tenant->id, Auth::user(), 'expense_voucher_rejected', "Rejected voucher {$voucher->voucher_no}", $request);
+
         $msg = __('Voucher :voucher has been rejected.', ['voucher' => $voucher->voucher_no]);
 
         if ($request->wantsJson()) {
@@ -932,7 +987,11 @@ class TenantExpenseAccountController extends Controller
         $voucher = $this->accountQuery(TenantExpenseTransaction::class, $tenant->id)->findOrFail($id);
 
         $vNo = $voucher->voucher_no;
+        $vAmount = $voucher->amount;
+        $vTitle = $voucher->title;
         $voucher->delete();
+
+        $this->logVoucherActivity($tenant->id, Auth::user(), 'expense_voucher_deleted', "Deleted voucher {$vNo} ({$vAmount}) - {$vTitle}", request());
 
         $msg = __('Voucher :voucher deleted successfully.', ['voucher' => $vNo]);
 
@@ -977,16 +1036,43 @@ class TenantExpenseAccountController extends Controller
             $query->where('category_id', (int) $categoryId);
         }
 
-        $method = $request->input('method');
+        $method = $request->input('method', $request->input('payment_method'));
         if (!empty($method) && $method !== 'all') {
             $query->where('payment_method', strtoupper($method));
+        }
+
+        $status = strtoupper((string) $request->input('status', 'all'));
+        if ($status !== 'ALL' && in_array($status, ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'PAID', 'CANCELLED'], true)) {
+            $query->where('status', $status);
+        }
+
+        $resellerId = $request->input('reseller_id', 'all');
+        if ($resellerId === 'direct') {
+            $query->whereNull('reseller_id');
+        } elseif ($resellerId !== 'all' && $resellerId !== '' && ctype_digit((string) $resellerId)) {
+            $query->where('reseller_id', (int) $resellerId);
+        }
+
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('voucher_no', 'like', "%{$search}%")
+                    ->orWhere('title', 'like', "%{$search}%")
+                    ->orWhere('payee_payer', 'like', "%{$search}%")
+                    ->orWhere('reference_no', 'like', "%{$search}%")
+                    ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$search}%"));
+            });
         }
 
         $period = $request->input('period', '');
         $dateFrom = $request->input('date_from');
         $dateTo = $request->input('date_to');
+        $selectedMonthNum = $request->has('month') ? (string) $request->input('month') : '';
+        $selectedYear = $request->has('year') ? (string) $request->input('year') : '';
 
-        if (!empty($period) && $period !== 'custom' && $period !== 'all') {
+        if (!empty($dateFrom) || !empty($dateTo)) {
+            // Use explicit date range
+        } elseif (!empty($period) && $period !== 'custom' && $period !== 'all') {
             switch ($period) {
                 case 'today':
                     $dateFrom = Carbon::today()->toDateString();
@@ -1009,6 +1095,18 @@ class TenantExpenseAccountController extends Controller
                     $dateTo = Carbon::now()->subMonthNoOverflow()->endOfMonth()->toDateString();
                     break;
             }
+        } elseif ($selectedYear !== '' && $selectedYear !== 'all' && $selectedMonthNum !== '' && $selectedMonthNum !== 'all') {
+            try {
+                $monthCarbon = Carbon::createFromDate((int) $selectedYear, (int) $selectedMonthNum, 1);
+                $dateFrom = $monthCarbon->copy()->startOfMonth()->toDateString();
+                $dateTo = $monthCarbon->copy()->endOfMonth()->toDateString();
+            } catch (\Throwable) {}
+        } elseif ($selectedYear !== '' && $selectedYear !== 'all' && $selectedMonthNum === 'all') {
+            try {
+                $yearCarbon = Carbon::createFromDate((int) $selectedYear, 1, 1);
+                $dateFrom = $yearCarbon->copy()->startOfYear()->toDateString();
+                $dateTo = $yearCarbon->copy()->endOfYear()->toDateString();
+            } catch (\Throwable) {}
         }
 
         if ($dateFrom) $query->whereDate('transaction_date', '>=', $dateFrom);
@@ -1089,5 +1187,23 @@ class TenantExpenseAccountController extends Controller
         }
 
         return $rawAmount;
+    }
+
+    private function logVoucherActivity(int $tenantId, ?User $user, string $eventType, string $description, Request $request): void
+    {
+        try {
+            TenantActivityLog::create([
+                'tenant_id' => $tenantId,
+                'actor_type' => $this->resellerAccountPortal() ? 'reseller' : 'admin',
+                'actor_id' => $user?->id,
+                'actor_name' => $user?->name ?? 'System',
+                'event_type' => $eventType,
+                'description' => $description,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        } catch (\Throwable) {
+            // Do not break accounting flow if activity log write fails.
+        }
     }
 }
