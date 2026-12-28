@@ -106,6 +106,8 @@ class TenantDashboardController extends Controller
         $dueCustomers = 0;
         $onlineSessionsCount = 0;
         $totalOutstandingDue = 0.0;
+        $expiredOnlyCount = 0;
+        $expiredDueAmount = 0.0;
         $customerGrowthPct = null;
         $newConnectionsThisMonth = 0;
         $recentCustomers = collect();
@@ -155,6 +157,8 @@ class TenantDashboardController extends Controller
 
             if ($canViewBilling) {
                 $totalOutstandingDue = (float) ((clone $customerQuery)->sum('due_amount') ?? 0);
+                $expiredOnlyCount = (int) (clone $customerQuery)->where('status', 'expired')->count();
+                $expiredDueAmount = (float) ((clone $customerQuery)->where('status', 'expired')->sum('due_amount') ?? 0);
             }
         }
 
@@ -393,6 +397,8 @@ class TenantDashboardController extends Controller
             'collectionRate',
             'paymentMethodBreakdown',
             'totalOutstandingDue',
+            'expiredOnlyCount',
+            'expiredDueAmount',
             'dailyCollectionBars',
             'routerCount',
             'onlineRouters',
