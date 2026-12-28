@@ -333,6 +333,14 @@ return [
                 'matrix_permissions' => ['staff.commissions_access', 'staff.commissions', 'staff.commissions_manage'],
                 'keywords'           => 'staff target commission collector targets sales performance logs incentive',
             ],
+            [
+                'title'              => 'Salary & Payroll',
+                'route'              => 'tenant.staff.payroll.index',
+                'active'             => ['tenant.staff.payroll*'],
+                'permission'         => 'staff.access',
+                'matrix_permissions' => ['staff.access', 'staff.edit'],
+                'keywords'           => 'salary payroll advance payslip staff payment hrm',
+            ],
         ],
     ],
 

@@ -56,6 +56,7 @@ use App\Http\Controllers\Tenant\Staff\TenantStaffAttendanceController;
 use App\Http\Controllers\Tenant\Staff\TenantStaffCommissionController;
 use App\Http\Controllers\Tenant\Staff\TenantStaffController;
 use App\Http\Controllers\Tenant\Staff\TenantStaffLogController;
+use App\Http\Controllers\Tenant\Staff\TenantStaffPayrollController;
 use App\Http\Controllers\Tenant\TenantBillingController;
 use App\Http\Controllers\Tenant\TenantDashboardController;
 use App\Http\Controllers\Tenant\TenantTicketController;
@@ -409,6 +410,17 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::delete('/logs/clear', [TenantStaffLogController::class, 'clearLogs'])->middleware('permission:staff.logs_access,staff.logs')->name('logs.clear');
         Route::get('/commissions', [TenantStaffCommissionController::class, 'commissions'])->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions');
         Route::get('/commissions/{id}/print', [TenantStaffCommissionController::class, 'printCommissionStatement'])->whereNumber('id')->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions.print');
+
+        Route::middleware('permission:staff.access,staff.edit')->prefix('payroll')->name('payroll.')->group(function () {
+            Route::controller(TenantStaffPayrollController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/profile', 'saveSalaryProfile')->name('profile');
+                Route::post('/generate', 'generate')->name('generate');
+                Route::post('/advance', 'storeAdvance')->name('advance');
+                Route::post('/{id}/pay', 'pay')->whereNumber('id')->name('pay');
+                Route::get('/{id}/payslip', 'payslip')->whereNumber('id')->name('payslip');
+            });
+        });
 
         Route::middleware('permission:staff.attendance_access,staff.attendance')->group(function () {
             Route::controller(TenantStaffAttendanceController::class)->group(function () {

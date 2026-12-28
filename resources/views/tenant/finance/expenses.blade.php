@@ -489,15 +489,41 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {{-- Category / Account Head --}}
-                        <div>
+                        {{-- Category / Account Head (Searchable Select) --}}
+                        <div class="relative" @click.outside="catDropdownOpen = false">
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Account Head') }} <span class="text-rose-500">*</span></label>
-                            <select x-model="voucherForm.category_id" @change="clearVoucherError('category_id')" data-field="category_id" :class="voucherErrors.category_id ? 'border-rose-500' : 'border-slate-200'" required class="w-full bg-slate-50 border rounded-lg text-xs px-3 py-1.5 focus:bg-white focus:border-cyan-500 focus:outline-none transition">
-                                <option value="">{{ __('Select Account Head') }}</option>
-                                <template x-for="cat in filteredCategories" :key="cat.id">
-                                    <option :value="cat.id" x-text="cat.label || cat.name"></option>
-                                </template>
-                            </select>
+                            <button type="button"
+                                    data-field="category_id"
+                                    @click="catDropdownOpen = !catDropdownOpen; if(catDropdownOpen) { $nextTick(() => $refs.catSearchInput?.focus()); }"
+                                    :class="voucherErrors.category_id ? 'border-rose-500' : 'border-slate-200'"
+                                    class="w-full h-[32px] bg-slate-50 border rounded-lg text-xs px-3 flex items-center justify-between gap-2 text-left focus:bg-white focus:border-cyan-500 focus:outline-none transition cursor-pointer">
+                                <span class="truncate" :class="voucherForm.category_id ? 'text-slate-800 font-medium' : 'text-slate-400'" x-text="selectedCategoryLabel || @js(__('Select Account Head'))"></span>
+                                <i class="fas fa-chevron-down text-[10px] text-slate-400 flex-shrink-0"></i>
+                            </button>
+                            <div x-show="catDropdownOpen" x-cloak class="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl z-50 overflow-hidden">
+                                <div class="p-1.5 border-b border-slate-100 bg-slate-50">
+                                    <input type="text"
+                                           x-ref="catSearchInput"
+                                           x-model="catDropdownSearch"
+                                           @keydown.escape.prevent="catDropdownOpen = false"
+                                           placeholder="{{ __('Search account head...') }}"
+                                           class="w-full h-[30px] bg-white border border-slate-200 rounded-md px-2.5 text-xs focus:border-cyan-500 focus:outline-none">
+                                </div>
+                                <div class="max-h-48 overflow-y-auto divide-y divide-slate-50">
+                                    <template x-for="cat in searchableCategories" :key="cat.id">
+                                        <button type="button"
+                                                @click="voucherForm.category_id = String(cat.id); catDropdownOpen = false; catDropdownSearch = ''; clearVoucherError('category_id')"
+                                                :class="String(voucherForm.category_id) === String(cat.id) ? 'bg-cyan-50 text-cyan-800 font-semibold' : 'text-slate-700 hover:bg-slate-50'"
+                                                class="w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 cursor-pointer">
+                                            <span class="truncate" x-text="cat.label || cat.name"></span>
+                                            <i x-show="String(voucherForm.category_id) === String(cat.id)" class="fas fa-check text-[10px] text-cyan-600"></i>
+                                        </button>
+                                    </template>
+                                    <div x-show="searchableCategories.length === 0" class="px-3 py-3 text-center text-[11px] text-slate-400">
+                                        {{ __('No matching account head found.') }}
+                                    </div>
+                                </div>
+                            </div>
                             <p x-show="voucherErrors.category_id" x-text="voucherErrors.category_id" class="mt-1 text-[11px] text-rose-600"></p>
                         </div>
 
@@ -943,6 +969,8 @@
             categoryTab: 'EXPENSE',
             categorySearch: '',
             categoryError: '',
+            catDropdownOpen: false,
+            catDropdownSearch: '',
             voucherErrors: {},
             showPrintModal: false,
             isSubmitting: false,
@@ -971,6 +999,19 @@
 
             get filteredCategories() {
                 return this.categories.filter(c => c.type === this.voucherForm.type);
+            },
+
+            get searchableCategories() {
+                const q = (this.catDropdownSearch || '').trim().toLowerCase();
+                return this.filteredCategories.filter(c => {
+                    if (!q) return true;
+                    return (c.name || '').toLowerCase().includes(q) || (c.label || '').toLowerCase().includes(q) || (c.code || '').toLowerCase().includes(q);
+                });
+            },
+
+            get selectedCategoryLabel() {
+                const found = this.filteredCategories.find(c => String(c.id) === String(this.voucherForm.category_id));
+                return found ? (found.label || found.name) : '';
             },
 
             get modalCategories() {

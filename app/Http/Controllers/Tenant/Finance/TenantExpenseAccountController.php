@@ -9,6 +9,8 @@ use App\Models\TenantExpenseCategory;
 use App\Models\TenantExpenseTransaction;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerInvoice;
+use App\Models\TenantStaffAdvance;
+use App\Models\TenantStaffPayroll;
 use App\Models\TenantUpstreamPayment;
 use App\Models\TenantActivityLog;
 use App\Models\User;
@@ -19,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -401,6 +404,100 @@ class TenantExpenseAccountController extends Controller
                     'sort_timestamp' => $dateObj ? $dateObj->timestamp : 0,
                     'is_voucher' => false,
                     'original' => $u,
+                ]);
+            }
+        }
+
+        // Stream E: Staff Salary Payroll & Advance Disbursements (Auto-Synced Expense)
+        $needStaffPayroll = !$resellerPortal && in_array($selectedType, ['all', 'EXPENSE']) && ($selectedCategory === 'all') && !$isResellerFiltered;
+        if ($needStaffPayroll && Schema::hasTable('tenant_staff_payrolls')) {
+            $spQ = TenantStaffPayroll::with('user')
+                ->where('tenant_id', $tenant->id)
+                ->where('paid_amount', '>', 0);
+            if ($dateFrom) {
+                $spQ->where(function ($q) use ($dateFrom) {
+                    $q->whereDate('paid_at', '>=', $dateFrom)
+                        ->orWhere(fn ($sub) => $sub->whereNull('paid_at')->whereDate('updated_at', '>=', $dateFrom));
+                });
+            }
+            if ($dateTo) {
+                $spQ->where(function ($q) use ($dateTo) {
+                    $q->whereDate('paid_at', '<=', $dateTo)
+                        ->orWhere(fn ($sub) => $sub->whereNull('paid_at')->whereDate('updated_at', '<=', $dateTo));
+                });
+            }
+            if ($selectedMethod !== 'all') {
+                $spQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
+            }
+            if ($search) {
+                $spQ->where(function ($q) use ($search) {
+                    $q->where('voucher_no', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+                });
+            }
+
+            foreach ($spQ->get() as $sp) {
+                $dateObj = $sp->paid_at ? Carbon::parse($sp->paid_at) : $sp->updated_at;
+                $entries->push((object)[
+                    'id' => $sp->id,
+                    'raw_id' => $sp->id,
+                    'source' => 'staff_payroll',
+                    'voucher_no' => $sp->voucher_no ?: ('SAL-' . $sp->id),
+                    'type' => 'EXPENSE',
+                    'category_name' => __('Staff Salary'),
+                    'title' => __('Salary Payment - :name (:month)', ['name' => $sp->user?->name ?? __('Staff'), 'month' => $sp->salary_month]),
+                    'amount' => (float) $sp->paid_amount,
+                    'payment_method' => strtoupper($sp->payment_method ?: 'CASH'),
+                    'status' => strtoupper($sp->status ?: 'PAID'),
+                    'status_badge' => [
+                        'label' => $sp->status === 'paid' ? __('Paid') : __('Partial'),
+                        'class' => $sp->status === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200',
+                        'icon' => $sp->status === 'paid' ? 'fa-check-circle' : 'fa-clock',
+                    ],
+                    'transaction_date' => $dateObj ? $dateObj->format('Y-m-d') : null,
+                    'sort_timestamp' => $dateObj ? $dateObj->timestamp : 0,
+                    'is_voucher' => false,
+                    'original' => $sp,
+                ]);
+            }
+        }
+
+        if ($needStaffPayroll && Schema::hasTable('tenant_staff_advances')) {
+            $saQ = TenantStaffAdvance::with('user')
+                ->where('tenant_id', $tenant->id);
+            if ($dateFrom) $saQ->whereDate('advance_date', '>=', $dateFrom);
+            if ($dateTo) $saQ->whereDate('advance_date', '<=', $dateTo);
+            if ($selectedMethod !== 'all') $saQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
+            if ($search) {
+                $saQ->where(function ($q) use ($search) {
+                    $q->where('voucher_no', 'like', "%{$search}%")
+                        ->orWhere('reason', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+                });
+            }
+
+            foreach ($saQ->get() as $sa) {
+                $dateObj = $sa->advance_date ? Carbon::parse($sa->advance_date) : $sa->created_at;
+                $entries->push((object)[
+                    'id' => $sa->id,
+                    'raw_id' => $sa->id,
+                    'source' => 'staff_advance',
+                    'voucher_no' => $sa->voucher_no ?: ('ADV-' . $sa->id),
+                    'type' => 'EXPENSE',
+                    'category_name' => __('Staff Advance'),
+                    'title' => __('Staff Advance - :name', ['name' => $sa->user?->name ?? __('Staff')]) . ($sa->reason ? ' (' . $sa->reason . ')' : ''),
+                    'amount' => (float) $sa->amount,
+                    'payment_method' => strtoupper($sa->payment_method ?: 'CASH'),
+                    'status' => 'PAID',
+                    'status_badge' => [
+                        'label' => $sa->status === 'deducted' ? __('Deducted') : __('Paid'),
+                        'class' => 'bg-amber-50 text-amber-700 border-amber-200',
+                        'icon' => 'fa-hand-holding-dollar',
+                    ],
+                    'transaction_date' => $dateObj ? $dateObj->format('Y-m-d') : null,
+                    'sort_timestamp' => $dateObj ? $dateObj->timestamp : 0,
+                    'is_voucher' => false,
+                    'original' => $sa,
                 ]);
             }
         }
@@ -882,6 +979,84 @@ class TenantExpenseAccountController extends Controller
                     'approver_name' => __('Management'),
                     'notes' => __('Carrier bandwidth trunk settlement'),
                     'created_at' => $up->created_at ? $up->created_at->translatedFormat('d M, Y h:i A') : '--',
+                ],
+                'tenant' => [
+                    'name' => $tenant->company_name ?? $tenant->name,
+                    'phone' => $tenant->phone ?? '--',
+                    'email' => $tenant->email ?? '--',
+                    'address' => $tenant->address ?? '--',
+                ],
+            ]);
+        }
+
+        // Case D: Staff Salary Payroll Payment
+        if ($source === 'staff_payroll') {
+            $sp = TenantStaffPayroll::with(['user', 'payer'])
+                ->where('tenant_id', $tenant->id)
+                ->findOrFail($id);
+
+            return response()->json([
+                'success' => true,
+                'voucher' => [
+                    'id' => $sp->id,
+                    'source' => 'staff_payroll',
+                    'voucher_no' => $sp->voucher_no ?: ('SAL-' . $sp->id),
+                    'type' => 'EXPENSE',
+                    'type_badge' => ['label' => __('Staff Salary'), 'class' => 'bg-rose-50 text-rose-700 border-rose-200', 'icon' => 'fa-money-check-dollar'],
+                    'category_name' => __('Staff Salary'),
+                    'category_code' => 'PAYROLL',
+                    'title' => __('Salary Payment - :name (:month)', ['name' => $sp->user?->name ?? __('Staff'), 'month' => $sp->salary_month]),
+                    'amount' => (float) $sp->paid_amount,
+                    'payment_method' => strtoupper($sp->payment_method ?: 'CASH'),
+                    'account_name' => __('HRM Payroll'),
+                    'payee_payer' => $sp->user?->name ?? __('Staff'),
+                    'reference_no' => $sp->voucher_no ?: '--',
+                    'transaction_date' => $sp->paid_at ? Carbon::parse($sp->paid_at)->translatedFormat('d M, Y') : '--',
+                    'status' => strtoupper($sp->status ?: 'PAID'),
+                    'status_badge' => ['label' => __('Paid'), 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'icon' => 'fa-check-circle'],
+                    'creator_name' => $sp->payer?->name ?: __('HR / Admin'),
+                    'approver_name' => __('Auto-Synced'),
+                    'notes' => $sp->notes ?: __('Auto-synced from Staff Salary & Payroll module'),
+                    'created_at' => $sp->created_at ? $sp->created_at->translatedFormat('d M, Y h:i A') : '--',
+                ],
+                'tenant' => [
+                    'name' => $tenant->company_name ?? $tenant->name,
+                    'phone' => $tenant->phone ?? '--',
+                    'email' => $tenant->email ?? '--',
+                    'address' => $tenant->address ?? '--',
+                ],
+            ]);
+        }
+
+        // Case E: Staff Advance Disbursement
+        if ($source === 'staff_advance') {
+            $sa = TenantStaffAdvance::with(['user', 'creator'])
+                ->where('tenant_id', $tenant->id)
+                ->findOrFail($id);
+
+            return response()->json([
+                'success' => true,
+                'voucher' => [
+                    'id' => $sa->id,
+                    'source' => 'staff_advance',
+                    'voucher_no' => $sa->voucher_no ?: ('ADV-' . $sa->id),
+                    'type' => 'EXPENSE',
+                    'type_badge' => ['label' => __('Staff Advance'), 'class' => 'bg-amber-50 text-amber-700 border-amber-200', 'icon' => 'fa-hand-holding-dollar'],
+                    'category_name' => __('Staff Advance'),
+                    'category_code' => 'ADVANCE',
+                    'title' => __('Staff Advance - :name', ['name' => $sa->user?->name ?? __('Staff')]),
+                    'amount' => (float) $sa->amount,
+                    'payment_method' => strtoupper($sa->payment_method ?: 'CASH'),
+                    'account_name' => __('HRM Payroll'),
+                    'payee_payer' => $sa->user?->name ?? __('Staff'),
+                    'reference_no' => $sa->voucher_no ?: '--',
+                    'transaction_date' => $sa->advance_date ? Carbon::parse($sa->advance_date)->translatedFormat('d M, Y') : '--',
+                    'status' => strtoupper($sa->status ?: 'PENDING'),
+                    'status_badge' => ['label' => __('Paid'), 'class' => 'bg-amber-50 text-amber-700 border-amber-200', 'icon' => 'fa-hand-holding-dollar'],
+                    'creator_name' => $sa->creator?->name ?: __('HR / Admin'),
+                    'approver_name' => __('Auto-Synced'),
+                    'notes' => $sa->reason ?: __('Auto-synced from Staff Salary & Payroll module'),
+                    'created_at' => $sa->created_at ? $sa->created_at->translatedFormat('d M, Y h:i A') : '--',
                 ],
                 'tenant' => [
                     'name' => $tenant->company_name ?? $tenant->name,
