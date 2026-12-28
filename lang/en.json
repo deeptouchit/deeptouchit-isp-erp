@@ -8592,5 +8592,7 @@
     "Select Unpaid Invoice": "Select Unpaid Invoice",
     "No unpaid invoice found for this carrier.": "No unpaid invoice found for this carrier.",
     "Payment amount cannot exceed the invoice total due (:max).": "Payment amount cannot exceed the invoice total due (:max).",
-    "New Customers (Month)": "New Customers (Month)"
+    "New Customers (Month)": "New Customers (Month)",
+    "This Month Collection": "This Month Collection",
+    "Overdue Invoices": "Overdue Invoices"
 }
