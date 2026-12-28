@@ -450,57 +450,107 @@
                         todayFormatted: @js(currency($todayCollection)),
                         axisLabels: @js([currency($barMax), currency($barMax * 0.5), currency(0)])
                     })" class="{{ $showNetworkCard ? 'lg:col-span-5' : 'lg:col-span-12' }} bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-xs p-3 sm:p-4 flex flex-col justify-between">
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <div class="flex items-center gap-2">
-                                <span class="w-7 h-7 rounded-md bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 flex items-center justify-center text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-cyan-600 text-white shadow-xs flex items-center justify-center text-xs flex-shrink-0">
                                     <i class="fas fa-chart-area"></i>
                                 </span>
-                                <div>
-                                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $trendTitle }}</h2>
-                                    <div class="flex items-center gap-3 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                <div class="min-w-0">
+                                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{{ $trendTitle }}</h2>
+                                    <div class="flex items-center gap-2.5 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
                                         <span class="inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-sky-500"></i>{{ __('Collection') }}</span>
-                                        <span class="inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-emerald-400"></i>{{ __('Live') }}</span>
+                                        <span class="inline-flex items-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></i>{{ __('Live') }}</span>
                                     </div>
                                 </div>
                             </div>
-                            <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap"><span x-text="todayFormatted">@currency($todayCollection)</span> {{ __('Today') }}</span>
+                            <div class="flex items-center gap-1.5 text-[10.5px] font-mono">
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 font-bold whitespace-nowrap">
+                                    <span x-text="todayFormatted">@currency($todayCollection)</span> <span class="font-sans font-medium text-[10px]">{{ __('Today') }}</span>
+                                </span>
+                                <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 border border-sky-200/80 dark:border-sky-800/60 text-sky-700 dark:text-sky-300 font-semibold whitespace-nowrap">
+                                    <span class="font-sans font-normal text-sky-500">{{ __('Peak') }}:</span>
+                                    <span x-text="peakFormatted"></span>
+                                </span>
+                                <span class="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold whitespace-nowrap">
+                                    <span class="font-sans font-normal text-slate-400">{{ __('Avg') }}:</span>
+                                    <span x-text="avgFormatted"></span>
+                                </span>
+                            </div>
                         </div>
 
-                        <div class="relative flex-1 min-h-[142px]">
-                            <div x-show="activePoint" x-cloak class="absolute z-10 top-0 left-9 right-1 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 flex items-center justify-between px-2 py-0.5 rounded-md bg-cyan-50/95 dark:bg-cyan-950/95 border border-cyan-200/70 dark:border-cyan-800/60">
-                                    <span x-text="activePoint ? activePoint.date : ''"></span>
-                                    <span class="font-mono" x-text="activePoint ? activePoint.formatted : ''"></span>
+                        <div class="relative flex-1 min-h-[175px]">
+                            {{-- Floating Tooltip --}}
+                            <div x-show="activePoint"
+                                 x-cloak
+                                 class="pointer-events-none absolute z-20 -top-1 right-2 px-2.5 py-1 rounded-lg bg-slate-900/95 text-white shadow-lg flex items-center gap-2 text-[11px] border border-slate-700/80">
+                                <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                                <span class="text-slate-300 font-medium" x-text="activePoint ? activePoint.date : ''"></span>
+                                <span class="font-mono font-bold text-emerald-300" x-text="activePoint ? activePoint.formatted : ''"></span>
                             </div>
-                            <div x-show="hasData" class="h-full pt-2">
-                                <svg viewBox="0 0 300 112" class="w-full h-36" role="img" aria-label="{{ __('7-day collection trend chart') }}">
+
+                            <div x-show="hasData" class="w-full">
+                                <svg viewBox="0 0 560 185" class="w-full h-[175px] sm:h-[190px] overflow-visible" role="img" aria-label="{{ __('Collection trend chart') }}" @mouseleave="activePoint = null">
                                     <defs>
-                                        <linearGradient id="dashTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.32" />
-                                            <stop offset="100%" stop-color="#10b981" stop-opacity="0.03" />
+                                        <linearGradient id="dashTrendAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.30" />
+                                            <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.10" />
+                                            <stop offset="100%" stop-color="#10b981" stop-opacity="0.01" />
+                                        </linearGradient>
+                                        <linearGradient id="dashTrendStrokeGrad" x1="0" y1="0" x2="1" y2="0">
+                                            <stop offset="0%" stop-color="#0284c7" />
+                                            <stop offset="50%" stop-color="#0ea5e9" />
+                                            <stop offset="100%" stop-color="#10b981" />
                                         </linearGradient>
                                     </defs>
-                                    <template x-for="(label, index) in axisLabels" :key="index">
+
+                                    {{-- Horizontal dashed gridlines + compact Y-axis ticks --}}
+                                    <template x-for="(tick, idx) in yTicks" :key="idx">
                                         <g>
-                                            <line x1="42" :y1="24 + (index * 33)" x2="292" :y2="24 + (index * 33)" stroke="currentColor" class="text-slate-100 dark:text-slate-800" stroke-width="1" />
-                                            <text x="0" :y="27 + (index * 33)" class="fill-slate-400 dark:fill-slate-500" font-size="8" x-text="label"></text>
+                                            <line x1="48" :y1="tick.y" x2="552" :y2="tick.y" stroke="currentColor" class="text-slate-200/80 dark:text-slate-800" stroke-width="1" stroke-dasharray="3 4" />
+                                            <text x="42" :y="tick.y + 3.5" text-anchor="end" class="fill-slate-400 dark:fill-slate-500 font-mono" font-size="10" x-text="tick.label"></text>
                                         </g>
                                     </template>
-                                    <polygon :points="areaPoints" fill="url(#dashTrendGrad)" />
-                                    <polyline fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" :points="linePoints" />
-                                    <template x-for="(point, index) in points" :key="point.date">
-                                        <circle :cx="point.x" :cy="point.y" r="3.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" class="cursor-pointer"
-                                            tabindex="0" @mouseenter="activePoint = point" @focus="activePoint = point" @mouseleave="activePoint = null" @blur="activePoint = null" />
+
+                                    {{-- Vertical crosshair on hover --}}
+                                    <line x-show="activePoint" :x1="activePoint ? activePoint.x : 0" y1="16" :x2="activePoint ? activePoint.x : 0" y2="156" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="3 3" opacity="0.65" />
+
+                                    {{-- Smooth Area Fill & Line Stroke --}}
+                                    <path :d="smoothAreaPath" fill="url(#dashTrendAreaGrad)" />
+                                    <path :d="smoothLinePath" fill="none" stroke="url(#dashTrendStrokeGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+                                    {{-- X-axis labels --}}
+                                    <template x-for="(point, index) in points" :key="'x-' + point.date">
+                                        <text x-show="points.length <= 10 || index === 0 || index === points.length - 1 || index % 5 === 0"
+                                              :x="point.x"
+                                              y="176"
+                                              text-anchor="middle"
+                                              class="fill-slate-400 dark:fill-slate-500 font-mono"
+                                              font-size="10"
+                                              x-text="point.label"></text>
+                                    </template>
+
+                                    {{-- Active glowing dot --}}
+                                    <g x-show="activePoint">
+                                        <circle :cx="activePoint ? activePoint.x : 0" :cy="activePoint ? activePoint.y : 0" r="7" fill="#0284c7" opacity="0.18" />
+                                        <circle :cx="activePoint ? activePoint.x : 0" :cy="activePoint ? activePoint.y : 0" r="4" fill="#0284c7" stroke="#ffffff" stroke-width="2" />
+                                    </g>
+
+                                    {{-- Invisible wide hit targets for smooth hovering --}}
+                                    <template x-for="(point, index) in points" :key="'hit-' + point.date">
+                                        <rect :x="point.x - (504 / Math.max(points.length, 1)) / 2"
+                                              y="12"
+                                              :width="504 / Math.max(points.length, 1)"
+                                              height="150"
+                                              fill="transparent"
+                                              class="cursor-pointer"
+                                              @mouseenter="activePoint = point"
+                                              @click="activePoint = point" />
                                     </template>
                                 </svg>
-                                <div class="ml-[42px] flex items-center justify-between pr-2 text-[10px] font-medium text-slate-400">
-                                    <template x-for="(bar, index) in bars" :key="bar.date">
-                                        <span x-show="bars.length <= 10 || index === 0 || index === bars.length - 1 || index % 5 === 0" x-text="bar.label"></span>
-                                    </template>
-                                </div>
                             </div>
                             <div x-show="!hasData" class="h-full flex flex-col items-center justify-center py-8 text-center text-xs text-slate-400">
                                 <i class="fas fa-chart-line text-lg mb-1.5 text-slate-300 dark:text-slate-600"></i>
-                                <span>{{ __('No collection records in the last 7 days.') }}</span>
+                                <span>{{ __('No collection records in this period.') }}</span>
                             </div>
                         </div>
                     </div>
@@ -732,16 +782,58 @@ function dashboardCollectionTrend(config) {
             const count = this.bars.length;
             return this.bars.map((bar, index) => ({
                 ...bar,
-                x: count > 1 ? 42 + ((index / (count - 1)) * 250) : 167,
-                y: 90 - ((Number(bar.amount || 0) / this.maxAmount) * 66),
+                x: count > 1 ? 48 + ((index / (count - 1)) * 504) : 300,
+                y: 156 - ((Number(bar.amount || 0) / this.maxAmount) * 136),
                 formatted: bar.formatted || ''
             }));
+        },
+        formatCompact(val) {
+            const n = Number(val || 0);
+            if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+            if (n >= 1000) return Math.round(n / 1000) + 'k';
+            return String(Math.round(n));
+        },
+        get yTicks() {
+            const max = this.maxAmount;
+            return [
+                { y: 20, label: this.formatCompact(max) },
+                { y: 65, label: this.formatCompact(max * 0.66) },
+                { y: 111, label: this.formatCompact(max * 0.33) },
+                { y: 156, label: '0' }
+            ];
+        },
+        get peakFormatted() {
+            const max = Math.max(0, ...this.bars.map(b => Number(b.amount || 0)));
+            return this.formatCompact(max);
+        },
+        get avgFormatted() {
+            if (!this.bars.length) return '0';
+            const sum = this.bars.reduce((s, b) => s + Number(b.amount || 0), 0);
+            return this.formatCompact(sum / this.bars.length);
+        },
+        get smoothLinePath() {
+            const pts = this.points;
+            if (!pts.length) return '';
+            if (pts.length === 1) return `M ${pts[0].x},${pts[0].y}`;
+            let d = `M ${pts[0].x},${pts[0].y}`;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const p0 = pts[i];
+                const p1 = pts[i + 1];
+                const cx = (p0.x + p1.x) / 2;
+                d += ` C ${cx},${p0.y} ${cx},${p1.y} ${p1.x},${p1.y}`;
+            }
+            return d;
+        },
+        get smoothAreaPath() {
+            const pts = this.points;
+            if (!pts.length) return '';
+            return `${this.smoothLinePath} L ${pts[pts.length - 1].x},156 L ${pts[0].x},156 Z`;
         },
         get linePoints() {
             return this.points.map((point) => `${point.x},${point.y}`).join(' ');
         },
         get areaPoints() {
-            return this.points.length ? `42,90 ${this.linePoints} 292,90` : '';
+            return this.points.length ? `48,156 ${this.linePoints} 552,156` : '';
         }
     };
 }
