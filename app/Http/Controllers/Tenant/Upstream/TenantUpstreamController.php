@@ -604,7 +604,11 @@ class TenantUpstreamController extends Controller
         $invoice = TenantUpstreamInvoice::where('tenant_id', $tenant->id)->findOrFail($id);
 
         if ($invoice->payments()->exists() || (float) $invoice->paid_amount > 0) {
-            return back()->with('error', __('Invoices with payments cannot be deleted. Reverse the payment first.'));
+            $errMsg = __('Invoices with payments cannot be deleted. Reverse the payment first.');
+            if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
+                return response()->json(['success' => false, 'message' => $errMsg], 422);
+            }
+            return back()->with('error', $errMsg);
         }
         $invoiceNo = $invoice->invoice_no;
         $invoice->delete();
