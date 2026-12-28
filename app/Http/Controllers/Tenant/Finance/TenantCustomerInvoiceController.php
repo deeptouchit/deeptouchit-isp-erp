@@ -210,7 +210,7 @@ class TenantCustomerInvoiceController extends Controller
         // 6. Compute 6 KPI Stats from exact filtered query BEFORE paginate() mutates LIMIT/OFFSET
         $hasCommissionCols = \Illuminate\Support\Facades\Schema::hasColumn('tenant_customer_invoices', 'reseller_commission');
         $commissionSelect = $hasCommissionCols
-            ? "COALESCE(SUM(reseller_commission), 0) as total_reseller_commission, COALESCE(SUM(CASE WHEN paid_amount > 0 THEN isp_net_amount ELSE 0 END), 0) as total_isp_net"
+            ? "COALESCE(SUM(reseller_commission), 0) as total_reseller_commission, COALESCE(SUM(CASE WHEN paid_amount > 0 THEN (CASE WHEN paid_amount - COALESCE(reseller_commission, 0) > 0 THEN paid_amount - COALESCE(reseller_commission, 0) ELSE 0 END) ELSE 0 END), 0) as total_isp_net"
             : "0 as total_reseller_commission, COALESCE(SUM(paid_amount), 0) as total_isp_net";
 
         $kpiRow = (clone $query)->setEagerLoads([])->selectRaw("
