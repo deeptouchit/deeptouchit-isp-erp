@@ -8597,5 +8597,6 @@
     "A payroll sheet already exists for this staff member and month.": "এই স্টাফ ও মাসের জন্য বেতন শিট ইতিমধ্যে তৈরি আছে।",
     "Payroll sheet created for :name (:voucher).": ":name-এর জন্য বেতন শিট (:voucher) তৈরি হয়েছে।",
     "Payroll :voucher updated.": "বেতন শিট :voucher আপডেট হয়েছে।",
-    "Payroll :voucher deleted.": "বেতন শিট :voucher মুছে ফেলা হয়েছে।"
+    "Payroll :voucher deleted.": "বেতন শিট :voucher মুছে ফেলা হয়েছে।",
+    "No advance records found.": "কোনো অগ্রিম রেকর্ড পাওয়া যায়নি।"
 }

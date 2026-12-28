@@ -8581,5 +8581,6 @@
     "A payroll sheet already exists for this staff member and month.": "A payroll sheet already exists for this staff member and month.",
     "Payroll sheet created for :name (:voucher).": "Payroll sheet created for :name (:voucher).",
     "Payroll :voucher updated.": "Payroll :voucher updated.",
-    "Payroll :voucher deleted.": "Payroll :voucher deleted."
+    "Payroll :voucher deleted.": "Payroll :voucher deleted.",
+    "No advance records found.": "No advance records found."
 }
