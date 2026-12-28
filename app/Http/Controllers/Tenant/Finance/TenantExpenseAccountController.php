@@ -1341,9 +1341,17 @@ class TenantExpenseAccountController extends Controller
     private function resolveScopedCustomerPaymentAmount(TenantCustomerPayment $payment, bool $isResellerScope): float
     {
         $rawAmount = (float) $payment->amount;
-        $invoice = $payment->invoice;
         $reseller = $payment->reseller ?? $payment->customer?->reseller;
 
+        // 1. Trust authoritative commission split stored directly on the payment row.
+        if ($payment->isp_net_amount !== null && ((float) $payment->isp_net_amount > 0 || (float) $payment->reseller_commission > 0)) {
+            return $isResellerScope
+                ? (float) ($payment->reseller_commission ?? 0)
+                : (float) $payment->isp_net_amount;
+        }
+
+        // 2. Fallback to invoice commission ratio if payment split wasn't populated.
+        $invoice = $payment->invoice;
         if ($invoice && (float) ($invoice->reseller_commission ?? 0) > 0) {
             $invoiceTotal = (float) ($invoice->amount ?: $rawAmount);
             $ratio = $invoiceTotal > 0 ? min(1, $rawAmount / $invoiceTotal) : 1;
@@ -1352,6 +1360,7 @@ class TenantExpenseAccountController extends Controller
             return $isResellerScope ? $resellerShare : $adminShare;
         }
 
+        // 3. Fallback to reseller commission_rate.
         if ($reseller) {
             $commPct = (float) ($reseller->commission_rate ?? 0);
             if ($commPct > 0) {
@@ -1361,7 +1370,7 @@ class TenantExpenseAccountController extends Controller
             }
         }
 
-        return $rawAmount;
+        return $isResellerScope ? 0.0 : $rawAmount;
     }
 
     private function logVoucherActivity(int $tenantId, ?User $user, string $eventType, string $description, Request $request): void
