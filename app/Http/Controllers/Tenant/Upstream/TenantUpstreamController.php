@@ -433,11 +433,29 @@ class TenantUpstreamController extends Controller
             if ($paymentAmount > (float) $invoice->due_amount) {
                 abort(422, __('Payment amount cannot exceed the outstanding due amount.'));
             }
-            // Generate Voucher Number: UPV-YYYYMM-001
+            // Generate collision-proof Voucher Number: UPV-YYYYMM-001 (checks both payments & ledger)
             $monthPrefix = date('Ym', strtotime($validated['paid_at']));
             $voucherColumn = $hasVoucher ? 'voucher_no' : 'reference_no';
-            $countThisMonth = TenantUpstreamPayment::where('tenant_id', $tenant->id)->where($voucherColumn, 'like', "UPV-{$monthPrefix}-%")->lockForUpdate()->count();
-            $voucherNo = sprintf("UPV-%s-%03d", $monthPrefix, $countThisMonth + 1);
+            $maxSeq = 0;
+            $existingPaymentVouchers = TenantUpstreamPayment::where('tenant_id', $tenant->id)
+                ->where($voucherColumn, 'like', "UPV-{$monthPrefix}-%")
+                ->lockForUpdate()
+                ->pluck($voucherColumn);
+            foreach ($existingPaymentVouchers as $v) {
+                if (preg_match('/-(\d+)$/', (string) $v, $m)) {
+                    $maxSeq = max($maxSeq, (int) $m[1]);
+                }
+            }
+            $existingLedgerRefs = FinancialLedgerEntry::where('entry_type', 'upstream_payment')
+                ->where('reference', 'like', "UPSTREAM-UPV-{$monthPrefix}-%")
+                ->lockForUpdate()
+                ->pluck('reference');
+            foreach ($existingLedgerRefs as $ref) {
+                if (preg_match('/-(\d+)$/', (string) $ref, $m)) {
+                    $maxSeq = max($maxSeq, (int) $m[1]);
+                }
+            }
+            $voucherNo = sprintf("UPV-%s-%03d", $monthPrefix, $maxSeq + 1);
 
             $paymentAttributes = [
                 'tenant_id' => $tenant->id,
