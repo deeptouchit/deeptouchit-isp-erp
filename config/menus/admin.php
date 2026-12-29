@@ -691,7 +691,7 @@ return [
             [
                 'title'              => 'SMS Templates',
                 'route'              => 'tenant.settings.sms-gateway',
-                'active'             => ['tenant.settings.sms*'],
+                'active'             => ['tenant.settings.sms-gateway*'],
                 'permission'         => 'settings.sms_access',
                 'matrix_permissions' => ['settings.sms_access', 'settings.sms_gateway', 'settings.sms_create', 'settings.sms_manage', 'settings.sms_delete'],
                 'keywords'           => 'sms whatsapp gateway bulk sms configuration payment expiry templates notifications',
