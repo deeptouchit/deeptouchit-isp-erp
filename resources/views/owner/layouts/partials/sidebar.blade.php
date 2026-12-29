@@ -272,7 +272,7 @@
         @if($ownerCan('automation.view', 'security.view', 'backups.view', 'system-tools.view', 'settings.manage'))
         <!-- 7. Main Menu: System & Settings (Collapsible Sub-menu) -->
         @php
-            $isSystemActive = request()->routeIs('owner.automation.index', 'owner.security*', 'owner.security-backup*', 'owner.backup*', 'owner.cache-management*', 'owner.terminal-logs*', 'owner.olt-drivers*');
+            $isSystemActive = request()->routeIs('owner.automation.index', 'owner.security.index', 'owner.security.archives', 'owner.security-backup*', 'owner.backup*', 'owner.cache-management*', 'owner.terminal-logs*', 'owner.olt-drivers*');
         @endphp
         <div x-data="{ open: {{ $isSystemActive ? 'true' : 'false' }} }"
              x-show="!filterQuery || 'system settings automation cron security backup'.includes(filterQuery.toLowerCase())"
@@ -303,11 +303,6 @@
                    x-show="!filterQuery || 'security firewall access policy 2fa password bot defense'.includes(filterQuery.toLowerCase())"
                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.index') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Security
-                </a>
-                <a href="{{ route('owner.security.audit-logs') }}"
-                   x-show="!filterQuery || 'security audit logs incidents threats'.includes(filterQuery.toLowerCase())"
-                   class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.audit-logs') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    Security Audit Logs
                 </a>
                 <a href="{{ route('owner.backup.index') }}"
                    x-show="!filterQuery || 'backup settings schedule storage retention encryption s3'.includes(filterQuery.toLowerCase())"
@@ -346,10 +341,10 @@
         </div>
         @endif
 
-        @if($ownerCan('reports.view', 'activity-logs.view', 'sms.view', 'automation.view'))
+        @if($ownerCan('reports.view', 'activity-logs.view', 'sms.view', 'automation.view', 'security.view'))
         <!-- 9. Main Menu: Reports & Logs (Collapsible Sub-menu, below Platform Settings) -->
         @php
-            $isLogsActive = request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*', 'owner.activity-logs*', 'owner.sms-logs*', 'owner.whatsapp-logs*', 'owner.mail-logs*', 'owner.automation.logs');
+            $isLogsActive = request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*', 'owner.activity-logs*', 'owner.security.audit-logs*', 'owner.sms-logs*', 'owner.whatsapp-logs*', 'owner.mail-logs*', 'owner.automation.logs');
         @endphp
         <div x-data="{ open: {{ $isLogsActive ? 'true' : 'false' }} }"
              x-show="!filterQuery || 'reports logs activity audit automation cron ledger history income revenue financial statement profit'.includes(filterQuery.toLowerCase())"
@@ -376,6 +371,12 @@
                    x-show="!filterQuery || 'activity audit logs trail events history'.includes(filterQuery.toLowerCase())"
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.activity-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Activity & Audit Logs
+                </a>
+
+                <a href="{{ route('owner.security.audit-logs') }}"
+                   x-show="!filterQuery || 'security audit logs incidents threats firewall blocked'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.audit-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    Security Audit Logs
                 </a>
 
                 <a href="{{ route('owner.automation.logs') }}"

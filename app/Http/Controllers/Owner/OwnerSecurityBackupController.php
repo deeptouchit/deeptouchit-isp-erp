@@ -147,16 +147,22 @@ class OwnerSecurityBackupController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'severity' => ['nullable', 'in:info,warning,critical,alert'],
             'status' => ['nullable', 'in:logged,resolved,alerted,blocked'],
+            'event_type' => ['nullable', 'string', 'max:100'],
+            'actor_type' => ['nullable', 'string', 'max:50'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
             'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
         ]);
 
-        $query = SecurityAuditLog::with(['tenant', 'user'])->latest();
+        $query = SecurityAuditLog::query()->latest('id');
         if (!empty($validated['search'])) {
-            $search = $validated['search'];
+            $search = trim($validated['search']);
             $query->where(function ($builder) use ($search) {
                 $builder->where('event_type', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhere('ip_address', 'like', "%{$search}%");
+                    ->orWhere('actor_name', 'like', "%{$search}%")
+                    ->orWhere('ip_address', 'like', "%{$search}%")
+                    ->orWhere('request_url', 'like', "%{$search}%");
             });
         }
         if (!empty($validated['severity'])) {
@@ -165,11 +171,38 @@ class OwnerSecurityBackupController extends Controller
         if (!empty($validated['status'])) {
             $query->where('status', $validated['status']);
         }
+        if (!empty($validated['event_type'])) {
+            $query->where('event_type', $validated['event_type']);
+        }
+        if (!empty($validated['actor_type'])) {
+            $query->where('actor_type', $validated['actor_type']);
+        }
+        if (!empty($validated['start_date'])) {
+            $query->whereDate('created_at', '>=', $validated['start_date']);
+        }
+        if (!empty($validated['end_date'])) {
+            $query->whereDate('created_at', '<=', $validated['end_date']);
+        }
 
-        $auditLogs = $query->paginate($request->integer('per_page', 15))->withQueryString();
+        $perPage = (int) ($validated['per_page'] ?? 15);
+        $auditLogs = $query->paginate($perPage)->withQueryString();
+
+        $eventTypes = SecurityAuditLog::query()
+            ->whereNotNull('event_type')
+            ->distinct()
+            ->orderBy('event_type')
+            ->pluck('event_type');
+
+        $actorTypes = SecurityAuditLog::query()
+            ->whereNotNull('actor_type')
+            ->distinct()
+            ->orderBy('actor_type')
+            ->pluck('actor_type');
 
         return view('owner.security-backup.audit-logs', [
             'auditLogs' => $auditLogs,
+            'eventTypes' => $eventTypes,
+            'actorTypes' => $actorTypes,
             'totalLogsCount' => SecurityAuditLog::count(),
             'warningCount' => SecurityAuditLog::where('severity', 'warning')->count(),
             'criticalCount' => SecurityAuditLog::whereIn('severity', ['critical', 'alert'])->count(),
