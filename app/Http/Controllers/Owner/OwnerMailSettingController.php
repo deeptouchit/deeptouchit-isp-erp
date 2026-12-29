@@ -298,7 +298,7 @@ class OwnerMailSettingController extends Controller
         app(TenantAuditService::class)->log(
             null,
             'owner_mail_test_logs_exported',
-            'Owner exported SMTP test history CSV.',
+            'Owner exported mail logs CSV.',
             ['search' => $request->input('search'), 'test_status' => $request->input('test_status')]
         );
 
@@ -321,7 +321,7 @@ class OwnerMailSettingController extends Controller
                 }
             });
             fclose($out);
-        }, 'smtp-test-history-' . now()->format('Y-m-d-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, 'mail-logs-' . now()->format('Y-m-d-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function clearTestLogs()
@@ -331,11 +331,11 @@ class OwnerMailSettingController extends Controller
         app(TenantAuditService::class)->log(
             null,
             'owner_mail_test_logs_cleared',
-            "Owner cleared {$count} SMTP test history records.",
+            "Owner cleared {$count} mail log records.",
             ['deleted_count' => $count]
         );
 
-        return back()->with('success', "{$count} SMTP test history records cleared.");
+        return back()->with('success', "{$count} mail log records cleared.");
     }
 
     /**

@@ -1,6 +1,6 @@
 @extends('owner.layouts.app')
 
-@section('page-title', 'Mail Test Logs')
+@section('page-title', 'Mail Logs')
 
 @push('styles')
 <style>
@@ -29,7 +29,7 @@
             <span class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center shrink-0">
                 <i class="fas fa-envelope-circle-check text-xs" aria-hidden="true"></i>
             </span>
-            <h1 class="text-sm font-bold text-slate-800 whitespace-nowrap truncate">{{ __('Mail Test Logs') }}</h1>
+            <h1 class="text-sm font-bold text-slate-800 whitespace-nowrap truncate">{{ __('Mail Logs') }}</h1>
         </div>
         <div class="grid {{ $showClearBtn ? 'grid-cols-3' : 'grid-cols-2' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
             <a href="{{ route('owner.mail-settings.index') }}"
@@ -37,13 +37,13 @@
                 <i class="fas fa-sliders-h text-[10px]" aria-hidden="true"></i>
                 <span>{{ __('Mail Settings') }}</span>
             </a>
-            <a href="{{ route('owner.mail-settings.test-history.export', request()->only(['search', 'test_status'])) }}"
+            <a href="{{ route('owner.mail-logs.export', request()->only(['search', 'test_status'])) }}"
                class="h-[32px] px-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
                 <i class="fas fa-file-csv text-[10px]" aria-hidden="true"></i>
                 <span>{{ __('Export CSV') }}</span>
             </a>
             @if($showClearBtn)
-                <form id="clear-mail-logs-form" method="POST" action="{{ route('owner.mail-settings.test-history.clear') }}" class="contents sm:block">
+                <form id="clear-mail-logs-form" method="POST" action="{{ route('owner.mail-logs.clear') }}" class="contents sm:block">
                     @csrf
                     @method('DELETE')
                     <button type="button" onclick="confirmClearMailLogs({{ (int) $mailHealth['total'] }})"
@@ -75,17 +75,17 @@
 
     {{-- Filter Toolbar (AGENTS.md §5 — <= 4 controls, no More Filters needed) --}}
     <x-owner.filter-toolbar
-        action="{{ route('owner.mail-test-logs.index') }}"
-        reset-url="{{ route('owner.mail-test-logs.index') }}"
-        form-id="owner-mail-test-logs-filter"
+        action="{{ route('owner.mail-logs.index') }}"
+        reset-url="{{ route('owner.mail-logs.index') }}"
+        form-id="owner-mail-logs-filter"
         :show-more-button="false"
         :search-value="request('search', '')"
     >
         <x-slot:primary>
             <div class="relative flex-1 min-w-[160px]">
                 <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'" aria-hidden="true"></i>
-                <label for="mail-test-search" class="sr-only">Search mail test logs</label>
-                <input id="mail-test-search" type="search" name="search" x-model="searchQuery" value="{{ request('search') }}"
+                <label for="mail-logs-search" class="sr-only">Search mail logs</label>
+                <input id="mail-logs-search" type="search" name="search" x-model="searchQuery" value="{{ request('search') }}"
                        placeholder="Recipient, SMTP host, IP..."
                        class="w-full h-[34px] pl-8 pr-7 rounded-sm bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 focus:outline-hidden">
                 <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" aria-label="Clear search" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fas fa-times text-[10px]" aria-hidden="true"></i></button>
@@ -106,8 +106,8 @@
     {{-- Single Clean Table Shell (NO double card, compact row height, AGENTS.md §6) --}}
     <x-owner.table-shell
         :has-rows="$mailTestLogs->isNotEmpty()"
-        empty-title="No SMTP test logs found"
-        empty-message="Run a live test email from Mail Settings to verify delivery."
+        empty-title="No mail logs found"
+        empty-message="No email delivery logs match the current filters."
         empty-icon="fa-envelope-circle-check"
     >
         <x-slot:head>
@@ -161,8 +161,8 @@ function confirmClearMailLogs(totalCount) {
     const countLabel = Number(totalCount || 0).toLocaleString();
     if (typeof Swal !== 'undefined') {
         Swal.fire({
-            title: `Clear ${countLabel} test logs?`,
-            text: 'All SMTP diagnostic test logs will be permanently deleted.',
+            title: `Clear ${countLabel} mail logs?`,
+            text: 'All email delivery logs will be permanently deleted.',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#e11d48',
@@ -172,7 +172,7 @@ function confirmClearMailLogs(totalCount) {
         }).then((result) => {
             if (result.isConfirmed) form.submit();
         });
-    } else if (confirm(`Clear all ${countLabel} SMTP test logs?`)) {
+    } else if (confirm(`Clear all ${countLabel} mail logs?`)) {
         form.submit();
     }
 }

@@ -285,12 +285,13 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:mail.manage')->name('mail-settings.configs.delete');
         Route::post('/mail-settings/test', [OwnerMailSettingController::class, 'test'])
             ->middleware(['owner.capability:mail.test', 'throttle:5,1'])->name('mail-settings.test');
-        Route::get('/mail-test-logs', [OwnerMailSettingController::class, 'testHistory'])
-            ->middleware('owner.capability:mail.view')->name('mail-test-logs.index');
-        Route::get('/mail-settings/test-history/export', [OwnerMailSettingController::class, 'exportTestLogs'])
-            ->middleware('owner.capability:mail.view')->name('mail-settings.test-history.export');
-        Route::delete('/mail-settings/test-history', [OwnerMailSettingController::class, 'clearTestLogs'])
-            ->middleware('owner.capability:mail.manage')->name('mail-settings.test-history.clear');
+        Route::get('/mail-logs', [OwnerMailSettingController::class, 'testHistory'])
+            ->middleware('owner.capability:mail.view')->name('mail-logs.index');
+        Route::get('/mail-logs/export', [OwnerMailSettingController::class, 'exportTestLogs'])
+            ->middleware('owner.capability:mail.view')->name('mail-logs.export');
+        Route::delete('/mail-logs', [OwnerMailSettingController::class, 'clearTestLogs'])
+            ->middleware('owner.capability:mail.manage')->name('mail-logs.clear');
+        Route::redirect('/mail-test-logs', '/owner/mail-logs', 301);
 
         // 13. Security & Backup - Dedicated Menu
         Route::get('/security', [OwnerSecurityBackupController::class, 'index'])

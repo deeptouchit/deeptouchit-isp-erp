@@ -272,7 +272,7 @@
         @if($ownerCan('reports.view', 'activity-logs.view', 'sms.view'))
         <!-- 7. Main Menu: Reports & Logs (Collapsible Sub-menu) -->
         @php
-            $isLogsActive = request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*', 'owner.activity-logs*', 'owner.sms-logs*', 'owner.whatsapp-logs*', 'owner.mail-test-logs*');
+            $isLogsActive = request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*', 'owner.activity-logs*', 'owner.sms-logs*', 'owner.whatsapp-logs*', 'owner.mail-logs*');
         @endphp
         <div x-data="{ open: {{ $isLogsActive ? 'true' : 'false' }} }" 
              x-show="!filterQuery || 'reports logs activity audit ledger history income revenue financial statement profit'.includes(filterQuery.toLowerCase())"
@@ -313,10 +313,10 @@
                     WhatsApp Logs
                 </a>
 
-                <a href="{{ route('owner.mail-test-logs.index') }}" 
-                   x-show="!filterQuery || 'mail smtp test logs diagnostic history email'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.mail-test-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    Mail Test Logs
+                <a href="{{ route('owner.mail-logs.index') }}"
+                   x-show="!filterQuery || 'mail smtp logs delivery history email'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.mail-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    Mail Logs
                 </a>
             </div>
         </div>
