@@ -57,7 +57,7 @@ class OwnerBackupService
         $staged = null;
 
         try {
-            $tempPlainPath = tempnam(sys_get_temp_dir(), 'isp-dump-');
+            $tempPlainPath = tempnam($backupDir, '.isp-dump-');
             if ($tempPlainPath === false) {
                 throw new RuntimeException('Unable to create temporary dump file.');
             }
@@ -256,22 +256,84 @@ class OwnerBackupService
     }
 
     /**
+     * Stream a command's stdout directly into a gzip handle with zero
+     * intermediate temp-file buffering (avoids Symfony Process stdout buffer
+     * hitting /tmp quotas or RAM limits).
+     *
      * @param  array<int, string>  $command
      * @param  resource  $gzHandle
      */
     private function streamProcessToGzip(array $command, $gzHandle): void
     {
-        $stderr = '';
-        $process = new Process($command);
-        $process->setTimeout(1800);
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ];
 
-        $exitCode = $process->run(function (string $type, string $buffer) use ($gzHandle, &$stderr): void {
-            if ($type === Process::OUT) {
-                gzwrite($gzHandle, $buffer);
-            } else {
-                $stderr .= $buffer;
+        $process = @proc_open($command, $descriptors, $pipes);
+        if (! is_resource($process)) {
+            throw new RuntimeException('Failed to launch mysqldump process.');
+        }
+
+        fclose($pipes[0]);
+        stream_set_blocking($pipes[1], false);
+        stream_set_blocking($pipes[2], false);
+
+        $stderr = '';
+        $stdoutOpen = true;
+        $stderrOpen = true;
+
+        try {
+            while ($stdoutOpen || $stderrOpen) {
+                $read = [];
+                if ($stdoutOpen) {
+                    $read[] = $pipes[1];
+                }
+                if ($stderrOpen) {
+                    $read[] = $pipes[2];
+                }
+
+                $write = null;
+                $except = null;
+                $changed = @stream_select($read, $write, $except, 1, 0);
+                if ($changed === false) {
+                    break;
+                }
+
+                if ($stdoutOpen && in_array($pipes[1], $read, true)) {
+                    $chunk = fread($pipes[1], 65536);
+                    if ($chunk === '' || $chunk === false) {
+                        if (feof($pipes[1])) {
+                            $stdoutOpen = false;
+                        }
+                    } else {
+                        if (gzwrite($gzHandle, $chunk) === false) {
+                            throw new RuntimeException('Failed writing compressed backup stream.');
+                        }
+                    }
+                }
+
+                if ($stderrOpen && in_array($pipes[2], $read, true)) {
+                    $errChunk = fread($pipes[2], 8192);
+                    if ($errChunk === '' || $errChunk === false) {
+                        if (feof($pipes[2])) {
+                            $stderrOpen = false;
+                        }
+                    } elseif (strlen($stderr) < 2048) {
+                        $stderr .= $errChunk;
+                    }
+                }
             }
-        });
+        } finally {
+            if (is_resource($pipes[1])) {
+                fclose($pipes[1]);
+            }
+            if (is_resource($pipes[2])) {
+                fclose($pipes[2]);
+            }
+            $exitCode = proc_close($process);
+        }
 
         if ($exitCode !== 0) {
             throw new RuntimeException('mysqldump failed (exit ' . $exitCode . '): ' . trim(substr($stderr, 0, 500)));
