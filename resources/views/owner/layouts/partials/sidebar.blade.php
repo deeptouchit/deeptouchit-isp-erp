@@ -25,22 +25,18 @@
 <aside class="fixed inset-y-0 left-0 z-50 w-60 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0"
        :class="mobileSidebar ? 'translate-x-0 shadow-xl' : '-translate-x-full lg:translate-x-0'">
     
-    <!-- Compact Brand Header -->
-    <div class="h-14 px-4 flex items-center justify-between border-b border-slate-100 bg-white">
-        <a href="{{ route('owner.dashboard') }}" class="flex items-center gap-2.5 overflow-hidden">
+    <!-- Compact Brand Header (Aligned with Topbar Height) -->
+    <div class="h-12 sm:h-[52px] px-3 flex items-center justify-center relative border-b border-slate-200/90 bg-white flex-shrink-0">
+        <a href="{{ route('owner.dashboard') }}" class="flex items-center justify-center w-full h-full overflow-hidden" aria-label="{{ $appShortName }}">
             @if($appLogo)
-                <img src="{{ $appLogo }}" alt="{{ $appShortName }}" class="h-7 max-w-[120px] object-contain">
+                <img src="{{ $appLogo }}" alt="{{ $appShortName }}" class="h-9 sm:h-10 max-w-[185px] w-auto object-contain">
             @else
-                <div class="w-7 h-7 rounded-lg bg-blue-600 flex-shrink-0 flex items-center justify-center text-white font-bold text-xs shadow-xs">
-                    <i class="fas fa-crown text-amber-300 text-[10px]"></i>
+                <div class="w-8 h-8 rounded-lg bg-blue-600 flex-shrink-0 flex items-center justify-center text-white font-bold text-xs shadow-xs">
+                    <i class="fas fa-crown text-amber-300 text-xs"></i>
                 </div>
             @endif
-            <div class="flex flex-col overflow-hidden leading-tight">
-                <span class="font-bold text-slate-900 text-xs tracking-tight truncate">{{ $appShortName }}</span>
-                <span class="text-[9.5px] font-semibold text-blue-600 uppercase tracking-wider">Owner Console</span>
-            </div>
         </a>
-        <button type="button" @click="mobileSidebar = false" class="lg:hidden p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+        <button type="button" @click="mobileSidebar = false" class="lg:hidden absolute right-2 p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" aria-label="Close Navigation Menu">
             <i class="fas fa-times text-xs"></i>
         </button>
     </div>
