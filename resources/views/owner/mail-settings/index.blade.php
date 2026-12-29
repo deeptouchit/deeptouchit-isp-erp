@@ -88,7 +88,7 @@
     <form id="mailGlobalDeleteForm" method="POST" class="hidden">@csrf @method('DELETE')</form>
 
     <!-- Single Master Form Wrapping the Compact Table (AGENTS.md §6) -->
-    <form id="masterMailConfigForm" method="POST" action="{{ route('owner.mail-settings.configs.bulk-update') }}" novalidate @submit="saving = true" class="space-y-2">
+    <form id="masterMailConfigForm" method="POST" action="{{ route('owner.mail-settings.configs.bulk-update') }}" novalidate @submit="saving = true">
         @csrf
         @method('PUT')
         <x-owner.table-shell :has-rows="$mailConfigs->isNotEmpty()" empty-title="No mail configurations found" empty-message="Click Add Config to add your first SMTP server." empty-icon="fa-envelope">
@@ -164,16 +164,22 @@
                     </tr>
                 @endforeach
             </x-slot:body>
+            @if($mailConfigs->isNotEmpty())
+                <x-slot:pagination>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <span class="text-[11px] text-slate-500">
+                            <i class="fas fa-circle-info text-cyan-600 mr-1" aria-hidden="true"></i>
+                            {{ __('Leave password blank to keep the saved credential.') }}
+                        </span>
+                        <button type="submit" :disabled="saving" class="h-[32px] px-4 rounded-md bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer shadow-xs">
+                            <i class="fas fa-save text-[10px]" aria-hidden="true"></i>
+                            <span x-show="!saving">{{ __('Save All Changes') }}</span>
+                            <span x-show="saving" x-cloak>{{ __('Saving...') }}</span>
+                        </button>
+                    </div>
+                </x-slot:pagination>
+            @endif
         </x-owner.table-shell>
-        @if($mailConfigs->isNotEmpty())
-            <div class="flex justify-end">
-                <button type="submit" :disabled="saving" class="h-[32px] px-3.5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer">
-                    <i class="fas fa-save text-[10px]"></i>
-                    <span x-show="!saving">{{ __('Save All') }}</span>
-                    <span x-show="saving" x-cloak>{{ __('Saving...') }}</span>
-                </button>
-            </div>
-        @endif
     </form>
 
     <!-- Add Mail Config Modal -->
