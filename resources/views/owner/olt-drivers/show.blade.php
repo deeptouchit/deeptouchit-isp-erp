@@ -38,19 +38,6 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800 flex items-center gap-2">
-            <i class="fas fa-circle-check" aria-hidden="true"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-800 flex items-center gap-2">
-            <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
-            <span>{{ session('error') }}</span>
-        </div>
-    @endif
-
     {{-- Driver Overview --}}
     <section class="rounded-md border border-slate-200/90 bg-white p-3 shadow-xs space-y-2">
         <h2 class="text-xs font-bold uppercase tracking-wide text-slate-700">{{ __('Driver Overview') }}</h2>

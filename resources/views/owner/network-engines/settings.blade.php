@@ -26,13 +26,6 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-md text-emerald-800 text-xs flex items-center gap-2">
-            <i class="fas fa-check-circle text-emerald-600"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     <form id="networkSettingsForm" action="{{ route('owner.network-engines.settings.update') }}" method="POST" novalidate class="space-y-3">
         @csrf
 

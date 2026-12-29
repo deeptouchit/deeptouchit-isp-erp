@@ -56,13 +56,6 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800 flex items-center gap-2">
-            <i class="fas fa-circle-check" aria-hidden="true"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     {{-- Global KPI Cards (AGENTS.md §4) --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
         <x-owner.kpi-card title="Total Checks" :value="number_format($mailHealth['total'])" icon="fa-heart-pulse" theme="slate" />

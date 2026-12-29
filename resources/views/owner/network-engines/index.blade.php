@@ -26,13 +26,6 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-md text-emerald-800 text-xs flex items-center gap-2">
-            <i class="fas fa-check-circle text-emerald-600"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     {{-- 6 Unique KPI Cards (Zero Duplication) --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
         <x-owner.kpi-card title="MikroTik Routers" :value="number_format($totalRouters)" icon="fa-server" theme="blue" :meta="$onlineRouters . ' online · ' . $offlineRouters . ' offline'" />
