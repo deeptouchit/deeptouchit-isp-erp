@@ -227,6 +227,8 @@ class SmsService
             $code = is_array($payload) ? ($payload['response_code'] ?? null) : null;
             if (in_array($code, [202, '202'], true)) {
                 $status = 'sent';
+            } elseif ($code !== null && $code !== '') {
+                $status = 'failed';
             }
         }
         $isSuccess = $status === 'sent';
