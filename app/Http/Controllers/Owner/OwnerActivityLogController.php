@@ -47,7 +47,18 @@ class OwnerActivityLogController extends Controller
             ->orderBy('actor_type')
             ->pluck('actor_type');
 
+        $systemUserActorTypes = [
+            'owner',
+            'admin',
+            'tenant',
+            'tenant_admin',
+            'staff',
+            'reseller',
+            \App\Models\User::class,
+        ];
+
         $actorNames = TenantActivityLog::query()
+            ->whereIn('actor_type', $systemUserActorTypes)
             ->whereNotNull('actor_name')
             ->where('actor_name', '!=', '')
             ->distinct()

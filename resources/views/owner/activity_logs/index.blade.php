@@ -111,8 +111,8 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <select name="actor_name" aria-label="User or actor" class="w-full md:w-48 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
-                <option value="">All Users / Actors</option>
+            <select name="actor_name" aria-label="System user" class="w-full md:w-48 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
+                <option value="">All Users</option>
                 @foreach($actorNames as $aName)
                     <option value="{{ $aName }}" @selected(request('actor_name') === $aName)>{{ $aName }}</option>
                 @endforeach
