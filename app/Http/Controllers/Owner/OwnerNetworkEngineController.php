@@ -71,6 +71,22 @@ class OwnerNetworkEngineController extends Controller
             ->count();
         $healthyOnus = max(0, $onlineOnus - $warningOnus);
 
+        // 4. Live Fleet Tables & Recent Audit Activity
+        $routers = TenantRouter::with('tenant:id,name,company_name')
+            ->orderByDesc('status')
+            ->orderBy('name')
+            ->get();
+
+        $olts = TenantOlt::with('tenant:id,name,company_name')
+            ->orderByDesc('status')
+            ->orderBy('name')
+            ->get();
+
+        $recentAudits = NetworkAuditLog::with('user:id,name')
+            ->latest('created_at')
+            ->limit(5)
+            ->get();
+
         return view('owner.network-engines.index', compact(
             'totalRouters',
             'onlineRouters',
@@ -91,8 +107,12 @@ class OwnerNetworkEngineController extends Controller
             'losOnus',
             'healthyOnus',
             'warningOnus',
+            'rxWarningThreshold',
             'brandCounts',
-            'settings'
+            'settings',
+            'routers',
+            'olts',
+            'recentAudits'
         ));
     }
 
