@@ -98,6 +98,16 @@ class IpLogParserService
             return false;
         }
 
+        // Business-grade CGNAT logging: persist only new connection starts
+        // (drop noisy established/related/invalid duplicates when connection-state is present).
+        $connState = $parsed['connection_state'];
+        if ($connState !== null && $connState !== '') {
+            $states = array_map('trim', explode(',', strtolower($connState)));
+            if (! in_array('new', $states, true)) {
+                return false;
+            }
+        }
+
         $router = TenantRouter::with('tenant')
             ->where('is_active', true)
             ->when($sourceIp, fn ($q) => $q->where('ip_address', $sourceIp))
