@@ -238,13 +238,30 @@ export async function sendMessage(rawTenantId, rawPhone, text) {
         throw new Error('WhatsApp session is not connected for this tenant.');
     }
 
-    const jid = `${phone}@s.whatsapp.net`;
+    let jid = `${phone}@s.whatsapp.net`;
+    try {
+        const lookup = await entry.sock.onWhatsApp(phone);
+        const match = Array.isArray(lookup) ? lookup.find((item) => item?.exists) : null;
+        if (!match) {
+            throw new Error(`Number ${phone} is not registered on WhatsApp.`);
+        }
+        if (match.jid) {
+            jid = match.jid;
+        }
+    } catch (lookupErr) {
+        if (String(lookupErr?.message || '').includes('not registered on WhatsApp')) {
+            throw lookupErr;
+        }
+        logger.warn({ tenantId, phone, err: lookupErr?.message }, 'onWhatsApp lookup failed, falling back to default JID');
+    }
+
     const result = await entry.sock.sendMessage(jid, { text: message });
 
     return {
         ok: true,
         tenantId,
         phone,
+        jid,
         messageId: result?.key?.id || null,
     };
 }
