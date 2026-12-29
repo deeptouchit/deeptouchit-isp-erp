@@ -49,7 +49,12 @@ $resolveHostTenant = static function (Request $request): ?Tenant {
         }
     }
 
-    return Tenant::query()->where('status', 'active')->first() ?: Tenant::query()->first();
+    $baseHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+    if ($host !== '' && ($host === $baseHost || $host === 'www.' . $baseHost)) {
+        return Tenant::query()->where('status', 'active')->first() ?: Tenant::query()->first();
+    }
+
+    return null;
 };
 
 $requireHostTenant = static function (Request $request) use ($resolveHostTenant): Tenant {

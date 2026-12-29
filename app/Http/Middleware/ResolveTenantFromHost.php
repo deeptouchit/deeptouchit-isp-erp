@@ -17,6 +17,7 @@ class ResolveTenantFromHost
         $host = Str::lower(trim((string) $request->getHost()));
         $baseHost = Str::lower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
         $ownerHost = Str::lower(trim((string) config('app.owner_domain')));
+        $platformBaseHosts = array_values(array_unique(array_filter([$ownerHost, $baseHost])));
         $tenant = null;
         $isLiveTvSubdomain = false;
 
@@ -31,12 +32,17 @@ class ResolveTenantFromHost
                         });
                 })
                 ->where('domain_status', 'verified')
-                ->where(function ($query) use ($host, $baseHost): void {
+                ->where(function ($query) use ($host, $platformBaseHosts): void {
                     $query->whereRaw('LOWER(custom_domain) = ?', [$host])
                         ->orWhereRaw('LOWER(domain) = ?', [$host]);
 
-                    if ($baseHost !== '' && Str::endsWith($host, '.' . $baseHost)) {
-                        $query->orWhere('slug', Str::beforeLast($host, '.' . $baseHost));
+                    foreach ($platformBaseHosts as $pHost) {
+                        if ($pHost !== '' && Str::endsWith($host, '.' . $pHost)) {
+                            $slug = Str::beforeLast($host, '.' . $pHost);
+                            if ($slug !== '' && ! Str::contains($slug, '.')) {
+                                $query->orWhere('slug', $slug);
+                            }
+                        }
                     }
                 })->first();
 

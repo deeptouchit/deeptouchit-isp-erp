@@ -16,7 +16,7 @@
             <span class="inline-flex items-center justify-center gap-1.5 px-2.5 h-[34px] rounded-md bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 whitespace-nowrap">
                 <i class="fas fa-server text-slate-400"></i>
                 <span>A Record IP: <strong>{{ $serverIp }}</strong></span>
-                <button type="button" onclick="navigator.clipboard?.writeText('{{ $serverIp }}')" class="ml-1 text-cyan-600 hover:text-cyan-700 cursor-pointer" title="{{ __('Copy IP') }}">
+                <button type="button" onclick="copyServerIp(this, '{{ $serverIp }}')" class="ml-1 text-cyan-600 hover:text-cyan-700 cursor-pointer" title="{{ __('Copy IP') }}">
                     <i class="fas fa-copy text-[11px]"></i>
                 </button>
             </span>
@@ -92,7 +92,13 @@
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 @if($tenant->ssl_active)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">Active</span>
+                                    @php
+                                        $sslExp = $tenant->ssl_expires_at;
+                                        $expiringSoon = $sslExp && $sslExp->isFuture() && $sslExp->diffInDays(now()) <= 14;
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full {{ $expiringSoon ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }} text-[10px] font-semibold" title="{{ $sslExp ? 'Expires: ' . $sslExp->format('Y-m-d H:i') : 'Active certificate' }}">
+                                        {{ $sslExp ? 'Active · ' . $sslExp->format('Y-m-d') : 'Active' }}
+                                    </span>
                                 @else
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">Not Issued</span>
                                 @endif
@@ -124,6 +130,7 @@
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 <button type="button"
+                                        data-tenant-id="{{ $tenant->id }}"
                                         onclick="openDomainActionDrawer(event, {{ $tenant->id }}, '{{ route('owner.domains.verify-dns', $tenant) }}', '{{ route('owner.domains.verify-live-tv-dns', $tenant) }}', '{{ route('owner.domains.update-live-tv-subdomain', $tenant) }}', '{{ route('owner.domains.issue-ssl', $tenant) }}', '{{ route('owner.tenants.edit', $tenant) }}', {{ $tenant->live_tv_allowed ? 'true' : 'false' }}, @js($tenant->company_name ?: $tenant->name), @js($tenant->live_tv_portal_url ?: ($tenant->live_tv_host ? 'http://' . $tenant->live_tv_host : '')), @js($tenant->live_tv_open_mode ?: 'portal'), @js($tenant->live_tv_host ?: ''), {{ $tenant->live_tv_ip_lock_enabled ? 'true' : 'false' }}, @js($tenant->live_tv_allowed_ips ?: ''), @js($tenant->live_tv_blocked_message ?: ''))"
                                         class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-600 inline-flex items-center justify-center cursor-pointer"
                                         aria-label="{{ __('Actions') }}">
@@ -167,7 +174,7 @@
             <span>{{ __('Verify TV DNS') }}</span>
         </button>
     </form>
-    <form id="drawer-ssl-form" method="POST" action="">
+    <form id="drawer-ssl-form" method="POST" action="" onsubmit="return confirmIssueSsl(event, this);">
         @csrf
         <button type="submit" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer">
             <i class="fas fa-lock text-emerald-600 w-3.5"></i>
@@ -245,6 +252,48 @@
 <script>
 let currentTvModalData = { actionUrl: '', tenantName: '', tvUrl: '', tvMode: 'portal', tvHost: '', ipLock: false, allowedIps: '', blockedMsg: '' };
 
+function copyServerIp(btn, ip) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(ip).then(() => {
+        const icon = btn.querySelector('i');
+        if (!icon) return;
+        const orig = icon.className;
+        icon.className = 'fas fa-check text-emerald-600 text-[11px]';
+        setTimeout(() => { icon.className = orig; }, 1500);
+    });
+}
+
+function confirmIssueSsl(event, form) {
+    if (form.dataset.confirmed === '1') {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        return true;
+    }
+    event.preventDefault();
+    closeDomainActionDrawer();
+    const msg = @js(__('This will provision or renew the SSL certificate via Certbot and reload Nginx. Continue?'));
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: @js(__('Issue / Renew SSL?')),
+            text: msg,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: @js(__('Yes, Proceed')),
+            cancelButtonText: @js(__('Cancel')),
+            confirmButtonColor: '#059669'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                form.dataset.confirmed = '1';
+                form.submit();
+            }
+        });
+    } else if (window.confirm(msg)) {
+        form.dataset.confirmed = '1';
+        form.submit();
+    }
+    return false;
+}
+
 function openDomainActionDrawer(event, tenantId, verifyUrl, verifyTvUrl, updateTvUrl, sslUrl, editUrl, tvAllowed, tenantName, tvUrl, tvMode, tvHost, ipLock, allowedIps, blockedMsg) {
     event.stopPropagation();
     const drawer = document.getElementById('domain-action-drawer');
@@ -253,7 +302,9 @@ function openDomainActionDrawer(event, tenantId, verifyUrl, verifyTvUrl, updateT
     tvForm.action = verifyTvUrl;
     tvForm.classList.toggle('hidden', !tvAllowed);
     document.getElementById('drawer-config-tv-btn').classList.toggle('hidden', !tvAllowed);
-    document.getElementById('drawer-ssl-form').action = sslUrl;
+    const sslForm = document.getElementById('drawer-ssl-form');
+    sslForm.action = sslUrl;
+    sslForm.dataset.confirmed = '0';
     document.getElementById('drawer-edit-link').href = editUrl;
 
     currentTvModalData = {
@@ -281,16 +332,18 @@ function openDomainActionDrawer(event, tenantId, verifyUrl, verifyTvUrl, updateT
     drawer.style.left = `${Math.max(8, rect.right - drawer.offsetWidth)}px`;
 }
 
-function openTvSubdomainModal() {
+function openTvSubdomainModal(preserveOld = false) {
     closeDomainActionDrawer();
     document.getElementById('tv-subdomain-form').action = currentTvModalData.actionUrl;
     document.getElementById('tv-modal-title').textContent = 'Live TV Subdomain — ' + currentTvModalData.tenantName;
     document.getElementById('tv-modal-host').textContent = currentTvModalData.tvHost;
-    document.getElementById('tv_modal_url').value = currentTvModalData.tvUrl;
-    document.getElementById('tv_modal_mode').value = currentTvModalData.tvMode;
-    document.getElementById('tv_modal_ip_lock').checked = !!currentTvModalData.ipLock;
-    document.getElementById('tv_modal_allowed_ips').value = currentTvModalData.allowedIps;
-    document.getElementById('tv_modal_blocked_msg').value = currentTvModalData.blockedMsg;
+    if (!preserveOld) {
+        document.getElementById('tv_modal_url').value = currentTvModalData.tvUrl;
+        document.getElementById('tv_modal_mode').value = currentTvModalData.tvMode;
+        document.getElementById('tv_modal_ip_lock').checked = !!currentTvModalData.ipLock;
+        document.getElementById('tv_modal_allowed_ips').value = currentTvModalData.allowedIps;
+        document.getElementById('tv_modal_blocked_msg').value = currentTvModalData.blockedMsg;
+    }
     document.getElementById('tv-subdomain-modal').classList.remove('hidden');
 }
 
@@ -302,6 +355,24 @@ function closeDomainActionDrawer() {
     document.getElementById('domain-action-drawer')?.classList.add('hidden');
 }
 
+// Clear field validation errors on input/change (AGENTS.md §7)
+document.querySelectorAll('#tv-subdomain-form input, #tv-subdomain-form select, #tv-subdomain-form textarea').forEach((el) => {
+    ['input', 'change'].forEach((evt) => {
+        el.addEventListener(evt, () => {
+            el.classList.remove('border-rose-500');
+            el.classList.add('border-slate-300');
+            const err = el.parentElement?.querySelector('p.text-rose-600');
+            if (err) err.remove();
+        });
+    });
+});
+
+// Prevent double-submit on TV Subdomain form
+document.getElementById('tv-subdomain-form')?.addEventListener('submit', function () {
+    const btn = this.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+});
+
 document.addEventListener('click', closeDomainActionDrawer);
 window.addEventListener('scroll', closeDomainActionDrawer, true);
 window.addEventListener('resize', closeDomainActionDrawer);
@@ -311,5 +382,17 @@ document.addEventListener('keydown', (e) => {
         closeTvSubdomainModal();
     }
 });
+
+@if(session('tv_modal_tenant_id'))
+document.addEventListener('DOMContentLoaded', () => {
+    const trigger = document.querySelector('button[data-tenant-id="{{ (int) session('tv_modal_tenant_id') }}"]');
+    if (trigger) {
+        trigger.click();
+        openTvSubdomainModal(true);
+        const firstInvalid = document.querySelector('#tv-subdomain-form .border-rose-500');
+        if (firstInvalid) firstInvalid.focus();
+    }
+});
+@endif
 </script>
 @endpush

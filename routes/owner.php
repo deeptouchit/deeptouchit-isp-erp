@@ -78,11 +78,21 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->name('plans.toggle');
 
         // 3. Tenant Management
-        Route::get('/domains', [OwnerDomainController::class, 'index'])->name('domains.index');
-        Route::post('/domains/{tenant}/verify-dns', [OwnerDomainController::class, 'verifyDns'])->name('domains.verify-dns');
-        Route::post('/domains/{tenant}/verify-live-tv-dns', [OwnerDomainController::class, 'verifyLiveTvDns'])->name('domains.verify-live-tv-dns');
-        Route::post('/domains/{tenant}/live-tv-subdomain', [OwnerDomainController::class, 'updateLiveTvSubdomain'])->name('domains.update-live-tv-subdomain');
-        Route::post('/domains/{tenant}/issue-ssl', [OwnerDomainController::class, 'issueSsl'])->name('domains.issue-ssl');
+        Route::get('/domains', [OwnerDomainController::class, 'index'])
+            ->middleware('owner.capability:tenants.view')
+            ->name('domains.index');
+        Route::post('/domains/{tenant}/verify-dns', [OwnerDomainController::class, 'verifyDns'])
+            ->middleware(['owner.capability:tenants.update', 'throttle:10,1'])
+            ->name('domains.verify-dns');
+        Route::post('/domains/{tenant}/verify-live-tv-dns', [OwnerDomainController::class, 'verifyLiveTvDns'])
+            ->middleware(['owner.capability:tenants.update', 'throttle:10,1'])
+            ->name('domains.verify-live-tv-dns');
+        Route::post('/domains/{tenant}/live-tv-subdomain', [OwnerDomainController::class, 'updateLiveTvSubdomain'])
+            ->middleware(['owner.capability:tenants.update', 'throttle:20,1'])
+            ->name('domains.update-live-tv-subdomain');
+        Route::post('/domains/{tenant}/issue-ssl', [OwnerDomainController::class, 'issueSsl'])
+            ->middleware(['owner.capability:tenants.update', 'throttle:5,1'])
+            ->name('domains.issue-ssl');
 
         Route::get('/tenants/create', [OwnerTenantController::class, 'create'])
             ->middleware('owner.capability:tenants.create')

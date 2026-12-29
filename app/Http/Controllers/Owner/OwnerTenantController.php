@@ -360,30 +360,24 @@ class OwnerTenantController extends Controller
         return redirect()->route('owner.tenants.index')->with('success', "Tenant '{$tenant->name}' profile updated successfully.");
     }
 
-    public function verifyDomain(Tenant $tenant)
+    public function verifyDomain(Request $request, Tenant $tenant, \App\Services\Domain\DomainVerificationService $domainService)
     {
-        $domain = strtolower(trim((string) ($tenant->custom_domain ?: $tenant->domain)));
-        if (!$domain) {
-            return back()->with('error', 'No custom domain is configured for this tenant.');
-        }
-
-        $resolved = gethostbynamel($domain) ?: [];
-        $expectedIp = (string) config('app.server_ip', env('APP_SERVER_IP', request()->server('SERVER_ADDR', '')));
-        $verified = $expectedIp !== '' && in_array($expectedIp, $resolved, true);
-
-        $tenant->update([
-            'domain_status' => $verified ? 'verified' : 'pending',
-            'domain_verified_at' => $verified ? now() : null,
-        ]);
+        $result = $domainService->verifyTenantDomain($tenant, $domainService->resolveBaseHost($request->getHost()));
 
         $this->auditService->log(
             $tenant,
-            $verified ? 'domain_verified' : 'domain_verification_failed',
-            "Custom domain '{$domain}' DNS verification " . ($verified ? 'succeeded.' : 'failed.'),
-            ['domain' => $domain, 'resolved_ips' => $resolved, 'expected_ip' => $expectedIp, 'result' => $verified ? 'verified' : 'pending']
+            $result['verified'] ? 'domain_verified' : 'domain_verification_failed',
+            "Domain '{$result['domain']}' DNS verification " . ($result['verified'] ? "succeeded ({$result['via']})." : 'failed.'),
+            [
+                'domain' => $result['domain'],
+                'resolved_ips' => $result['ips'],
+                'expected_ip' => $result['server_ip'],
+                'via' => $result['via'],
+                'result' => $result['verified'] ? 'verified' : 'pending',
+            ]
         );
 
-        return back()->with($verified ? 'success' : 'error', $verified ? 'Custom domain verified successfully.' : 'DNS does not point to the configured application server yet.');
+        return back()->with($result['verified'] ? 'success' : 'error', $result['message']);
     }
 
     /**

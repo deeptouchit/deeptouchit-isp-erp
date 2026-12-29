@@ -22,9 +22,13 @@ Route::prefix('webhooks/payment')->group(function () {
 });
 
 // HMAC-signed domain ownership check for Cloudflare-proxied DNS verification
-Route::get('/domain-verify-check', function (Request $request) {
+Route::get('/domain-verify-check', function (Request $request, \App\Services\Domain\DomainVerificationService $domainService) {
     $host = strtolower(trim((string) $request->getHost()));
+    if (! $domainService->findTenantByHost($host)) {
+        return response()->json(['ok' => false, 'host' => $host], 404);
+    }
+
     $token = hash_hmac('sha256', $host, (string) config('app.key'));
 
     return response()->json(['ok' => true, 'host' => $host, 'token' => $token]);
-})->name('api.domain-verify-check');
+})->middleware('throttle:30,1')->name('api.domain-verify-check');
