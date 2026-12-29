@@ -689,12 +689,20 @@ return [
                 'keywords'           => 'customer portal faq frequently asked questions help support',
             ],
             [
-                'title'              => 'SMS & Notifications',
+                'title'              => 'SMS Templates',
                 'route'              => 'tenant.settings.sms-gateway',
                 'active'             => ['tenant.settings.sms*'],
                 'permission'         => 'settings.sms_access',
                 'matrix_permissions' => ['settings.sms_access', 'settings.sms_gateway', 'settings.sms_create', 'settings.sms_manage', 'settings.sms_delete'],
                 'keywords'           => 'sms whatsapp gateway bulk sms configuration payment expiry templates notifications',
+            ],
+            [
+                'title'              => 'WhatsApp Gateway',
+                'route'              => 'tenant.settings.whatsapp.index',
+                'active'             => ['tenant.settings.whatsapp.*'],
+                'permission'         => 'settings.sms_access',
+                'matrix_permissions' => ['settings.sms_access', 'settings.sms_gateway', 'settings.sms_manage'],
+                'keywords'           => 'whatsapp gateway qr scan baileys auto notifications logs',
             ],
             [
                 'title'              => 'Payment Gateways',

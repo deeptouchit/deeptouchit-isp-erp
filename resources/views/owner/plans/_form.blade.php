@@ -199,6 +199,21 @@
                     <span class="text-[10px] text-blue-700">{{ __('Web login, bills & tickets') }}</span>
                 </div>
             </label>
+
+            <label class="flex items-center gap-2.5 p-3 rounded-md border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 cursor-pointer transition">
+                <input type="checkbox" name="allow_whatsapp_gateway" value="1" {{ old('allow_whatsapp_gateway', $plan->allow_whatsapp_gateway ?? false) ? 'checked' : '' }} class="rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500">
+                <div>
+                    <span class="font-bold text-slate-800 block">{{ __('WhatsApp Gateway') }}</span>
+                    <span class="text-[10px] text-emerald-700">{{ __('Self-hosted QR notifications') }}</span>
+                </div>
+            </label>
+
+            <div class="p-3 rounded-md border border-slate-200 bg-slate-50/60">
+                <label for="whatsapp_daily_limit" class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('WhatsApp Daily Limit') }}</label>
+                <input type="number" min="0" max="5000" id="whatsapp_daily_limit" name="whatsapp_daily_limit" value="{{ old('whatsapp_daily_limit', $plan->whatsapp_daily_limit ?? 0) }}"
+                       class="h-[34px] w-full bg-white border @error('whatsapp_daily_limit') border-rose-500 @else border-slate-200 @enderror rounded-md text-xs px-2.5 focus:border-cyan-500 focus:outline-hidden">
+                @error('whatsapp_daily_limit') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
+            </div>
         </div>
     </div>
 

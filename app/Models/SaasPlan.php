@@ -28,6 +28,8 @@ class SaasPlan extends Model
         'allow_customer_mobile_app' => 'boolean',
         'allow_tenant_portal' => 'boolean',
         'allow_customer_portal' => 'boolean',
+        'allow_whatsapp_gateway' => 'boolean',
+        'whatsapp_daily_limit' => 'integer',
     ];
 
     public function tenants()

@@ -51,6 +51,7 @@ use App\Http\Controllers\Tenant\Settings\TenantPortalSettingController;
 use App\Http\Controllers\Tenant\Settings\TenantProfileController;
 use App\Http\Controllers\Tenant\Settings\TenantRbacController;
 use App\Http\Controllers\Tenant\Settings\TenantSmsGatewayController;
+use App\Http\Controllers\Tenant\Settings\TenantWhatsAppController;
 use App\Http\Controllers\Tenant\Settings\TenantUserController;
 use App\Http\Controllers\Tenant\Staff\TenantStaffAttendanceController;
 use App\Http\Controllers\Tenant\Staff\TenantStaffCommissionController;
@@ -926,13 +927,31 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
         // 2. SMS & Notification Templates
         Route::middleware('permission:settings.sms_gateway')->group(function () {
-            Route::get('/sms-gateway', [TenantSmsGatewayController::class, 'index'])->name('sms-gateway');
+            Route::get('/sms-templates', [TenantSmsGatewayController::class, 'index'])->name('sms-gateway');
+            Route::get('/sms-gateway', fn () => redirect()->route('tenant.settings.sms-gateway', [], 301));
         });
         Route::middleware('permission:settings.sms_manage')->group(function () {
             Route::controller(TenantSmsGatewayController::class)->group(function () {
-                Route::put('/sms-gateway/templates/{id}', 'updateTemplate')->whereNumber('id')->name('sms-gateway.templates.update');
-                Route::post('/sms-gateway/templates/{id}/toggle-status', 'toggleTemplateStatus')->whereNumber('id')->name('sms-gateway.templates.toggle-status');
-                Route::post('/sms-gateway/templates/{id}/test', 'sendTemplateTest')->whereNumber('id')->middleware('throttle:3,1')->name('sms-gateway.templates.test');
+                Route::put('/sms-templates/templates/{id}', 'updateTemplate')->whereNumber('id')->name('sms-gateway.templates.update');
+                Route::post('/sms-templates/templates/{id}/toggle-status', 'toggleTemplateStatus')->whereNumber('id')->name('sms-gateway.templates.toggle-status');
+                Route::post('/sms-templates/templates/{id}/test', 'sendTemplateTest')->whereNumber('id')->middleware('throttle:3,1')->name('sms-gateway.templates.test');
+            });
+        });
+
+        // 2b. Self-Hosted WhatsApp Gateway (Baileys)
+        Route::middleware('permission:settings.sms_gateway')->group(function () {
+            Route::controller(TenantWhatsAppController::class)->prefix('whatsapp')->name('whatsapp.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/status', 'status')->name('status');
+                Route::get('/qr', 'qr')->name('qr');
+            });
+        });
+        Route::middleware('permission:settings.sms_manage')->group(function () {
+            Route::controller(TenantWhatsAppController::class)->prefix('whatsapp')->name('whatsapp.')->group(function () {
+                Route::post('/settings', 'updateSettings')->name('settings.update');
+                Route::post('/connect', 'connect')->middleware('throttle:6,1')->name('connect');
+                Route::post('/disconnect', 'disconnect')->middleware('throttle:6,1')->name('disconnect');
+                Route::post('/test', 'sendTest')->middleware('throttle:5,1')->name('test');
             });
         });
 

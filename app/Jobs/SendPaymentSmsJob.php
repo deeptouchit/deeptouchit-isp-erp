@@ -42,6 +42,27 @@ class SendPaymentSmsJob implements ShouldQueue
         }
 
         $message = app(SmsTemplateRenderer::class)->renderPayment($payment);
+
+        // Non-blocking WhatsApp dispatch when template & plan allow it
+        try {
+            $waMessage = app(SmsTemplateRenderer::class)->renderWhatsAppPayment($payment);
+            $waPhone = trim((string) ($customer->whatsapp_number ?: $customer->phone));
+            if ($waMessage !== null && $waMessage !== '' && $waPhone !== '') {
+                SendWhatsAppMessageJob::dispatch(
+                    $tenant->id,
+                    $waPhone,
+                    $waMessage,
+                    'payment_success',
+                    $customer->id
+                );
+            }
+        } catch (\Throwable $waException) {
+            Log::warning('Payment WhatsApp dispatch skipped.', [
+                'payment_id' => $payment->id,
+                'error' => $waException->getMessage(),
+            ]);
+        }
+
         if ($message === null || $message === '') {
             return;
         }

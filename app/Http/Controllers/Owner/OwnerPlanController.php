@@ -96,6 +96,8 @@ class OwnerPlanController extends Controller
             'allow_customer_mobile_app' => ['nullable', 'boolean'],
             'allow_tenant_portal' => ['nullable', 'boolean'],
             'allow_customer_portal' => ['nullable', 'boolean'],
+            'allow_whatsapp_gateway' => ['nullable', 'boolean'],
+            'whatsapp_daily_limit' => ['nullable', 'integer', 'min:0', 'max:5000'],
             'features' => ['nullable', 'string'],
         ]);
 
@@ -132,6 +134,8 @@ class OwnerPlanController extends Controller
             'allow_customer_mobile_app' => $request->boolean('allow_customer_mobile_app'),
             'allow_tenant_portal' => $request->boolean('allow_tenant_portal'),
             'allow_customer_portal' => $request->boolean('allow_customer_portal'),
+            'allow_whatsapp_gateway' => $request->boolean('allow_whatsapp_gateway'),
+            'whatsapp_daily_limit' => (int) ($validated['whatsapp_daily_limit'] ?? 0),
             'features' => $featuresArray,
             'is_active' => true,
             'sort_order' => SaasPlan::max('sort_order') + 1,
@@ -167,6 +171,8 @@ class OwnerPlanController extends Controller
             'allow_customer_mobile_app' => ['nullable', 'boolean'],
             'allow_tenant_portal' => ['nullable', 'boolean'],
             'allow_customer_portal' => ['nullable', 'boolean'],
+            'allow_whatsapp_gateway' => ['nullable', 'boolean'],
+            'whatsapp_daily_limit' => ['nullable', 'integer', 'min:0', 'max:5000'],
             'features' => ['nullable', 'string'],
         ]);
 
@@ -197,6 +203,8 @@ class OwnerPlanController extends Controller
             'allow_customer_mobile_app' => $request->boolean('allow_customer_mobile_app'),
             'allow_tenant_portal' => $request->boolean('allow_tenant_portal'),
             'allow_customer_portal' => $request->boolean('allow_customer_portal'),
+            'allow_whatsapp_gateway' => $request->boolean('allow_whatsapp_gateway'),
+            'whatsapp_daily_limit' => (int) ($validated['whatsapp_daily_limit'] ?? 0),
             'features' => $featuresArray,
         ]);
 

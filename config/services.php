@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'whatsapp_gateway' => [
+        'url' => env('WA_GATEWAY_URL', 'http://127.0.0.1:3100'),
+        'api_key' => env('WA_GATEWAY_API_KEY', ''),
+        'timeout' => (int) env('WA_GATEWAY_TIMEOUT', 12),
+    ],
+
 ];
