@@ -56,7 +56,7 @@ class PublicTrialController extends Controller
                 'unique:tenants,slug',
             ],
             'billing_cycle' => ['required', Rule::in(['monthly', 'yearly'])],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', app(\App\Services\Security\SecurityPolicyService::class)->passwordRule(), 'confirmed'],
         ]);
 
         $normalizedPhone = $this->normalizePhone($validated['phone']);

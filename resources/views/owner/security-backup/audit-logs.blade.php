@@ -17,7 +17,7 @@
             <div class="relative flex-1 min-w-[200px]"><i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400"></i><input type="search" name="search" value="{{ request('search') }}" placeholder="Search event, description or IP..." class="w-full h-[34px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-sm text-xs"></div>
             <select name="per_page" class="w-full md:w-28 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs">@foreach([15,20,30,50,100,250,500] as $size)<option value="{{ $size }}" @selected(request('per_page', 15) == $size)>{{ $size }} / page</option>@endforeach</select>
             <select name="severity" class="w-full md:w-32 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs"><option value="">All Severity</option>@foreach(['info','warning','critical','alert'] as $level)<option value="{{ $level }}" @selected(request('severity') === $level)>{{ ucfirst($level) }}</option>@endforeach</select>
-            <select name="status" class="w-full md:w-32 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs"><option value="">All Status</option>@foreach(['success','failed','blocked'] as $state)<option value="{{ $state }}" @selected(request('status') === $state)>{{ ucfirst($state) }}</option>@endforeach</select>
+            <select name="status" class="w-full md:w-32 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs"><option value="">All Status</option>@foreach(['logged','resolved','alerted','blocked'] as $state)<option value="{{ $state }}" @selected(request('status') === $state)>{{ ucfirst($state) }}</option>@endforeach</select>
         </x-slot:primary>
     </x-owner.filter-toolbar>
     <x-owner.table-shell :has-rows="$auditLogs->isNotEmpty()" empty-title="No security audit logs found" empty-message="No security events match the current filters." empty-icon="fa-shield-halved">
@@ -29,7 +29,7 @@
                     <td class="text-left font-semibold" title="{{ $log->description }}">{{ $log->event_type }}</td>
                     <td class="text-left">{{ $log->tenant?->name ?: ($log->user?->name ?: 'System') }}</td>
                     <td class="text-center font-mono">{{ $log->ip_address ?: '—' }}</td>
-                    <td class="text-center"><span class="px-2 py-0.5 rounded-md text-[10px] border {{ $log->status === 'blocked' || $log->status === 'failed' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200' }}">{{ ucfirst($log->status ?: 'info') }}</span></td>
+                    <td class="text-center"><span class="px-2 py-0.5 rounded-md text-[10px] border {{ in_array($log->status, ['blocked', 'alerted', 'failed'], true) ? 'bg-rose-50 text-rose-700 border-rose-200' : ($log->status === 'resolved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200') }}">{{ ucfirst($log->status ?: 'logged') }}</span></td>
                     <td class="text-center">{{ $log->created_at?->format('d M, Y h:i A') ?: '—' }}</td>
                 </tr>
             @endforeach

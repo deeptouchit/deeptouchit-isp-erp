@@ -114,7 +114,7 @@
                         <i class="fas fa-key text-indigo-600 text-[11px]" aria-hidden="true"></i>
                         Two-Factor Authentication (2FA)
                     </span>
-                    <span class="text-[10px] text-slate-400">TOTP / SMS / Email</span>
+                    <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-sm">Not enforced yet</span>
                 </div>
                 <div class="p-3.5 space-y-3 text-xs">
                     <label class="flex items-start gap-2.5 p-2.5 bg-indigo-50/60 rounded-md border border-indigo-200 cursor-pointer">
@@ -169,7 +169,7 @@
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" name="force_password_expiry" value="1" @checked(old('force_password_expiry', $settings['force_password_expiry'] ?? '0') == '1') class="rounded-sm border-slate-300 text-cyan-600 focus:ring-cyan-500">
-                            <span class="text-[11px] text-slate-700 font-medium">Prompt users to change password every 90 days</span>
+                            <span class="text-[11px] text-slate-500 font-medium">Prompt users to change password every 90 days <span class="text-[10px] text-amber-700">(pending)</span></span>
                         </label>
                     </div>
                 </div>
@@ -183,7 +183,7 @@
                     <i class="fas fa-robot text-purple-600 text-[11px]" aria-hidden="true"></i>
                     Bot Defense (reCAPTCHA / Turnstile)
                 </span>
-                <span class="text-[10px] text-slate-400">Spam Shield</span>
+                <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-sm">Not enforced yet</span>
             </div>
             <div class="p-3.5 space-y-3 text-xs">
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-3">

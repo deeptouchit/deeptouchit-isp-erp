@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Tenant\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
+use App\Services\Security\SecurityLogService;
+use App\Services\Security\SecurityPolicyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -13,6 +15,10 @@ use Illuminate\Validation\ValidationException;
 
 class TenantAuthController extends Controller
 {
+    public function __construct(
+        protected SecurityPolicyService $securityPolicy,
+        protected SecurityLogService $securityLogService
+    ) {}
     /**
      * Display the Single Unified Portal Login Form.
      */
@@ -108,7 +114,8 @@ class TenantAuthController extends Controller
         }
 
         if (!$authPassed) {
-            RateLimiter::hit($this->throttleKey($request), 60);
+            RateLimiter::hit($this->throttleKey($request), $this->securityPolicy->lockoutDurationSeconds());
+            $this->safeLogFailed($loginInput, 'Invalid tenant portal credentials');
 
             throw ValidationException::withMessages([
                 'email' => 'আপনার দেওয়া লগইন তথ্য সঠিক নয়। ইমেইল/মোবাইল এবং পাসওয়ার্ড যাচাই করে পুনরায় চেষ্টা করুন।',
@@ -119,6 +126,7 @@ class TenantAuthController extends Controller
 
         if ($tenantScope && (int) $user->tenant_id !== (int) $tenantScope->id) {
             Auth::logout();
+            $this->safeLogFailed($loginInput, 'Tenant scope mismatch');
             throw ValidationException::withMessages([
                 'email' => 'এই ISP-এর জন্য লগইন তথ্য সঠিক নয়।',
             ]);
@@ -127,6 +135,7 @@ class TenantAuthController extends Controller
         // Check if user account itself is inactive
         if ($user->status !== 'active') {
             Auth::logout();
+            $this->safeLogFailed($loginInput, 'Inactive user account');
             throw ValidationException::withMessages([
                 'email' => 'আপনার ইউজার একাউন্টটি সাময়িকভাবে নিষ্ক্রিয় রয়েছে। অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।',
             ]);
@@ -138,11 +147,13 @@ class TenantAuthController extends Controller
         if ($tenant && method_exists($tenant, 'isSuspended') && ($tenant->isSuspended() || $tenant->isSubscriptionExpired())) {
             RateLimiter::clear($this->throttleKey($request));
             $request->session()->regenerate();
+            $this->securityPolicy->enforceSingleSession($user, $request->session()->getId());
             return redirect()->route('tenant.billing.suspended')->with('warning', 'আপনার আইএসপি কোম্পানির সাবস্ক্রিপশন সাময়িকভাবে স্থগিত রয়েছে। বিল পরিশোধ করুন।');
         }
 
         RateLimiter::clear($this->throttleKey($request));
         $request->session()->regenerate();
+        $this->securityPolicy->enforceSingleSession($user, $request->session()->getId());
 
         // Record successful login in tenant activity logs
         try {
@@ -183,15 +194,25 @@ class TenantAuthController extends Controller
      */
     protected function ensureIsNotRateLimited(Request $request): void
     {
-        if (!RateLimiter::tooManyAttempts($this->throttleKey($request), 5)) {
+        if (!RateLimiter::tooManyAttempts($this->throttleKey($request), $this->securityPolicy->maxLoginAttempts())) {
             return;
         }
 
         $seconds = RateLimiter::availableIn($this->throttleKey($request));
+        $this->safeLogFailed((string) $request->input('email', ''), "Rate limited ({$seconds}s remaining)");
 
         throw ValidationException::withMessages([
             'email' => "অতিরিক্ত লগইন চেষ্টার কারণে সাময়িক ব্লক করা হয়েছে। অনুগ্রহ করে {$seconds} সেকেন্ড পর চেষ্টা করুন।",
         ]);
+    }
+
+    private function safeLogFailed(string $identifier, string $reason): void
+    {
+        try {
+            $this->securityLogService->logAuthFailed($identifier, $reason);
+        } catch (\Throwable) {
+            // Non-blocking audit log.
+        }
     }
 
     /**

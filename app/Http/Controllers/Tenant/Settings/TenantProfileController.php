@@ -368,7 +368,7 @@ class TenantProfileController extends Controller
 
         $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', app(\App\Services\Security\SecurityPolicyService::class)->passwordRule(), 'confirmed'],
         ]);
 
         $user->update([
@@ -546,7 +546,7 @@ class TenantProfileController extends Controller
         [$user, $reseller] = $this->getResellerData();
         $validated = $request->validateWithBag('password', [
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'confirmed', 'different:current_password', Password::min(8)],
+            'password' => ['required', 'confirmed', 'different:current_password', app(\App\Services\Security\SecurityPolicyService::class)->passwordRule()],
         ]);
 
         $account = DB::transaction(function () use ($user, $reseller, $validated) {

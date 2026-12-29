@@ -127,7 +127,7 @@ class OwnerUserController extends Controller
             'reseller_id' => ['nullable', 'integer', 'exists:tenant_resellers,id'],
             'role' => ['required', Rule::in($this->allowedRoles())],
             'status' => ['required', 'in:active,inactive,suspended'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', app(\App\Services\Security\SecurityPolicyService::class)->passwordRule()],
             'owner_capability_mode' => ['nullable', 'in:full,custom'],
             'owner_capabilities' => ['nullable', 'array'],
             'owner_capabilities.*' => ['string', Rule::in(config('owner_capabilities', []))],
@@ -204,7 +204,7 @@ class OwnerUserController extends Controller
             'reseller_id' => ['nullable', 'integer', 'exists:tenant_resellers,id'],
             'role' => ['required', Rule::in($this->allowedRoles())],
             'status' => ['required', 'in:active,inactive,suspended'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', app(\App\Services\Security\SecurityPolicyService::class)->passwordRule()],
             'owner_capability_mode' => ['nullable', 'in:full,custom'],
             'owner_capabilities' => ['nullable', 'array'],
             'owner_capabilities.*' => ['string', Rule::in(config('owner_capabilities', []))],
@@ -295,7 +295,7 @@ class OwnerUserController extends Controller
     public function resetPassword(Request $request, User $user)
     {
         $validator = Validator::make($request->all(), [
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', app(\App\Services\Security\SecurityPolicyService::class)->passwordRule()],
         ]);
 
         if ($validator->fails()) {

@@ -146,7 +146,7 @@ class OwnerSecurityBackupController extends Controller
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'severity' => ['nullable', 'in:info,warning,critical,alert'],
-            'status' => ['nullable', 'in:success,failed,blocked'],
+            'status' => ['nullable', 'in:logged,resolved,alerted,blocked'],
             'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
         ]);
 
@@ -209,6 +209,40 @@ class OwnerSecurityBackupController extends Controller
         if ($request->has('backup_encryption_aes')) {
             $validated['backup_encryption_aes'] = $request->boolean('backup_encryption_aes') ? '1' : '0';
         }
+
+        // Validate IP/CIDR entries and protect against accidental Owner self-lockout
+        $policy = app(\App\Services\Security\SecurityPolicyService::class);
+        $currentIp = (string) $request->ip();
+        $ipErrors = [];
+
+        $whitelist = $policy->parseIpList($validated['owner_ip_whitelist'] ?? '');
+        foreach ($whitelist as $entry) {
+            if (!$policy->isValidIpOrCidr($entry)) {
+                $ipErrors['owner_ip_whitelist'] = "Invalid IP or CIDR entry: {$entry}";
+                break;
+            }
+        }
+        if (!isset($ipErrors['owner_ip_whitelist']) && $whitelist !== [] && !$policy->ipMatches($currentIp, $whitelist)) {
+            $ipErrors['owner_ip_whitelist'] = "Your current IP ({$currentIp}) must be included in the whitelist to prevent locking yourself out.";
+        }
+
+        $banned = $policy->parseIpList($validated['banned_ip_list'] ?? '');
+        foreach ($banned as $entry) {
+            if (!$policy->isValidIpOrCidr($entry)) {
+                $ipErrors['banned_ip_list'] = "Invalid IP or CIDR entry: {$entry}";
+                break;
+            }
+        }
+        if (!isset($ipErrors['banned_ip_list']) && $banned !== [] && $policy->ipMatches($currentIp, $banned)) {
+            $ipErrors['banned_ip_list'] = "You cannot ban your own current IP address ({$currentIp}).";
+        }
+
+        if ($ipErrors !== []) {
+            return back()->withErrors($ipErrors)->withInput($request->except(['recaptcha_secret_key', 'backup_s3_secret']));
+        }
+
+        $validated['owner_ip_whitelist'] = implode("\n", $whitelist);
+        $validated['banned_ip_list'] = implode("\n", $banned);
 
         $inputs = $validated;
         foreach (['recaptcha_secret_key', 'backup_s3_secret'] as $secretKey) {

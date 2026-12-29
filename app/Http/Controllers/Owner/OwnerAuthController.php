@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Services\Security\SecurityLogService;
+use App\Services\Security\SecurityPolicyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -11,6 +13,11 @@ use Illuminate\Validation\ValidationException;
 
 class OwnerAuthController extends Controller
 {
+    public function __construct(
+        protected SecurityPolicyService $securityPolicy,
+        protected SecurityLogService $securityLogService
+    ) {}
+
     public function showLoginForm()
     {
         if (Auth::check() && Auth::user()->isOwner()) {
@@ -28,16 +35,22 @@ class OwnerAuthController extends Controller
 
         $credentials['email'] = Str::lower(trim($credentials['email']));
 
-        $key = 'owner-login:'.Str::lower(trim($credentials['email'])).'|'.$request->ip();
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key), 'minutes' => 1])]);
+        $key = 'owner-login:'.$credentials['email'].'|'.$request->ip();
+        $maxAttempts = $this->securityPolicy->maxLoginAttempts();
+        $decaySeconds = $this->securityPolicy->lockoutDurationSeconds();
+
+        if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+            $seconds = RateLimiter::availableIn($key);
+            $this->safeLogFailed($credentials['email'], "Rate limited ({$seconds}s remaining)");
+            throw ValidationException::withMessages(['email' => __('auth.throttle', ['seconds' => $seconds, 'minutes' => (int) ceil($seconds / 60)])]);
         }
         $remember = $request->boolean('remember');
 
         if (Auth::attempt($credentials, $remember)) {
             $user = Auth::user();
             if (!$user->isOwner() || $user->status !== 'active') {
-                RateLimiter::hit($key, 60);
+                RateLimiter::hit($key, $decaySeconds);
+                $this->safeLogFailed($credentials['email'], 'Insufficient role or inactive account');
                 Auth::logout();
                 return back()->withErrors([
                     'email' => 'Access denied. You do not have SaaS Platform Owner permissions.',
@@ -46,13 +59,26 @@ class OwnerAuthController extends Controller
 
             RateLimiter::clear($key);
             $request->session()->regenerate();
+            $this->securityPolicy->enforceSingleSession($user, $request->session()->getId());
+
             return redirect()->intended(route('owner.dashboard'))->with('success', 'Welcome! Successfully logged in to the SaaS Owner Console.');
         }
 
-        RateLimiter::hit($key, 60);
+        RateLimiter::hit($key, $decaySeconds);
+        $this->safeLogFailed($credentials['email'], 'Invalid credentials');
+
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
         ])->onlyInput('email');
+    }
+
+    private function safeLogFailed(string $email, string $reason): void
+    {
+        try {
+            $this->securityLogService->logAuthFailed($email, $reason);
+        } catch (\Throwable) {
+            // Non-blocking audit log.
+        }
     }
 
     public function logout(Request $request)

@@ -3,12 +3,17 @@
 namespace App\Http\Middleware;
 
 use App\Models\Setting;
+use App\Services\Security\SecurityPolicyService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckSaasMaintenanceMode
 {
+    public function __construct(
+        protected SecurityPolicyService $policy
+    ) {}
+
     /**
      * Handle an incoming request.
      *
@@ -31,28 +36,23 @@ class CheckSaasMaintenanceMode
             return $next($request);
         }
 
-        // Check if client IP is whitelisted
+        // Check if client IP is whitelisted (supports exact IP and CIDR)
         try {
-            $whitelistStr = Setting::get('owner_ip_whitelist', '') ?: Setting::get('ip_whitelist', '');
-            if (!empty($whitelistStr)) {
-                $whitelistedIps = array_filter(array_map('trim', explode("\n", str_replace(["\r", ','], "\n", $whitelistStr))));
-                $clientIp = $request->ip();
-                if (in_array($clientIp, $whitelistedIps)) {
-                    return $next($request);
-                }
+            if ($this->policy->isMaintenanceBypassIp($request->ip())) {
+                return $next($request);
             }
 
             // Fetch maintenance customization
             $maintenanceMessage = Setting::get('maintenance_message', 'We are currently performing scheduled platform upgrades. We will be back online shortly.');
             $companyName = Setting::get('company_name') ?: Setting::get('app_name', config('app.name', 'ISP Management'));
             $supportEmail = Setting::get('support_email', config('mail.from.address', ''));
-            $supportPhone = Setting::get('support_phone', '+880 1700-000000');
+            $supportPhone = Setting::get('support_phone', '');
             $appLogo = Setting::get('app_logo', '');
         } catch (\Throwable $e) {
             $maintenanceMessage = 'We are currently performing scheduled platform upgrades. We will be back online shortly.';
             $companyName = config('app.name', 'ISP Management');
             $supportEmail = config('mail.from.address', '');
-            $supportPhone = '+880 1700-000000';
+            $supportPhone = '';
             $appLogo = '';
         }
 
