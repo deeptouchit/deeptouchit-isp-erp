@@ -304,3 +304,37 @@ Schedule::command('queue:prune-failed --hours=168')
     ->withoutOverlapping(30)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: queue:prune-failed'));
+
+Artisan::command('radius:prune-postauth {--days=7 : Days of RADIUS post-auth logs to retain}', function (): int {
+    $days = max(1, min(365, (int) $this->option('days')));
+    $cutoff = now()->subDays($days);
+    $totalDeleted = 0;
+
+    try {
+        do {
+            $deleted = \Illuminate\Support\Facades\DB::table('radpostauth')
+                ->where('authdate', '<', $cutoff)
+                ->limit(5000)
+                ->delete();
+            $totalDeleted += $deleted;
+        } while ($deleted === 5000);
+
+        $this->info("Pruned {$totalDeleted} radpostauth row(s) older than {$days} day(s) (before {$cutoff->toDateTimeString()}).");
+        Log::info("radius:prune-postauth completed: deleted {$totalDeleted} rows older than {$days} days.");
+
+        return 0;
+    } catch (\Throwable $e) {
+        report($e);
+        $this->error('Failed to prune radpostauth: ' . $e->getMessage());
+
+        return 1;
+    }
+})->purpose('Delete old FreeRADIUS post-auth log rows while keeping recent days for debugging');
+
+Schedule::command('radius:prune-postauth --days=7')
+    ->name('radius-prune-postauth')
+    ->timezone($appTimezone)
+    ->dailyAt('04:15')
+    ->withoutOverlapping(15)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: radius:prune-postauth'));
