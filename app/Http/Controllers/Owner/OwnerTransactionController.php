@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\PaymentTransaction;
 use App\Models\Tenant;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class OwnerTransactionController extends Controller
@@ -15,15 +14,22 @@ class OwnerTransactionController extends Controller
      */
     public function index(Request $request)
     {
-        $today = Carbon::today();
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
+            'gateway' => ['nullable', 'string', 'max:50'],
+            'status' => ['nullable', 'in:initiated,pending,successful,failed,reversed'],
+            'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
+        ]);
 
-        // 1. Transaction Stats
-        $totalTransactions = PaymentTransaction::withoutWalletCheckouts()->count();
-        $successfulCount = PaymentTransaction::withoutWalletCheckouts()->where('status', 'successful')->count();
-        $pendingCount = PaymentTransaction::withoutWalletCheckouts()->where('status', 'pending')->count();
-        $failedCount = PaymentTransaction::withoutWalletCheckouts()->where('status', 'failed')->count();
-        $successfulVolume = (float) PaymentTransaction::withoutWalletCheckouts()->where('status', 'successful')->sum('amount');
-        $totalVolume = (float) PaymentTransaction::withoutWalletCheckouts()->sum('amount');
+        // 1. Transaction Stats (NULL-safe scope excludes reseller wallet checkouts)
+        $baseQuery = PaymentTransaction::withoutWalletCheckouts();
+        $totalTransactions = (clone $baseQuery)->count();
+        $successfulCount = (clone $baseQuery)->where('status', 'successful')->count();
+        $pendingCount = (clone $baseQuery)->where('status', 'pending')->count();
+        $failedCount = (clone $baseQuery)->where('status', 'failed')->count();
+        $successfulVolume = (float) (clone $baseQuery)->where('status', 'successful')->sum('amount');
+        $totalVolume = (float) (clone $baseQuery)->sum('amount');
 
         // 2. Query Builder
         $query = PaymentTransaction::withoutWalletCheckouts()->with(['tenant', 'invoice']);
@@ -36,7 +42,8 @@ class OwnerTransactionController extends Controller
                   ->orWhereHas('tenant', function ($t) use ($search) {
                       $t->where('name', 'like', "%{$search}%")
                         ->orWhere('company_name', 'like', "%{$search}%");
-                  });
+                  })
+                  ->orWhereHas('invoice', fn ($i) => $i->where('invoice_no', 'like', "%{$search}%"));
             });
         }
 
@@ -45,7 +52,8 @@ class OwnerTransactionController extends Controller
         }
 
         if ($request->filled('gateway')) {
-            $query->where('gateway', $request->gateway);
+            $gw = strtolower(trim((string) $request->gateway));
+            $query->whereRaw('LOWER(COALESCE(gateway, "")) LIKE ?', ["%{$gw}%"]);
         }
 
         if ($request->filled('status')) {

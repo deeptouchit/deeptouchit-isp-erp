@@ -26,7 +26,10 @@ class PaymentTransaction extends Model
 
     public function scopeWithoutWalletCheckouts(Builder $query): Builder
     {
-        return $query->where('payment_method', '!=', 'reseller_wallet');
+        return $query->where(function (Builder $q): void {
+            $q->whereNull('payment_method')
+              ->orWhere('payment_method', '!=', 'reseller_wallet');
+        });
     }
 
     public function scopeSuccessful(Builder $query): Builder
