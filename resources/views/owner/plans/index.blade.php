@@ -27,7 +27,7 @@
     <!-- Page-specific plan actions; page title is provided by the global Owner header. -->
     <div class="flex justify-end items-center gap-2 flex-wrap">
         @if (auth()->user()?->owner_capabilities === null || in_array('plans.manage', auth()->user()->owner_capabilities ?? [], true))
-            <form action="{{ route('owner.plans.seed-defaults') }}" method="POST" onsubmit="return confirm('Restore/Sync standard P1 to P12 ISP pricing matrix?');">
+            <form action="{{ route('owner.plans.seed-defaults') }}" method="POST" @submit.prevent="Swal.fire({ title: 'Sync P1-P12 Plans?', text: 'Only missing standard plans will be added. Existing customized plans will NOT be overwritten.', icon: 'question', showCancelButton: true, confirmButtonColor: '#0891b2', confirmButtonText: 'Yes, Sync' }).then((r) => { if (r.isConfirmed) $el.submit(); })">
                 @csrf
                 <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border border-slate-200 flex items-center gap-1.5 cursor-pointer" title="Reset standard P1-P12 Plans">
                     <i class="fas fa-arrows-rotate text-slate-500 text-[10px]"></i>

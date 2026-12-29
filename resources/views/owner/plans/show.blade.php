@@ -92,6 +92,10 @@
                     <span class="text-[10px] text-slate-500 block">{{ __('Premium Monthly') }}</span>
                     <span class="font-bold font-mono text-slate-800">@currency($plan->premium_monthly_price)</span>
                 </div>
+                <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200">
+                    <span class="text-[10px] text-slate-500 block">{{ __('WhatsApp Daily Limit') }}</span>
+                    <span class="font-bold font-mono text-emerald-700">{{ number_format((int) ($plan->whatsapp_daily_limit ?? 0)) }}</span>
+                </div>
             </div>
         </div>
 
@@ -123,6 +127,9 @@
                 </span>
                 <span class="px-2.5 py-1 rounded-md text-xs font-bold {{ $plan->allow_customer_portal ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-400 line-through' }}">
                     <i class="fas fa-user-shield text-[10px] mr-1"></i> Customer Self-Care Portal
+                </span>
+                <span class="px-2.5 py-1 rounded-md text-xs font-bold {{ $plan->allow_whatsapp_gateway ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400 line-through' }}">
+                    <i class="fab fa-whatsapp text-[10px] mr-1"></i> WhatsApp Gateway
                 </span>
             </div>
         </div>

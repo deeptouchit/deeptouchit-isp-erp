@@ -82,6 +82,10 @@ class PlanQuotaService
             'column' => 'allow_customer_portal',
             'label' => 'Customer Self-Care Portal',
         ],
+        'whatsapp_gateway' => [
+            'column' => 'allow_whatsapp_gateway',
+            'label' => 'Self-Hosted WhatsApp Gateway',
+        ],
     ];
 
     /**
@@ -158,13 +162,13 @@ class PlanQuotaService
     public static function hasFeature(Tenant $tenant, string $feature): bool
     {
         $meta = self::FEATURE_MAP[$feature] ?? null;
-        if (!$meta) {
-            return true;
+        if (! $meta) {
+            return false;
         }
 
         $plan = self::getPlan($tenant);
-        if (!$plan) {
-            return true;
+        if (! $plan) {
+            return false;
         }
 
         return (bool) ($plan->{$meta['column']} ?? false);

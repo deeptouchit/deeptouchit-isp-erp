@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SaasPlan;
 use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class OwnerPlanController extends Controller
@@ -72,7 +73,7 @@ class OwnerPlanController extends Controller
         return view('owner.plans.edit', compact('plan'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, TenantAuditService $auditService)
     {
         $validated = $request->validate([
             'code' => ['nullable', 'string', 'max:20'],
@@ -87,6 +88,7 @@ class OwnerPlanController extends Controller
             'mikrotik_limit' => ['required', 'integer', 'min:1'],
             'reseller_limit' => ['required', 'integer', 'min:0'],
             'trial_days' => ['nullable', 'integer', 'min:0'],
+            'badge_text' => ['nullable', 'string', 'max:50'],
             'is_popular' => ['nullable', 'boolean'],
             'allow_radius' => ['nullable', 'boolean'],
             'allow_wireguard' => ['nullable', 'boolean'],
@@ -105,9 +107,12 @@ class OwnerPlanController extends Controller
             ? array_values(array_filter(array_map('trim', preg_split('/\s*(?:,(?!\d{3}\b)|[\r\n;]+)\s*/', $request->features))))
             : [];
 
-        $slug = Str::slug($validated['name']);
-        if (SaasPlan::where('slug', $slug)->exists()) {
-            $slug = $slug . '-' . rand(100, 999);
+        $baseSlug = Str::slug($validated['name']) ?: 'plan';
+        $slug = $baseSlug;
+        $suffix = 2;
+        while (SaasPlan::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $suffix;
+            $suffix++;
         }
 
         $plan = SaasPlan::create([
@@ -125,10 +130,10 @@ class OwnerPlanController extends Controller
             'reseller_limit' => $validated['reseller_limit'],
             'trial_days' => $validated['trial_days'] ?? 14,
             'badge_text' => $validated['badge_text'] ?? null,
-            'is_popular' => $request->has('is_popular'),
-            'allow_radius' => $request->has('allow_radius'),
-            'allow_wireguard' => $request->has('allow_wireguard'),
-            'allow_snmp_monitoring' => $request->has('allow_snmp_monitoring'),
+            'is_popular' => $request->boolean('is_popular'),
+            'allow_radius' => $request->boolean('allow_radius'),
+            'allow_wireguard' => $request->boolean('allow_wireguard'),
+            'allow_snmp_monitoring' => $request->boolean('allow_snmp_monitoring'),
             'allow_live_tv_subdomain' => $request->boolean('allow_live_tv_subdomain'),
             'allow_admin_mobile_app' => $request->boolean('allow_admin_mobile_app'),
             'allow_customer_mobile_app' => $request->boolean('allow_customer_mobile_app'),
@@ -141,12 +146,19 @@ class OwnerPlanController extends Controller
             'sort_order' => SaasPlan::max('sort_order') + 1,
         ]);
 
+        $auditService->log(null, 'plan_created', "Plan '{$plan->name}' created.", [
+            'plan_id' => $plan->id,
+            'code' => $plan->code,
+            'monthly_price' => $plan->monthly_price,
+            'customer_limit' => $plan->customer_limit,
+        ]);
+
         return redirect()
             ->route('owner.plans.show', $plan)
             ->with('success', 'New SaaS subscription pricing tier created successfully.');
     }
 
-    public function update(Request $request, SaasPlan $plan)
+    public function update(Request $request, SaasPlan $plan, TenantAuditService $auditService)
     {
         $validated = $request->validate([
             'code' => ['nullable', 'string', 'max:20'],
@@ -194,10 +206,10 @@ class OwnerPlanController extends Controller
             'reseller_limit' => $validated['reseller_limit'],
             'trial_days' => $validated['trial_days'] ?? 14,
             'badge_text' => $validated['badge_text'] ?? null,
-            'is_popular' => $request->has('is_popular'),
-            'allow_radius' => $request->has('allow_radius'),
-            'allow_wireguard' => $request->has('allow_wireguard'),
-            'allow_snmp_monitoring' => $request->has('allow_snmp_monitoring'),
+            'is_popular' => $request->boolean('is_popular'),
+            'allow_radius' => $request->boolean('allow_radius'),
+            'allow_wireguard' => $request->boolean('allow_wireguard'),
+            'allow_snmp_monitoring' => $request->boolean('allow_snmp_monitoring'),
             'allow_live_tv_subdomain' => $request->boolean('allow_live_tv_subdomain'),
             'allow_admin_mobile_app' => $request->boolean('allow_admin_mobile_app'),
             'allow_customer_mobile_app' => $request->boolean('allow_customer_mobile_app'),
@@ -206,6 +218,13 @@ class OwnerPlanController extends Controller
             'allow_whatsapp_gateway' => $request->boolean('allow_whatsapp_gateway'),
             'whatsapp_daily_limit' => (int) ($validated['whatsapp_daily_limit'] ?? 0),
             'features' => $featuresArray,
+        ]);
+
+        $auditService->log(null, 'plan_updated', "Plan '{$plan->name}' updated.", [
+            'plan_id' => $plan->id,
+            'code' => $plan->code,
+            'monthly_price' => $plan->monthly_price,
+            'customer_limit' => $plan->customer_limit,
         ]);
 
         return redirect()
@@ -228,21 +247,32 @@ class OwnerPlanController extends Controller
 
     public function destroy(SaasPlan $plan, TenantAuditService $auditService)
     {
-        if ($plan->tenants()->count() > 0) {
-            return back()->with('error', "Cannot delete plan '{$plan->name}' because {$plan->tenants()->count()} ISP tenants are currently subscribed to it.");
+        $deleted = DB::transaction(function () use ($plan): array {
+            $locked = SaasPlan::whereKey($plan->id)->lockForUpdate()->firstOrFail();
+            $tenantCount = $locked->tenants()->count();
+            if ($tenantCount > 0) {
+                return ['ok' => false, 'name' => $locked->name, 'count' => $tenantCount];
+            }
+            $id = $locked->id;
+            $name = $locked->name;
+            $locked->delete();
+
+            return ['ok' => true, 'id' => $id, 'name' => $name];
+        });
+
+        if (! $deleted['ok']) {
+            return back()->with('error', "Cannot delete plan '{$deleted['name']}' because {$deleted['count']} ISP tenants are currently subscribed to it.");
         }
 
-        $planId = $plan->id;
-        $planName = $plan->name;
-        $plan->delete();
-        $auditService->log(null, 'plan_deleted', "Plan '{$planName}' deleted.", [
-            'plan_id' => $planId,
+        $auditService->log(null, 'plan_deleted', "Plan '{$deleted['name']}' deleted.", [
+            'plan_id' => $deleted['id'],
             'result' => 'deleted',
         ]);
-        return back()->with('success', "Plan '{$planName}' deleted successfully.");
+
+        return back()->with('success', "Plan '{$deleted['name']}' deleted successfully.");
     }
 
-    public function seedDefaults()
+    public function seedDefaults(TenantAuditService $auditService)
     {
         $defaultPlans = [
             [
@@ -463,13 +493,23 @@ class OwnerPlanController extends Controller
             ],
         ];
 
+        $created = 0;
         foreach ($defaultPlans as $pData) {
-            SaasPlan::updateOrCreate(
+            $plan = SaasPlan::firstOrCreate(
                 ['code' => $pData['code']],
                 $pData + ['is_active' => true]
             );
+            if ($plan->wasRecentlyCreated) {
+                $created++;
+            }
         }
 
-        return back()->with('success', 'Standard P1 to P12 ISP SaaS pricing matrix successfully restored and updated!');
+        $auditService->log(null, 'plans_synced_defaults', "Synced default P1-P12 plan matrix without overwriting existing plans ({$created} created).", [
+            'created_count' => $created,
+        ]);
+
+        return back()->with('success', $created > 0
+            ? "Added {$created} missing standard plan(s). Existing customized plans were preserved."
+            : 'All standard P1 to P12 plans already exist. No existing plans were overwritten.');
     }
 }

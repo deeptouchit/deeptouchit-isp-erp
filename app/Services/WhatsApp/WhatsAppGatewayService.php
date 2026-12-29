@@ -5,6 +5,7 @@ namespace App\Services\WhatsApp;
 use App\Models\Tenant;
 use App\Models\TenantWhatsAppSetting;
 use App\Models\WhatsAppLog;
+use App\Services\Billing\PlanQuotaService;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -18,14 +19,7 @@ class WhatsAppGatewayService
 
     public function isPlanAllowed(Tenant $tenant): bool
     {
-        $tenant->loadMissing('plan');
-        $plan = $tenant->plan;
-
-        if (! $plan) {
-            return false;
-        }
-
-        return (bool) ($plan->allow_whatsapp_gateway ?? false);
+        return PlanQuotaService::hasFeature($tenant, 'whatsapp_gateway');
     }
 
     public function effectiveDailyLimit(Tenant $tenant, ?TenantWhatsAppSetting $setting = null): int
