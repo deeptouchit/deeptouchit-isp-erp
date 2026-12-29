@@ -173,7 +173,7 @@ class OwnerBillingController extends Controller
                     'billing_cycle' => $cycle,
                     'monthly_price' => $monthlyPrice,
                     'yearly_price' => $yearlyPrice,
-                    'custom_price' => $sub?->price ? (float) $sub->price : null,
+                    'custom_price' => null,
                     'expires_at' => $t->subscription_expires_at ? Carbon::parse($t->subscription_expires_at)->format('d M Y') : 'N/A',
                     'status' => ucfirst((string) ($t->status ?? 'active')),
                 ],
@@ -244,7 +244,7 @@ class OwnerBillingController extends Controller
         $validated = $validator->validated();
 
         $tenant = Tenant::with(['plan', 'activeSubscription.plan'])->findOrFail($validated['tenant_id']);
-        $planId = $validated['saas_plan_id'] ?: ($tenant->activeSubscription?->saas_plan_id ?: $tenant->saas_plan_id);
+        $planId = $validated['saas_plan_id'] ?: ($tenant->activeSubscription?->plan_id ?: $tenant->saas_plan_id);
         $plan = SaasPlan::find($planId);
         $billingCycle = $validated['billing_cycle'] ?: (strtolower((string) ($tenant->activeSubscription?->billing_cycle ?? 'monthly')) === 'yearly' ? 'yearly' : 'monthly');
         $discount = (float) ($validated['discount'] ?? 0);
