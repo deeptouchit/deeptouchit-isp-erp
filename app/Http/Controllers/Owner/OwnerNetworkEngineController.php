@@ -62,7 +62,7 @@ class OwnerNetworkEngineController extends Controller
             ->pluck('value', 'key')
             ->toArray();
 
-        $totalPonPorts = (int) TenantOlt::sum('pon_ports_count');
+        $totalPonPorts = (int) TenantOlt::selectRaw('COALESCE(SUM(CASE WHEN total_pon_ports > 0 THEN total_pon_ports ELSE pon_ports_count END), 0) as total')->value('total');
         $rxWarningThreshold = (float) ($settings['network_olt_optical_rx_warning_dbm'] ?? -25.0);
         $warningOnus = (int) TenantOnu::where('status', 'online')
             ->whereNotNull('rx_power_dbm')
@@ -110,9 +110,12 @@ class OwnerNetworkEngineController extends Controller
             ->get()
             ->groupBy(function (TenantOlt $o) {
                 $vendor = trim((string) ($o->vendor ?: 'Unknown'));
-                $brand = trim((string) ($o->brand ?: '—'));
+                $rawBrand = trim((string) ($o->brand ?? ''));
+                $displayBrand = ($rawBrand !== '' && strtolower($rawBrand) !== 'other')
+                    ? $rawBrand
+                    : trim((string) ($o->model ?: '—'));
 
-                return $vendor . '|' . $brand;
+                return $vendor . '|' . $displayBrand;
             })
             ->map(function ($group, $key) use ($onuCountsByOlt) {
                 [$vendor, $brand] = explode('|', $key, 2);
@@ -122,7 +125,7 @@ class OwnerNetworkEngineController extends Controller
                 $offlineOnu = 0;
 
                 foreach ($group as $olt) {
-                    $ponPorts += (int) ($olt->pon_ports_count ?: $olt->total_pon_ports);
+                    $ponPorts += (int) ($olt->total_pon_ports > 0 ? $olt->total_pon_ports : $olt->pon_ports_count);
                     $stats = $onuCountsByOlt->get($olt->id);
                     if ($stats) {
                         $totalOnu += (int) $stats->total;

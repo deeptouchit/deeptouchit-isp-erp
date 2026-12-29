@@ -188,7 +188,7 @@
                 <thead>
                     <tr>
                         <th class="text-center">Vendor</th>
-                        <th class="text-center">Brand</th>
+                        <th class="text-center">Brand / Model</th>
                         <th class="text-center">OLT Count</th>
                         <th class="text-center">Online</th>
                         <th class="text-center">Offline</th>
