@@ -162,6 +162,7 @@ class OwnerUserController extends Controller
             'role' => $validated['role'],
             'status' => $validated['status'],
             'password' => Hash::make($validated['password']),
+            'password_changed_at' => now(),
             'owner_capabilities' => $this->resolveOwnerCapabilities($request, $validated['role']),
         ];
 
@@ -259,6 +260,7 @@ class OwnerUserController extends Controller
 
         if (! empty($validated['password'])) {
             $payload['password'] = Hash::make($validated['password']);
+            $payload['password_changed_at'] = now();
             $shouldRevokeSessions = true;
         }
 
@@ -311,6 +313,7 @@ class OwnerUserController extends Controller
 
         $user->update([
             'password' => Hash::make($request->password),
+            'password_changed_at' => now(),
             'remember_token' => Str::random(60),
         ]);
 

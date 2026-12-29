@@ -114,7 +114,11 @@
                         <i class="fas fa-key text-indigo-600 text-[11px]" aria-hidden="true"></i>
                         Two-Factor Authentication (2FA)
                     </span>
-                    <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-sm">Not enforced yet</span>
+                    @if(($settings['enforce_2fa_admins'] ?? '0') === '1')
+                        <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-sm">Enforced: {{ strtoupper($settings['primary_2fa_method'] ?? 'totp') }}</span>
+                    @else
+                        <span class="text-[10px] font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-sm">Optional</span>
+                    @endif
                 </div>
                 <div class="p-3.5 space-y-3 text-xs">
                     <label class="flex items-start gap-2.5 p-2.5 bg-indigo-50/60 rounded-md border border-indigo-200 cursor-pointer">
@@ -169,7 +173,7 @@
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" name="force_password_expiry" value="1" @checked(old('force_password_expiry', $settings['force_password_expiry'] ?? '0') == '1') class="rounded-sm border-slate-300 text-cyan-600 focus:ring-cyan-500">
-                            <span class="text-[11px] text-slate-500 font-medium">Prompt users to change password every 90 days <span class="text-[10px] text-amber-700">(pending)</span></span>
+                            <span class="text-[11px] text-slate-700 font-medium">Prompt users to change password every 90 days</span>
                         </label>
                     </div>
                 </div>

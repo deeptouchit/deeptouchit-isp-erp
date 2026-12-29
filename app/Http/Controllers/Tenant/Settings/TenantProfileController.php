@@ -373,6 +373,7 @@ class TenantProfileController extends Controller
 
         $user->update([
             'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+            'password_changed_at' => now(),
         ]);
 
         try {
@@ -558,6 +559,7 @@ class TenantProfileController extends Controller
 
             $account->forceFill([
                 'password' => Hash::make($validated['password']),
+                'password_changed_at' => now(),
                 'remember_token' => Str::random(60),
             ])->save();
 

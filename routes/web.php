@@ -18,6 +18,15 @@ Route::get('/locale/{lang}', function (string $lang) {
     return back();
 })->name('locale.switch');
 
+// Security: 2FA Challenge & Password Expiry Routes (shared across Owner & Tenant portals)
+Route::middleware('auth')->prefix('security')->name('security.')->group(function () {
+    Route::get('/2fa/challenge', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'showChallenge'])->name('2fa.challenge');
+    Route::post('/2fa/verify', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'verify'])->middleware('throttle:10,1')->name('2fa.verify');
+    Route::post('/2fa/resend', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'resend'])->middleware('throttle:5,1')->name('2fa.resend');
+    Route::get('/password-expired', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'showPasswordExpired'])->name('password.expired');
+    Route::post('/password-expired', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'updateExpiredPassword'])->middleware('throttle:5,1')->name('password.expired.update');
+});
+
 // Load Dedicated Platform Owner Routes
 $ownerDomain = config('app.owner_domain');
 if (is_string($ownerDomain) && $ownerDomain !== '') {

@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\ResolveTenantFromHost::class,
             \App\Http\Middleware\EnforceSecurityPolicy::class,
+            \App\Http\Middleware\EnsureTwoFactorAndPasswordFresh::class,
             \App\Http\Middleware\CheckSaasMaintenanceMode::class,
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\CheckTenantSubscription::class,
