@@ -133,9 +133,9 @@
         :action="route('tenant.reports.btrc')"
         :reset-url="route('tenant.reports.btrc', ['tab' => $activeTab])"
         form-id="report-btrc-filter-form"
-        :show-more-button="$activeTab === 'subscribers'"
-        :show-more-open="$isMoreOpen"
-        :active-more-count="$activeMoreCount"
+        :show-more-button="true"
+        :show-more-open="$activeTab === 'nat_logs' ? collect([$natUsername ?? '', $natPrivateIp ?? '', $natPublicIp ?? '', $natDstIp ?? '', $natPort ?? ''])->filter()->isNotEmpty() : $isMoreOpen"
+        :active-more-count="$activeTab === 'nat_logs' ? collect([$natUsername ?? '', $natPrivateIp ?? '', $natPublicIp ?? '', $natDstIp ?? '', $natPort ?? ''])->filter()->count() : $activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
@@ -176,6 +176,13 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
+            @if($activeTab === 'nat_logs')
+                <input type="text" name="username" value="{{ $natUsername ?? '' }}" placeholder="{{ __('PPPoE Username') }}" aria-label="{{ __('PPPoE Username') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
+                <input type="text" name="private_ip" value="{{ $natPrivateIp ?? '' }}" placeholder="{{ __('Private IP') }}" aria-label="{{ __('Private IP') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <input type="text" name="public_ip" value="{{ $natPublicIp ?? '' }}" placeholder="{{ __('Public IP') }}" aria-label="{{ __('Public IP') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <input type="text" name="dst_ip" value="{{ $natDstIp ?? '' }}" placeholder="{{ __('Destination IP') }}" aria-label="{{ __('Destination IP') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
+                <input type="number" min="1" max="65535" name="port" value="{{ $natPort ?? '' }}" placeholder="{{ __('Port') }}" aria-label="{{ __('Port') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-28">
+            @else
             <select name="conn_type" aria-label="{{ __('Connection Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-40">
                 <option value="all" @selected(($connType ?? 'all') === 'all')>{{ __('All Connections') }}</option>
                 <option value="FTTH" @selected(($connType ?? '') === 'FTTH')>{{ __('FTTH') }}</option>
@@ -189,6 +196,7 @@
                 <option value="suspended" @selected(($statusFilter ?? '') === 'suspended')>{{ __('Suspended') }}</option>
                 <option value="disconnected" @selected(($statusFilter ?? '') === 'disconnected')>{{ __('Disconnected') }}</option>
             </select>
+            @endif
         </x-slot:secondary>
     </x-owner.filter-toolbar>
 

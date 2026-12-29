@@ -129,6 +129,11 @@ class TenantBtrcReportController extends Controller
         $protocolFilter = strtoupper(trim((string) $request->get('protocol', 'all')));
         $dateFrom = trim((string) $request->get('date_from', ''));
         $dateTo = trim((string) $request->get('date_to', ''));
+        $natUsername = trim((string) $request->get('username', ''));
+        $natPrivateIp = trim((string) $request->get('private_ip', ''));
+        $natPublicIp = trim((string) $request->get('public_ip', ''));
+        $natDstIp = trim((string) $request->get('dst_ip', ''));
+        $natPort = trim((string) $request->get('port', ''));
         $natLogsTotalCount = $tenant->ip_log_enabled
             ? IpConnectionLog::where('tenant_id', $tenant->id)->count()
             : 0;
@@ -181,6 +186,26 @@ class TenantBtrcReportController extends Controller
                             ->orWhere('public_port', 'like', "%{$search}%");
                     });
                 }
+            }
+            if ($natUsername !== '') {
+                $natQuery->where('pppoe_username', 'like', "%{$natUsername}%");
+            }
+            if ($natPrivateIp !== '') {
+                $natQuery->where('private_ip', 'like', "%{$natPrivateIp}%");
+            }
+            if ($natPublicIp !== '') {
+                $natQuery->where('public_ip', 'like', "%{$natPublicIp}%");
+            }
+            if ($natDstIp !== '') {
+                $natQuery->where('dst_ip', 'like', "%{$natDstIp}%");
+            }
+            if ($natPort !== '' && ctype_digit($natPort)) {
+                $portNum = (int) $natPort;
+                $natQuery->where(function ($q) use ($portNum) {
+                    $q->where('private_port', $portNum)
+                        ->orWhere('public_port', $portNum)
+                        ->orWhere('dst_port', $portNum);
+                });
             }
             if (in_array($protocolFilter, ['TCP', 'UDP'], true)) {
                 $natQuery->where('protocol', $protocolFilter);
@@ -295,6 +320,11 @@ class TenantBtrcReportController extends Controller
             'protocolFilter',
             'dateFrom',
             'dateTo',
+            'natUsername',
+            'natPrivateIp',
+            'natPublicIp',
+            'natDstIp',
+            'natPort',
             'upstreamDeclarations',
             'kycAudit',
             'mediumDistribution',
@@ -342,15 +372,52 @@ class TenantBtrcReportController extends Controller
             $protocolFilter = strtoupper(trim((string) $request->get('protocol', 'all')));
             $dateFrom = trim((string) $request->get('date_from', ''));
             $dateTo = trim((string) $request->get('date_to', ''));
+            $natUsername = trim((string) $request->get('username', ''));
+            $natPrivateIp = trim((string) $request->get('private_ip', ''));
+            $natPublicIp = trim((string) $request->get('public_ip', ''));
+            $natDstIp = trim((string) $request->get('dst_ip', ''));
+            $natPort = trim((string) $request->get('port', ''));
 
             $natQuery = IpConnectionLog::where('tenant_id', $tenant->id);
             if ($search !== '') {
-                $natQuery->where(function ($q) use ($search) {
-                    $q->where('pppoe_username', 'like', "%{$search}%")
-                        ->orWhere('private_ip', 'like', "%{$search}%")
-                        ->orWhere('public_ip', 'like', "%{$search}%")
-                        ->orWhere('dst_ip', 'like', "%{$search}%")
-                        ->orWhere('dst_port', 'like', "%{$search}%");
+                if (preg_match('/^([0-9.]+):(\d+)$/', $search, $ipPort)) {
+                    $sIp = $ipPort[1];
+                    $sPort = (int) $ipPort[2];
+                    $natQuery->where(function ($q) use ($sIp, $sPort) {
+                        $q->where(fn ($sub) => $sub->where('private_ip', $sIp)->where('private_port', $sPort))
+                            ->orWhere(fn ($sub) => $sub->where('public_ip', $sIp)->where('public_port', $sPort))
+                            ->orWhere(fn ($sub) => $sub->where('dst_ip', $sIp)->where('dst_port', $sPort));
+                    });
+                } else {
+                    $natQuery->where(function ($q) use ($search) {
+                        $q->where('pppoe_username', 'like', "%{$search}%")
+                            ->orWhere('private_ip', 'like', "%{$search}%")
+                            ->orWhere('public_ip', 'like', "%{$search}%")
+                            ->orWhere('dst_ip', 'like', "%{$search}%")
+                            ->orWhere('dst_port', 'like', "%{$search}%")
+                            ->orWhere('private_port', 'like', "%{$search}%")
+                            ->orWhere('public_port', 'like', "%{$search}%");
+                    });
+                }
+            }
+            if ($natUsername !== '') {
+                $natQuery->where('pppoe_username', 'like', "%{$natUsername}%");
+            }
+            if ($natPrivateIp !== '') {
+                $natQuery->where('private_ip', 'like', "%{$natPrivateIp}%");
+            }
+            if ($natPublicIp !== '') {
+                $natQuery->where('public_ip', 'like', "%{$natPublicIp}%");
+            }
+            if ($natDstIp !== '') {
+                $natQuery->where('dst_ip', 'like', "%{$natDstIp}%");
+            }
+            if ($natPort !== '' && ctype_digit($natPort)) {
+                $portNum = (int) $natPort;
+                $natQuery->where(function ($q) use ($portNum) {
+                    $q->where('private_port', $portNum)
+                        ->orWhere('public_port', $portNum)
+                        ->orWhere('dst_port', $portNum);
                 });
             }
             if (in_array($protocolFilter, ['TCP', 'UDP'], true)) {
