@@ -218,6 +218,15 @@
                     <span>{{ __('NAT IP Translation Stream') }}</span>
                     <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'nat_logs' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ number_format($activeTab === 'nat_logs' && $natLogs instanceof \Illuminate\Pagination\AbstractPaginator ? $natLogs->total() : $natLogsTotalCount) }}</span>
                 </a>
+                @if($activeTab === 'nat_logs' && ($natLogSource ?? 'live') === 'archive')
+                    <span class="px-2 py-1 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">
+                        <i class="fas fa-box-archive mr-1"></i>{{ __('Archive (.csv.gz)') }}@if(!empty($natArchiveTruncated)) • 1000+ @endif
+                    </span>
+                @elseif($activeTab === 'nat_logs' && !empty($natArchiveSummary['files']))
+                    <span class="px-2 py-1 rounded-md text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap" title="{{ ($natArchiveSummary['oldest_date'] ?? '') . ' → ' . ($natArchiveSummary['newest_date'] ?? '') }}">
+                        <i class="fas fa-box-archive mr-1"></i>{{ $natArchiveSummary['files'] }}d ({{ $natArchiveSummary['total_mb'] }} MB)
+                    </span>
+                @endif
             </div>
 
             @if($activeTab === 'nat_logs')

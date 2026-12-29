@@ -10,6 +10,7 @@ use App\Models\TenantCoverageZone;
 use App\Models\TenantInternetPackage;
 use App\Models\TenantRouter;
 use App\Models\TenantUpstreamLink;
+use App\Services\Network\IpLogArchiveService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -137,6 +138,12 @@ class TenantBtrcReportController extends Controller
         $natLogsTotalCount = $tenant->ip_log_enabled
             ? IpConnectionLog::where('tenant_id', $tenant->id)->count()
             : 0;
+        $natLogSource = 'live';
+        $natArchiveTruncated = false;
+        $archiveService = app(IpLogArchiveService::class);
+        $natArchiveSummary = $tenant->ip_log_enabled
+            ? $archiveService->summary($tenant->id)
+            : ['files' => 0, 'total_bytes' => 0, 'total_mb' => 0.0, 'oldest_date' => null, 'newest_date' => null];
 
         if ($tenant->ip_log_enabled && ($tenant->ip_log_mode ?? 'platform') === 'custom_api' && ! empty($tenant->custom_log_api_url)) {
             $natLogs = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage, $request->integer('page', 1), ['path' => $request->url(), 'query' => $request->query()]);
@@ -242,7 +249,34 @@ class TenantBtrcReportController extends Controller
                     default => 'Port ' . $log->dst_port,
                 },
                 'protocol' => $log->protocol,
+                'source' => 'live',
             ]);
+
+            if ($activeTab === 'nat_logs' && $natLogs->total() === 0 && $natArchiveSummary['files'] > 0) {
+                $archRes = $archiveService->search($tenant->id, [
+                    'search' => $search,
+                    'username' => $natUsername,
+                    'private_ip' => $natPrivateIp,
+                    'public_ip' => $natPublicIp,
+                    'dst_ip' => $natDstIp,
+                    'port' => $natPort,
+                    'protocol' => $protocolFilter,
+                    'date_from' => $dateFrom,
+                    'date_to' => $dateTo,
+                ], 1000);
+
+                if ($archRes['total'] > 0) {
+                    $natLogSource = 'archive';
+                    $natArchiveTruncated = $archRes['truncated'];
+                    $natLogs = $archiveService->paginateRows(
+                        $archRes['rows'],
+                        $perPage,
+                        max(1, $request->integer('page', 1)),
+                        $request->url(),
+                        $request->query()
+                    );
+                }
+            }
         } else {
             $natLogs = collect();
         }
@@ -316,6 +350,9 @@ class TenantBtrcReportController extends Controller
             'subscribers',
             'natLogs',
             'natLogsTotalCount',
+            'natLogSource',
+            'natArchiveSummary',
+            'natArchiveTruncated',
             'todayLogsCount',
             'protocolFilter',
             'dateFrom',

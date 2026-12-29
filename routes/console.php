@@ -291,6 +291,13 @@ $applyFreq(Schedule::command('sms:prune-logs'), $smsPruneFreq, $smsPruneTime)
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: sms:prune-logs'));
 
+Schedule::command('ip-log:archive --keep-days=2')
+    ->timezone('Asia/Dhaka')
+    ->dailyAt('02:15')
+    ->withoutOverlapping(60)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: ip-log:archive'));
+
 Schedule::command('queue:prune-failed --hours=168')
     ->timezone($appTimezone)
     ->weekly()
