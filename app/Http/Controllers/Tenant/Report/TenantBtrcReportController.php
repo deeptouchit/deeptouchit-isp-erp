@@ -13,6 +13,7 @@ use App\Models\TenantUpstreamLink;
 use App\Services\Network\IpLogArchiveService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -136,16 +137,21 @@ class TenantBtrcReportController extends Controller
         $natDstIp = trim((string) $request->get('dst_ip', ''));
         $natPort = trim((string) $request->get('port', ''));
         $natLogsTotalCount = $tenant->ip_log_enabled
-            ? IpConnectionLog::where('tenant_id', $tenant->id)->count()
+            ? $this->estimateNatLogCount($tenant->id)
             : 0;
         $natLogSource = 'live';
         $natArchiveTruncated = false;
-        $archiveService = app(IpLogArchiveService::class);
-        $natArchiveSummary = $tenant->ip_log_enabled
-            ? $archiveService->summary($tenant->id)
-            : ['files' => 0, 'total_bytes' => 0, 'total_mb' => 0.0, 'oldest_date' => null, 'newest_date' => null];
+        $natArchiveSummary = ['files' => 0, 'total_bytes' => 0, 'total_mb' => 0.0, 'oldest_date' => null, 'newest_date' => null];
+        $archiveService = null;
 
-        if ($tenant->ip_log_enabled && ($tenant->ip_log_mode ?? 'platform') === 'custom_api' && ! empty($tenant->custom_log_api_url)) {
+        if ($activeTab === 'nat_logs' && $tenant->ip_log_enabled) {
+            $archiveService = app(IpLogArchiveService::class);
+            $natArchiveSummary = $archiveService->summary($tenant->id);
+        }
+
+        if ($activeTab !== 'nat_logs' || ! $tenant->ip_log_enabled) {
+            $natLogs = collect();
+        } elseif (($tenant->ip_log_mode ?? 'platform') === 'custom_api' && ! empty($tenant->custom_log_api_url)) {
             $natLogs = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage, $request->integer('page', 1), ['path' => $request->url(), 'query' => $request->query()]);
             try {
                 $token = $tenant->custom_log_api_token ? \Illuminate\Support\Facades\Crypt::decryptString($tenant->custom_log_api_token) : null;
@@ -233,7 +239,7 @@ class TenantBtrcReportController extends Controller
                 }
                 $natQuery->where('logged_at', '<=', $parsedTo->utc()->format('Y-m-d H:i:s'));
             }
-            $natLogs = $natQuery->orderByDesc('logged_at')->paginate($perPage)->withQueryString()->through(fn (IpConnectionLog $log) => [
+            $natLogs = $natQuery->orderByDesc('logged_at')->simplePaginate($perPage)->withQueryString()->through(fn (IpConnectionLog $log) => [
                 'id' => $log->id,
                 'timestamp' => ($rawLoggedAt = $log->getRawOriginal('logged_at'))
                     ? Carbon::parse($rawLoggedAt, 'UTC')->timezone('Asia/Dhaka')->format('d-m-Y H:i:s')
@@ -252,7 +258,7 @@ class TenantBtrcReportController extends Controller
                 'source' => 'live',
             ]);
 
-            if ($activeTab === 'nat_logs' && $natLogs->total() === 0 && $natArchiveSummary['files'] > 0) {
+            if ($natLogs->isEmpty() && $natArchiveSummary['files'] > 0) {
                 $archRes = $archiveService->search($tenant->id, [
                     'search' => $search,
                     'username' => $natUsername,
@@ -315,16 +321,26 @@ class TenantBtrcReportController extends Controller
             })->values()->all();
 
         $latestLogAt = $tenant->ip_log_enabled
-            ? IpConnectionLog::where('tenant_id', $tenant->id)->max('logged_at')
+            ? Cache::remember("btrc_nat_latest_{$tenant->id}", 60, fn () => IpConnectionLog::where('tenant_id', $tenant->id)->max('logged_at'))
             : null;
-        $todayLogsCount = $tenant->ip_log_enabled
-            ? IpConnectionLog::where('tenant_id', $tenant->id)->where('logged_at', '>=', now('Asia/Dhaka')->startOfDay()->utc()->format('Y-m-d H:i:s'))->count()
-            : 0;
+        if (! $tenant->ip_log_enabled) {
+            $todayLogsCount = 0;
+        } elseif ($activeTab === 'nat_logs') {
+            $todayStartUtc = now('Asia/Dhaka')->startOfDay()->utc()->format('Y-m-d H:i:s');
+            $todayEndUtc = now('Asia/Dhaka')->endOfDay()->utc()->format('Y-m-d H:i:s');
+            $todayLogsCount = Cache::remember("btrc_nat_today_{$tenant->id}", 120, fn () => IpConnectionLog::where('tenant_id', $tenant->id)
+                ->whereBetween('logged_at', [$todayStartUtc, $todayEndUtc])
+                ->count());
+        } else {
+            $todayLogsCount = Cache::get("btrc_nat_today_{$tenant->id}");
+        }
 
         $logServerHealth = [
             'syslog_status' => $tenant->ip_log_enabled ? __('Active') : __('Disabled'),
             'storage_path' => 'ip_connection_logs (DB)',
-            'daily_logs_volume' => $tenant->ip_log_enabled ? number_format($todayLogsCount) . ' ' . __('events today') : __('Disabled'),
+            'daily_logs_volume' => $tenant->ip_log_enabled
+                ? ($todayLogsCount === null ? __('Open NAT tab to load') : number_format($todayLogsCount) . ' ' . __('events today'))
+                : __('Disabled'),
             'retention_policy' => __('180 Days'),
             'last_archived_at' => $latestLogAt ? Carbon::parse($latestLogAt)->format('d-m-Y H:i:s') : __('No logs yet'),
         ];
@@ -657,6 +673,12 @@ class TenantBtrcReportController extends Controller
                 throw $e;
             }
 
+            if ($deletedTotal > 0) {
+                Cache::forget("btrc_nat_total_{$tenant->id}");
+                Cache::forget("btrc_nat_today_{$tenant->id}");
+                Cache::forget("btrc_nat_latest_{$tenant->id}");
+            }
+
             if ($hasMore) {
                 return back()->with('warning', __(':count NAT log entries deleted for :from to :to. More matching logs remain — click Delete again to continue.', [
                     'count' => number_format($deletedTotal),
@@ -693,6 +715,37 @@ class TenantBtrcReportController extends Controller
             throw $e;
         }
 
+        if ($deletedTotal > 0) {
+            Cache::forget("btrc_nat_total_{$tenant->id}");
+            Cache::forget("btrc_nat_today_{$tenant->id}");
+            Cache::forget("btrc_nat_latest_{$tenant->id}");
+        }
+
         return back()->with('success', __(':count NAT log entries deleted.', ['count' => number_format($deletedTotal)]));
+    }
+
+    /**
+     * Fast cached/approximate NAT log count to avoid full-table COUNT(*) on millions of rows.
+     */
+    protected function estimateNatLogCount(int $tenantId): int
+    {
+        return (int) Cache::remember("btrc_nat_total_{$tenantId}", 300, function () use ($tenantId) {
+            $tableRow = DB::selectOne(
+                'SELECT TABLE_ROWS AS approx_rows FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+                ['ip_connection_logs']
+            );
+            $approxRows = (int) ($tableRow->approx_rows ?? 0);
+
+            if ($approxRows > 100000) {
+                return $approxRows;
+            }
+
+            $enabledTenants = Tenant::where('ip_log_enabled', true)->count();
+            if ($enabledTenants <= 1 && $approxRows > 0) {
+                return $approxRows;
+            }
+
+            return (int) IpConnectionLog::where('tenant_id', $tenantId)->count();
+        });
     }
 }

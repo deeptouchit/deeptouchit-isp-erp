@@ -99,7 +99,7 @@
             <div class="min-w-0 pr-1">
                 <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __("Today's Logs") }}</span>
                 <span class="text-[13px] font-bold font-mono text-purple-700 leading-tight block truncate">
-                    {{ number_format($todayLogsCount) }}
+                    {{ $todayLogsCount === null ? '—' : number_format($todayLogsCount) }}
                 </span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border border-purple-200 bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0">
@@ -216,7 +216,7 @@
                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'nat_logs' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">
                     <i class="fas fa-database text-[10px]"></i>
                     <span>{{ __('NAT IP Translation Stream') }}</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'nat_logs' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ number_format($activeTab === 'nat_logs' && $natLogs instanceof \Illuminate\Pagination\AbstractPaginator ? $natLogs->total() : $natLogsTotalCount) }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'nat_logs' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ number_format($activeTab === 'nat_logs' && $natLogs instanceof \Illuminate\Pagination\LengthAwarePaginator ? $natLogs->total() : $natLogsTotalCount) }}</span>
                 </a>
                 @if($activeTab === 'nat_logs' && ($natLogSource ?? 'live') === 'archive')
                     <span class="px-2 py-1 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">
