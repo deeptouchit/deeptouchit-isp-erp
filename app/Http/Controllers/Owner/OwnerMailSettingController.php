@@ -252,16 +252,26 @@ class OwnerMailSettingController extends Controller
         }
     }
 
+    private function filteredTestLogsQuery(Request $request)
+    {
+        $search = trim((string) $request->input('search', ''));
+        $testStatus = trim((string) $request->input('test_status', ''));
+
+        return OwnerMailTestLog::query()
+            ->when($search !== '', fn ($q) => $q->where(fn ($sub) => $sub
+                ->where('recipient', 'like', "%{$search}%")
+                ->orWhere('host', 'like', "%{$search}%")
+                ->orWhere('ip_address', 'like', "%{$search}%")))
+            ->when(in_array($testStatus, ['passed', 'failed'], true), fn ($q) => $q->where('success', $testStatus === 'passed'));
+    }
+
     public function testHistory(Request $request)
     {
-        $allowedPerPage = [15, 20, 30, 50, 100];
-        $requestedPerPage = (int) $request->input('per_page', 15);
-        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 15;
-        $search = trim((string) $request->input('search', ''));
+        $allowedPerPage = [15, 20, 30, 50, 100, 250, 500];
+        $requestedPerPage = (int) $request->input('per_page', 20);
+        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 20;
 
-        $mailTestLogs = OwnerMailTestLog::query()
-            ->when($search !== '', fn ($q) => $q->where(fn ($sub) => $sub->where('recipient', 'like', "%{$search}%")->orWhere('host', 'like', "%{$search}%")))
-            ->when($request->filled('test_status'), fn ($q) => $q->where('success', $request->test_status === 'passed'))
+        $mailTestLogs = $this->filteredTestLogsQuery($request)
             ->latest('tested_at')
             ->paginate($perPage, ['*'], 'mail_tests_page')
             ->withQueryString();
@@ -276,17 +286,26 @@ class OwnerMailSettingController extends Controller
         return view('owner.mail-settings.test_history', compact('mailTestLogs', 'mailHealth'));
     }
 
-    public function exportTestLogs()
+    public function exportTestLogs(Request $request)
     {
         $sanitizeCsv = static function ($value): string {
             $str = (string) ($value ?? '');
             return preg_match('/^[=+\-@\t\r]/', $str) ? "'" . $str : $str;
         };
 
-        return response()->streamDownload(function () use ($sanitizeCsv) {
+        $query = $this->filteredTestLogsQuery($request);
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_mail_test_logs_exported',
+            'Owner exported SMTP test history CSV.',
+            ['search' => $request->input('search'), 'test_status' => $request->input('test_status')]
+        );
+
+        return response()->streamDownload(function () use ($query, $sanitizeCsv) {
             $out = fopen('php://output', 'w');
             fputcsv($out, ['ID', 'Recipient', 'Host', 'Port', 'Encryption', 'Latency MS', 'Status', 'IP Address', 'Tested At']);
-            OwnerMailTestLog::latest('tested_at')->chunk(200, function ($logs) use ($out, $sanitizeCsv) {
+            $query->latest('tested_at')->chunk(200, function ($logs) use ($out, $sanitizeCsv) {
                 foreach ($logs as $log) {
                     fputcsv($out, [
                         $log->id,
@@ -302,7 +321,7 @@ class OwnerMailSettingController extends Controller
                 }
             });
             fclose($out);
-        }, 'smtp-test-history.csv', ['Content-Type' => 'text/csv']);
+        }, 'smtp-test-history-' . now()->format('Y-m-d-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function clearTestLogs()
