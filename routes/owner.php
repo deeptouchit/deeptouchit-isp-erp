@@ -423,6 +423,8 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware(['owner.capability:system-tools.manage', 'throttle:10,1'])->name('terminal-logs.command');
         Route::post('/terminal-logs/clear', [OwnerSystemToolsController::class, 'clearLog'])
             ->middleware(['owner.capability:system-tools.manage', 'throttle:10,1'])->name('terminal-logs.clear');
+        Route::get('/terminal-logs/download', [OwnerSystemToolsController::class, 'downloadLog'])
+            ->middleware('owner.capability:system-tools.view')->name('terminal-logs.download');
 
         // 17. Helpdesk & Support Tickets
         Route::get('/tickets', [OwnerTicketController::class, 'index'])
