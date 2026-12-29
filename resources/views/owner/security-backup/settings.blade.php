@@ -12,8 +12,39 @@
         default => 'Local Only',
     };
     $isEncrypted = ($settings['backup_encryption_aes'] ?? '1') === '1';
+    $regionOptions = [
+        ['value' => 'auto', 'label' => 'Auto (Cloudflare R2)'],
+        ['value' => 'ap-southeast-1', 'label' => 'Singapore (ap-southeast-1)'],
+        ['value' => 'ap-south-1', 'label' => 'Mumbai, India (ap-south-1)'],
+        ['value' => 'ap-south-2', 'label' => 'Hyderabad, India (ap-south-2)'],
+        ['value' => 'ap-southeast-2', 'label' => 'Sydney (ap-southeast-2)'],
+        ['value' => 'ap-northeast-1', 'label' => 'Tokyo (ap-northeast-1)'],
+        ['value' => 'ap-northeast-2', 'label' => 'Seoul (ap-northeast-2)'],
+        ['value' => 'ap-east-1', 'label' => 'Hong Kong (ap-east-1)'],
+        ['value' => 'me-south-1', 'label' => 'Bahrain (me-south-1)'],
+        ['value' => 'me-central-1', 'label' => 'UAE (me-central-1)'],
+        ['value' => 'eu-central-1', 'label' => 'Frankfurt (eu-central-1)'],
+        ['value' => 'eu-west-1', 'label' => 'Ireland (eu-west-1)'],
+        ['value' => 'eu-west-2', 'label' => 'London (eu-west-2)'],
+        ['value' => 'eu-west-3', 'label' => 'Paris (eu-west-3)'],
+        ['value' => 'us-east-1', 'label' => 'US East - N. Virginia (us-east-1)'],
+        ['value' => 'us-east-2', 'label' => 'US East - Ohio (us-east-2)'],
+        ['value' => 'us-west-1', 'label' => 'US West - N. California (us-west-1)'],
+        ['value' => 'us-west-2', 'label' => 'US West - Oregon (us-west-2)'],
+        ['value' => 'sgp1', 'label' => 'DO Singapore (sgp1)'],
+        ['value' => 'blr1', 'label' => 'DO Bangalore (blr1)'],
+        ['value' => 'nyc3', 'label' => 'DO New York (nyc3)'],
+        ['value' => 'ams3', 'label' => 'DO Amsterdam (ams3)'],
+        ['value' => 'fra1', 'label' => 'DO Frankfurt (fra1)'],
+        ['value' => 'lon1', 'label' => 'DO London (lon1)'],
+        ['value' => 'sfo3', 'label' => 'DO San Francisco (sfo3)'],
+    ];
+    $savedRegion = old('backup_s3_region', $settings['backup_s3_region'] ?? '');
+    if ($savedRegion !== '' && !collect($regionOptions)->contains('value', $savedRegion)) {
+        array_unshift($regionOptions, ['value' => $savedRegion, 'label' => $savedRegion]);
+    }
 @endphp
-<div class="space-y-2.5">
+<div x-data="backupSettingsPage()" class="space-y-2.5">
     {{-- Compact Header Card (AGENTS.md §3) --}}
     <div class="bg-white rounded-md border border-slate-200/90 shadow-xs p-[5px] sm:px-3.5 sm:py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
@@ -118,8 +149,8 @@
         </div>
 
         {{-- Card 2: Second Server / Cloud Storage --}}
-        <div class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
-            <div class="px-3.5 py-2 flex items-center justify-between gap-2 bg-slate-50/70 border-b border-slate-200">
+        <div class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-visible">
+            <div class="px-3.5 py-2 flex items-center justify-between gap-2 bg-slate-50/70 border-b border-slate-200 rounded-t-md">
                 <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <i class="fas fa-cloud-arrow-up text-cyan-600 text-[11px]" aria-hidden="true"></i>
                     {{ __('Second Server / Cloud Storage') }}
@@ -134,18 +165,18 @@
                         <label for="backup_storage_disk" class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Storage Service') }} <span class="text-rose-500">*</span>
                         </label>
-                        <select id="backup_storage_disk" name="backup_storage_disk" aria-required="true"
+                        <select id="backup_storage_disk" name="backup_storage_disk" x-model="storageDisk" aria-required="true"
                                 class="w-full h-[34px] px-2.5 rounded-md border @error('backup_storage_disk') border-rose-500 @else border-slate-300 @enderror bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500">
-                            <option value="local" @selected(old('backup_storage_disk', $settings['backup_storage_disk'] ?? 'local') === 'local')>{{ __('This Server Only') }}</option>
-                            <option value="s3" @selected(old('backup_storage_disk', $settings['backup_storage_disk'] ?? '') === 's3')>Amazon S3</option>
-                            <option value="r2" @selected(old('backup_storage_disk', $settings['backup_storage_disk'] ?? '') === 'r2')>Cloudflare R2</option>
-                            <option value="wasabi" @selected(old('backup_storage_disk', $settings['backup_storage_disk'] ?? '') === 'wasabi')>Wasabi</option>
-                            <option value="digitalocean" @selected(old('backup_storage_disk', $settings['backup_storage_disk'] ?? '') === 'digitalocean')>DigitalOcean Spaces</option>
+                            <option value="local">{{ __('This Server Only') }}</option>
+                            <option value="s3">Amazon S3</option>
+                            <option value="r2">Cloudflare R2</option>
+                            <option value="wasabi">Wasabi</option>
+                            <option value="digitalocean">DigitalOcean Spaces</option>
                         </select>
                         @error('backup_storage_disk')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div>
+                    <div x-show="storageDisk !== 'local'" x-cloak>
                         <label for="backup_s3_bucket" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Bucket / Folder Name') }}</label>
                         <input id="backup_s3_bucket" name="backup_s3_bucket" value="{{ old('backup_s3_bucket', $settings['backup_s3_bucket'] ?? '') }}"
                                placeholder="isp-backups"
@@ -153,15 +184,49 @@
                         @error('backup_s3_bucket')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div>
-                        <label for="backup_s3_region" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Region') }}</label>
-                        <input id="backup_s3_region" name="backup_s3_region" value="{{ old('backup_s3_region', $settings['backup_s3_region'] ?? '') }}"
-                               placeholder="ap-southeast-1"
-                               class="w-full h-[34px] px-2.5 rounded-md border @error('backup_s3_region') border-rose-500 @else border-slate-300 @enderror bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500">
+                    {{-- Searchable Select2-style Region Dropdown --}}
+                    <div x-show="storageDisk !== 'local'" x-cloak class="relative" @click.outside="regionOpen = false" @keydown.escape.window="regionOpen = false">
+                        <label for="backup_s3_region_btn" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Region') }}</label>
+                        <input type="hidden" name="backup_s3_region" :value="regionValue">
+                        <button type="button"
+                                id="backup_s3_region_btn"
+                                @click="toggleRegion()"
+                                :aria-expanded="regionOpen.toString()"
+                                class="w-full h-[34px] px-2.5 rounded-md border @error('backup_s3_region') border-rose-500 @else border-slate-300 @enderror bg-white text-xs text-slate-800 flex items-center justify-between gap-2 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 cursor-pointer">
+                            <span class="truncate" :class="regionValue ? 'text-slate-800' : 'text-slate-400'" x-text="regionLabel()"></span>
+                            <i class="fas fa-chevron-down text-[10px] text-slate-400 shrink-0 transition-transform" :class="regionOpen ? 'rotate-180' : ''" aria-hidden="true"></i>
+                        </button>
+                        <div x-show="regionOpen"
+                             x-cloak
+                             class="absolute left-0 right-0 mt-1 z-50 bg-white rounded-md border border-slate-300 shadow-lg overflow-hidden">
+                            <div class="p-1.5 border-b border-slate-100 bg-slate-50">
+                                <input type="search"
+                                       x-ref="regionSearch"
+                                       x-model="regionQuery"
+                                       placeholder="{{ __('Search region...') }}"
+                                       class="w-full h-[30px] px-2 rounded-sm border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500">
+                            </div>
+                            <ul class="max-h-52 overflow-y-auto py-1 text-xs">
+                                <template x-for="opt in filteredRegions()" :key="opt.value">
+                                    <li>
+                                        <button type="button"
+                                                @click="selectRegion(opt.value)"
+                                                class="w-full px-2.5 py-1.5 text-left flex items-center justify-between gap-2 hover:bg-cyan-50 hover:text-cyan-700 cursor-pointer"
+                                                :class="regionValue === opt.value ? 'bg-cyan-50/70 text-cyan-700 font-semibold' : 'text-slate-700'">
+                                            <span class="truncate" x-text="opt.label"></span>
+                                            <i x-show="regionValue === opt.value" class="fas fa-check text-[10px] text-cyan-600 shrink-0" aria-hidden="true"></i>
+                                        </button>
+                                    </li>
+                                </template>
+                                <li x-show="filteredRegions().length === 0" class="px-2.5 py-2 text-[11px] text-slate-400 text-center">
+                                    {{ __('No matching region found') }}
+                                </li>
+                            </ul>
+                        </div>
                         @error('backup_s3_region')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div>
+                    <div x-show="storageDisk !== 'local'" x-cloak>
                         <label for="backup_s3_endpoint" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Server URL (Optional)') }}</label>
                         <input id="backup_s3_endpoint" type="url" name="backup_s3_endpoint" value="{{ old('backup_s3_endpoint', $settings['backup_s3_endpoint'] ?? '') }}"
                                placeholder="https://..."
@@ -169,7 +234,7 @@
                         @error('backup_s3_endpoint')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div>
+                    <div x-show="storageDisk !== 'local'" x-cloak>
                         <label for="backup_s3_key" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Access Key') }}</label>
                         <input id="backup_s3_key" type="text" name="backup_s3_key" value="{{ old('backup_s3_key', $settings['backup_s3_key'] ?? '') }}"
                                autocomplete="off" placeholder="Enter access key"
@@ -177,7 +242,7 @@
                         @error('backup_s3_key')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div>
+                    <div x-show="storageDisk !== 'local'" x-cloak>
                         <label for="backup_s3_secret" class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Secret Key') }}
                             @if($hasS3Secret)
@@ -188,6 +253,11 @@
                                autocomplete="new-password" placeholder="Leave blank to keep saved"
                                class="w-full h-[34px] px-2.5 rounded-md border @error('backup_s3_secret') border-rose-500 @else border-slate-300 @enderror bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500">
                         @error('backup_s3_secret')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div x-show="storageDisk === 'local'" x-cloak class="sm:col-span-1 lg:col-span-2 flex items-center px-3 py-2 rounded-md border border-slate-200 bg-slate-50 text-[11px] text-slate-600">
+                        <i class="fas fa-circle-info text-cyan-600 mr-2 shrink-0" aria-hidden="true"></i>
+                        <span>{{ __('Backups are saved on this server only. Select a cloud service to configure a second copy.') }}</span>
                     </div>
                 </div>
             </div>
@@ -207,3 +277,41 @@
     </form>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+function backupSettingsPage() {
+    return {
+        storageDisk: @js(old('backup_storage_disk', $settings['backup_storage_disk'] ?? 'local')),
+        regionValue: @js($savedRegion),
+        regionOpen: false,
+        regionQuery: '',
+        regions: @js($regionOptions),
+        toggleRegion() {
+            this.regionOpen = !this.regionOpen;
+            if (this.regionOpen) {
+                this.regionQuery = '';
+                this.$nextTick(() => this.$refs.regionSearch?.focus());
+            }
+        },
+        selectRegion(val) {
+            this.regionValue = val;
+            this.regionOpen = false;
+            this.regionQuery = '';
+        },
+        filteredRegions() {
+            const q = this.regionQuery.trim().toLowerCase();
+            if (!q) return this.regions;
+            return this.regions.filter(r =>
+                r.label.toLowerCase().includes(q) || r.value.toLowerCase().includes(q)
+            );
+        },
+        regionLabel() {
+            if (!this.regionValue) return @js(__('Select region...'));
+            const match = this.regions.find(r => r.value === this.regionValue);
+            return match ? match.label : this.regionValue;
+        },
+    };
+}
+</script>
+@endpush
