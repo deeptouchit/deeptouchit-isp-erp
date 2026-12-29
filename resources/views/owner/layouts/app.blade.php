@@ -1,5 +1,47 @@
 @extends('layouts.base')
 
+@push('styles')
+<style>
+    /* Global Owner Panel Unified Typography Contract */
+    .owner-panel,
+    .owner-panel *:not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(code):not(pre),
+    .owner-panel .font-sans,
+    .owner-panel .font-serif,
+    .owner-panel .font-mono {
+        font-family: var(--app-font, "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif) !important;
+    }
+
+    .owner-panel .font-mono,
+    .owner-panel .owner-kpi-value,
+    .owner-panel .num-tabular {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .owner-panel .owner-kpi-card {
+        font-family: var(--app-font, "Baloo Da 2", system-ui, sans-serif) !important;
+    }
+
+    .owner-panel .owner-kpi-label {
+        font-size: 10px !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.03em !important;
+        line-height: 1.2 !important;
+    }
+
+    .owner-panel .owner-kpi-value {
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        line-height: 1.2 !important;
+    }
+
+    .owner-panel .owner-kpi-meta {
+        font-size: 10px !important;
+        font-weight: 500 !important;
+        line-height: 1.2 !important;
+    }
+</style>
+@endpush
+
 @section('body')
 @php
     app()->setLocale('en');
@@ -13,7 +55,7 @@
         : 0;
 @endphp
 
-<div class="min-h-screen flex flex-col bg-slate-100/70 text-slate-800 text-xs antialiased" 
+<div class="owner-panel min-h-screen flex flex-col bg-slate-100/70 text-slate-800 text-xs antialiased"
      x-data="{ 
         mobileSidebar: false, 
         filterQuery: '' 

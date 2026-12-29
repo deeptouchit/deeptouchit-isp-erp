@@ -138,15 +138,15 @@
     }
 
     .owner-kpi-label {
-        @apply block text-[9px] font-semibold uppercase tracking-wider text-slate-400 leading-tight truncate;
+        @apply block text-[10px] font-semibold uppercase tracking-wide text-slate-500 leading-tight truncate;
     }
 
     .owner-kpi-value {
-        @apply block mt-0.5 text-[13px] font-bold font-mono leading-tight text-slate-800 truncate;
+        @apply block mt-0.5 text-[14px] font-bold tabular-nums leading-tight text-slate-800 truncate;
     }
 
     .owner-kpi-meta {
-        @apply block mt-0.5 text-[9px] text-slate-400 leading-tight truncate;
+        @apply block mt-0.5 text-[10px] font-medium text-slate-500 leading-tight truncate;
     }
 
     .owner-kpi-icon-blue { @apply bg-blue-50 text-blue-600 border-blue-100; }
