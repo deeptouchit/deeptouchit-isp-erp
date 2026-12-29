@@ -250,6 +250,48 @@
                 <input type="hidden" name="backup_destination_email" value="{{ old('backup_destination_email', $settings->backup_destination_email) }}">
             </div>
         </form>
+
+        {{-- System-Managed Read-Only Card: NAT Log Auto-Archive --}}
+        <div class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="px-3 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0">
+                        <i class="fas fa-box-archive"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="text-xs font-bold text-slate-800 truncate">{{ __('NAT Log Auto-Archive') }}</h2>
+                        <span class="text-[10px] text-slate-500 block truncate">{{ __('Managed by platform schedule (Read-Only)') }}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $tenant->ip_log_enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' }}">
+                        {{ $tenant->ip_log_enabled ? __('Active') : __('Disabled') }}
+                    </span>
+                    <a href="{{ route('tenant.reports.btrc', ['tab' => 'nat_logs']) }}" class="h-[30px] px-2.5 rounded-md bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-200 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap">
+                        <span>{{ __('View NAT Logs') }}</span>
+                        <i class="fas fa-arrow-right text-[9px]"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div class="px-2.5 py-2 rounded-md bg-slate-50 border border-slate-200/80">
+                    <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block">{{ __('Schedule') }}</span>
+                    <span class="font-bold font-mono text-slate-800 text-[11px]">{{ __('Daily 02:15 AM') }}</span>
+                </div>
+                <div class="px-2.5 py-2 rounded-md bg-slate-50 border border-slate-200/80">
+                    <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block">{{ __('Hot Retention (MySQL)') }}</span>
+                    <span class="font-bold font-mono text-cyan-700 text-[11px]">{{ __('2 Days') }} ({{ number_format($natLiveRows ?? 0) }})</span>
+                </div>
+                <div class="px-2.5 py-2 rounded-md bg-slate-50 border border-slate-200/80">
+                    <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block">{{ __('Compressed Archive') }}</span>
+                    <span class="font-bold font-mono text-indigo-700 text-[11px]">{{ $natArchiveSummary['files'] ?? 0 }}d • {{ $natArchiveSummary['total_mb'] ?? 0 }} MB</span>
+                </div>
+                <div class="px-2.5 py-2 rounded-md bg-slate-50 border border-slate-200/80">
+                    <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block">{{ __('Format') }}</span>
+                    <span class="font-bold font-mono text-slate-700 text-[11px]">.csv.gz (Asia/Dhaka)</span>
+                </div>
+            </div>
+        </div>
     </div>
 
 {{-- Automation User Manual Modal --}}

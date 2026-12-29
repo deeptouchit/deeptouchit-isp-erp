@@ -9,6 +9,8 @@ use App\Models\AutomationLog;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerInvoice;
 use App\Models\TenantActivityLog;
+use App\Models\IpConnectionLog;
+use App\Services\Network\IpLogArchiveService;
 use App\Jobs\AuditTenantFreeRadiusIntegrity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -222,6 +224,13 @@ class TenantAutomationController extends Controller
             ],
         ];
 
+        $natArchiveSummary = $tenant->ip_log_enabled
+            ? app(IpLogArchiveService::class)->summary($tenantId)
+            : ['files' => 0, 'total_bytes' => 0, 'total_mb' => 0.0, 'oldest_date' => null, 'newest_date' => null];
+        $natLiveRows = $tenant->ip_log_enabled
+            ? IpConnectionLog::where('tenant_id', $tenantId)->count()
+            : 0;
+
         return view('tenant.settings.automation', compact(
             'tenant',
             'settings',
@@ -233,7 +242,9 @@ class TenantAutomationController extends Controller
             'trigger',
             'perPage',
             'currencySymbol',
-            'automationTasks'
+            'automationTasks',
+            'natArchiveSummary',
+            'natLiveRows'
         ));
     }
 
