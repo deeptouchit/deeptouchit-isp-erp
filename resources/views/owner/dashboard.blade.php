@@ -1,262 +1,465 @@
 @extends('owner.layouts.app')
 
-@section('page-title', 'Platform Overview')
+@section('page-title', __('Platform Overview'))
+
+@push('styles')
+<style>
+    .owner-dashboard {
+        font-family: "Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .owner-dashboard .num-tabular {
+        font-variant-numeric: tabular-nums;
+    }
+</style>
+@endpush
 
 @section('content')
-<div class="space-y-2.5 max-w-7xl mx-auto">
-    
-    <!-- 4 Ultra-Compact Metric Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        
-        <!-- Estimated MRR -->
-        <x-owner.kpi-card title="Estimated MRR" :value="currency($mrr)" icon="fa-coins" theme="emerald" :meta="'Total: ' . currency($totalRevenue)" />
+<div class="owner-dashboard space-y-3">
 
-        <!-- ISP Tenants -->
-        <x-owner.kpi-card title="ISP Tenants" :value="$totalTenants" icon="fa-building" theme="blue" :meta="$activeTenants . ' Active' . ($suspendedTenants > 0 ? ' · ' . $suspendedTenants . ' Off' : '')" />
+    {{-- Standard 6-Card KPI Strip --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        <x-owner.kpi-card
+            :title="__('Estimated MRR')"
+            :value="currency($mrr)"
+            icon="fa-coins"
+            theme="emerald"
+            :meta="__('Month') . ': ' . currency($collectedThisMonth)"
+            valueClass="num-tabular"
+            :href="route('owner.reports.revenue')"
+        />
 
-        <!-- Unpaid Invoices -->
-        <x-owner.kpi-card title="Receivables" :value="currency($pendingInvoicesAmount)" icon="fa-receipt" theme="amber" :meta="$pendingInvoicesCount . ' Pending Invoices'" />
+        <x-owner.kpi-card
+            :title="__('ISP Tenants')"
+            :value="number_format($totalTenants)"
+            icon="fa-building"
+            theme="blue"
+            :meta="$activeTenants . ' ' . __('Active') . ($expiringSoonTenants > 0 ? ' · ' . $expiringSoonTenants . ' ' . __('Expiring') : ($suspendedTenants > 0 ? ' · ' . $suspendedTenants . ' ' . __('Off') : ''))"
+            valueClass="num-tabular"
+            :href="route('owner.tenants.index')"
+        />
 
-        <!-- Support Desk -->
-        <x-owner.kpi-card title="Support Desk" :value="$openTicketsCount . ' Tickets'" icon="fa-headset" theme="purple" :meta="$urgentTicketsCount > 0 ? $urgentTicketsCount . ' Urgent' : 'All caught up'" />
+        <x-owner.kpi-card
+            :title="__('Total Customers')"
+            :value="number_format($totalCustomers)"
+            icon="fa-users"
+            theme="cyan"
+            :meta="__('Across all ISPs')"
+            valueClass="num-tabular"
+            :href="route('owner.tenants.index')"
+        />
 
+        <x-owner.kpi-card
+            :title="__('Receivables')"
+            :value="currency($pendingInvoicesAmount)"
+            icon="fa-receipt"
+            theme="amber"
+            :meta="$pendingInvoicesCount . ' ' . __('Pending')"
+            valueClass="num-tabular"
+            :href="route('owner.reports.revenue')"
+        />
+
+        <x-owner.kpi-card
+            :title="__('Open Tickets')"
+            :value="number_format($openTicketsCount)"
+            icon="fa-headset"
+            theme="purple"
+            :meta="$urgentTicketsCount > 0 ? ($urgentTicketsCount . ' ' . __('Urgent')) : __('All caught up')"
+            valueClass="num-tabular"
+            :href="route('owner.tickets.index')"
+        />
+
+        <x-owner.kpi-card
+            :title="__('Active Plans')"
+            :value="number_format($activePlans)"
+            icon="fa-layer-group"
+            theme="slate"
+            :meta="$totalPlans . ' ' . __('Total Plans')"
+            valueClass="num-tabular"
+            :href="route('owner.plans.index')"
+        />
     </div>
 
-    <!-- Analytics Chart & Platform Health (Compact 2-col) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
-        
-        <!-- Revenue Trend Chart (8 cols) -->
-        <div class="lg:col-span-8 bg-white rounded-lg border border-slate-200/90 p-3 shadow-2xs flex flex-col justify-between">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
-                <div>
-                    <h3 class="font-bold text-slate-900 text-xs tracking-tight">Revenue & Growth Trend</h3>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center gap-1 text-[10px] text-slate-600 font-medium">
-                        <span class="w-2 h-2 rounded-full bg-blue-600"></span> Revenue
+    {{-- Analytics Chart & Real System Health --}}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+
+        {{-- Revenue & Tenant Growth Trend (8 cols) --}}
+        <section class="lg:col-span-8 bg-white rounded-lg border border-slate-200/90 p-3.5 shadow-2xs flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-3">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-chart-line text-[10px]"></i>
                     </span>
-                    <span class="inline-flex items-center gap-1 text-[10px] text-slate-600 font-medium">
-                        <span class="w-2 h-2 rounded-full bg-slate-300"></span> Tenants
+                    <h2 class="text-[13px] font-semibold text-slate-800 truncate">{{ __('Revenue & Growth Trend') }}</h2>
+                    <span class="text-[11px] text-slate-400 whitespace-nowrap">({{ __('Last 6 Months') }})</span>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] text-slate-600">
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>
+                        {{ __('Collected Revenue') }}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2.5 h-0.5 bg-slate-400 inline-block"></span>
+                        {{ __('Total Tenants') }}
                     </span>
                 </div>
             </div>
 
-            <div class="h-36 w-full relative">
+            <div class="relative flex-1 min-h-[190px] w-full">
                 <canvas id="revenueTrendChart"></canvas>
+                @if(!$hasRevenueHistory)
+                    <div class="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50/95 border border-slate-200 text-[11px] text-slate-500">
+                            <i class="fas fa-circle-info text-[10px] text-slate-400"></i>
+                            {{ __('No paid SaaS invoices recorded in the last 6 months.') }}
+                        </span>
+                    </div>
+                @endif
             </div>
-        </div>
+        </section>
 
-        <!-- Platform Gateways & Engine Status (4 cols) -->
-        <div class="lg:col-span-4 bg-white rounded-lg border border-slate-200/90 p-3 shadow-2xs flex flex-col justify-between space-y-2">
-            <div class="border-b border-slate-100 pb-1.5 flex items-center justify-between">
-                <h3 class="font-bold text-slate-900 text-xs tracking-tight">System & Gateways</h3>
-                <span class="text-[9.5px] text-slate-400 font-mono">Real-time</span>
+        {{-- Real System & Gateways Health (4 cols) --}}
+        <section class="lg:col-span-4 bg-white rounded-lg border border-slate-200/90 p-3.5 shadow-2xs flex flex-col">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-2.5">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100 inline-flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-server text-[10px]"></i>
+                    </span>
+                    <h2 class="text-[13px] font-semibold text-slate-800 truncate">{{ __('System & Gateways') }}</h2>
+                </div>
+                <span class="text-[10px] font-medium text-slate-400 uppercase tracking-wide whitespace-nowrap">{{ __('Live') }}</span>
             </div>
 
-            <div class="space-y-1.5">
-                <!-- SMS Gateway Live Balance -->
-                <div class="p-1.5 px-2 rounded-md bg-indigo-50/70 border border-indigo-200/80 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <i class="fas fa-comment-dots text-indigo-600 text-[10px]"></i>
-                        <div>
-                            <span class="font-semibold text-slate-800 text-[11px] block leading-tight">SMS Gateway</span>
-                            <span class="text-[9px] text-slate-500">{{ $smsBalanceInfo['provider'] ?? 'Provider' }} • {{ number_format($totalSmsSent) }} {{ __('Accepted') }}</span>
+            <div class="space-y-2 flex-1">
+                {{-- SMS Gateway Live Balance --}}
+                <div class="p-2.5 rounded-md bg-indigo-50/60 border border-indigo-200/80 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 text-[12px] font-semibold text-slate-800">
+                            <i class="fas fa-comment-dots text-[10px] text-indigo-600"></i>
+                            <span class="truncate">{{ __('SMS Gateway') }}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-500 truncate mt-0.5 num-tabular">
+                            {{ $smsBalanceInfo['provider'] ?? __('Unconfigured') }} · {{ number_format($totalSmsSent) }} {{ __('Accepted') }}
                         </div>
                     </div>
-                    <div class="text-right">
-                        <span class="font-mono font-bold text-indigo-700 text-xs block leading-tight">{{ $smsBalanceInfo['formatted'] ?? (($globalSettings['currency_symbol'] ?? '৳') . '0.00') }}</span>
-                        <a href="{{ route('owner.sms-gateways.index') }}" class="text-[9px] font-semibold text-blue-600 hover:underline">Manage</a>
+                    <div class="text-right flex-shrink-0">
+                        <div class="text-[12px] font-semibold text-indigo-700 num-tabular whitespace-nowrap">
+                            {{ $smsBalanceInfo['formatted'] ?? '—' }}
+                        </div>
+                        <a href="{{ route('owner.sms-gateways.index') }}" class="text-[11px] font-medium text-blue-600 hover:underline">{{ __('Manage') }}</a>
                     </div>
                 </div>
 
-                <!-- Automation Engine -->
-                <div class="p-1.5 px-2 rounded-md bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <i class="fas fa-bolt text-amber-500 text-[10px]"></i>
-                        <span class="font-semibold text-slate-800 text-[11px]">Billing Engine</span>
+                {{-- Payment Gateways --}}
+                <div class="p-2 px-2.5 rounded-md bg-slate-50/80 border border-slate-200/80 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="fas fa-credit-card text-[11px] text-emerald-600 w-3.5 text-center"></i>
+                        <span class="text-[12px] font-medium text-slate-700 truncate">{{ __('Payment Gateways') }}</span>
                     </div>
-                    <span class="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        Operational
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="text-[11px] font-semibold num-tabular {{ $activePaymentGateways > 0 ? 'text-emerald-700' : 'text-amber-600' }}">
+                            {{ $activePaymentGateways }} / {{ $totalPaymentGateways }} {{ __('Active') }}
+                        </span>
+                        <a href="{{ route('owner.payment-gateways.index') }}" class="text-[11px] font-medium text-blue-600 hover:underline">{{ __('Manage') }}</a>
+                    </div>
+                </div>
+
+                {{-- Queue Failed Jobs --}}
+                <div class="p-2 px-2.5 rounded-md bg-slate-50/80 border border-slate-200/80 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="fas fa-gears text-[11px] text-slate-500 w-3.5 text-center"></i>
+                        <span class="text-[12px] font-medium text-slate-700 truncate">{{ __('Queue Health') }}</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border text-[11px] font-semibold num-tabular whitespace-nowrap {{ $failedJobsCount === 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
+                        {{ $failedJobsCount }} {{ __('Failed') }}
                     </span>
                 </div>
 
-                <!-- Payment Gateways -->
-                <div class="p-1.5 px-2 rounded-md bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <i class="fas fa-credit-card text-emerald-600 text-[10px]"></i>
-                        <span class="font-semibold text-slate-800 text-[11px]">Payment Gateways</span>
+                {{-- Expiring Soon Alert --}}
+                <div class="p-2 px-2.5 rounded-md bg-slate-50/80 border border-slate-200/80 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="fas fa-calendar-xmark text-[11px] {{ $expiringSoonTenants > 0 ? 'text-amber-500' : 'text-slate-400' }} w-3.5 text-center"></i>
+                        <span class="text-[12px] font-medium text-slate-700 truncate">{{ __('Expiring in 7 Days') }}</span>
                     </div>
-                    <a href="{{ route('owner.payment-gateways.index') }}" class="text-[10px] font-semibold text-blue-600 hover:underline">
-                        Manage
+                    <a href="{{ route('owner.tenants.index') }}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border text-[11px] font-semibold num-tabular whitespace-nowrap {{ $expiringSoonTenants > 0 ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 border-emerald-200' }}">
+                        {{ $expiringSoonTenants }} {{ __('Tenants') }}
+                    </a>
+                </div>
+
+                {{-- Security Alerts (24h) --}}
+                <div class="p-2 px-2.5 rounded-md bg-slate-50/80 border border-slate-200/80 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="fas fa-shield-halved text-[11px] {{ $failedLogins24h > 0 ? 'text-amber-500' : 'text-emerald-600' }} w-3.5 text-center"></i>
+                        <span class="text-[12px] font-medium text-slate-700 truncate">{{ __('Failed Logins (24h)') }}</span>
+                    </div>
+                    <a href="{{ route('owner.security.index') }}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border text-[11px] font-semibold num-tabular whitespace-nowrap {{ $failedLogins24h > 0 ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 border-emerald-200' }}">
+                        {{ $failedLogins24h }}
                     </a>
                 </div>
             </div>
 
-            <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between text-[10px]">
-                <span class="text-slate-500">Platform Settings</span>
-                <a href="{{ route('owner.settings.index') }}" class="font-semibold text-blue-600 hover:text-blue-700">
-                    Console Settings &rarr;
+            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="text-slate-500">{{ __('Total Wallet Balance') }}: <strong class="text-slate-700 num-tabular">@currency($totalWalletBalance)</strong></span>
+                <a href="{{ route('owner.settings.index') }}" class="font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap">
+                    {{ __('Settings') }} &rarr;
                 </a>
             </div>
-        </div>
-
+        </section>
     </div>
 
-    <!-- 2-Column Compact Feeds Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
-        
-        <!-- Left: Recent Tenant Subscriptions (Clean Compact List) -->
-        <div class="lg:col-span-8 bg-white rounded-lg border border-slate-200/90 p-3 shadow-2xs space-y-2">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                <h3 class="font-bold text-slate-900 text-xs tracking-tight">Active Tenant Subscriptions</h3>
-                <a href="{{ route('owner.tenants.index') }}" class="text-[10.5px] font-semibold text-blue-600 hover:text-blue-700 transition flex items-center gap-1">
-                    <span>Manage All</span>
-                    <i class="fas fa-chevron-right text-[7px]"></i>
+    {{-- Recent Tenants & Support Desk Queue --}}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+
+        {{-- Left: Recent Tenants (7 cols) --}}
+        <section class="lg:col-span-7 bg-white rounded-lg border border-slate-200/90 p-3.5 shadow-2xs flex flex-col">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-building text-[10px]"></i>
+                    </span>
+                    <h2 class="text-[13px] font-semibold text-slate-800 truncate">{{ __('Recent Tenants') }}</h2>
+                </div>
+                <a href="{{ route('owner.tenants.index') }}" class="text-[11px] font-medium text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 whitespace-nowrap">
+                    <span>{{ __('Manage All') }}</span>
+                    <i class="fas fa-chevron-right text-[8px]"></i>
                 </a>
             </div>
 
-            <div class="divide-y divide-slate-100">
+            <div class="divide-y divide-slate-100 flex-1">
                 @forelse ($recentTenants as $tenant)
-                    <div class="py-1.5 flex items-center justify-between gap-2 hover:bg-slate-50/60 px-1 rounded transition">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <div class="w-6 h-6 rounded bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-[10px] border border-blue-100 flex-shrink-0">
-                                {{ strtoupper(substr($tenant->name, 0, 1)) }}
+                    @php
+                        $tenantStatus = strtolower((string) ($tenant->status ?? 'inactive'));
+                        $tenantStatusClass = match ($tenantStatus) {
+                            'active' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                            'suspended', 'banned' => 'bg-rose-50 text-rose-700 border-rose-200',
+                            'trial' => 'bg-blue-50 text-blue-700 border-blue-200',
+                            'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
+                            default => 'bg-slate-100 text-slate-600 border-slate-200',
+                        };
+                        $tenantDotClass = match ($tenantStatus) {
+                            'active' => 'bg-emerald-500',
+                            'suspended', 'banned' => 'bg-rose-500',
+                            'trial' => 'bg-blue-500',
+                            'pending' => 'bg-amber-500',
+                            default => 'bg-slate-400',
+                        };
+                        $tenantHost = $tenant->domain ?: ($tenant->slug ? ($tenant->slug . '.' . $platformDomain) : '—');
+                    @endphp
+                    <div class="py-2 flex items-center justify-between gap-2.5 hover:bg-slate-50/70 px-1.5 rounded-md transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-md bg-blue-50 text-blue-700 flex items-center justify-center font-semibold text-[12px] border border-blue-100 flex-shrink-0">
+                                {{ strtoupper(mb_substr(trim((string) $tenant->name), 0, 1)) }}
                             </div>
                             <div class="min-w-0">
-                                <div class="flex items-center gap-1.5">
-                                    <a href="{{ route('owner.tenants.show', $tenant) }}" class="font-bold text-slate-900 hover:text-blue-600 text-[11.5px] truncate">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <a href="{{ route('owner.tenants.show', $tenant) }}" class="font-semibold text-slate-800 hover:text-blue-600 text-[12px] truncate">
                                         {{ $tenant->name }}
                                     </a>
-                                    <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 text-[9px] font-semibold border border-slate-200">
-                                        {{ $tenant->plan->name ?? 'Standard' }}
+                                    <span class="px-1.5 py-0.5 rounded-[4px] bg-slate-100 text-slate-600 text-[10px] font-medium border border-slate-200 whitespace-nowrap">
+                                        {{ $tenant->plan->name ?? __('Unassigned') }}
                                     </span>
                                 </div>
-                                <div class="flex items-center gap-1.5 text-[9.5px] text-slate-400">
-                                    <span class="font-mono text-slate-500">{{ $tenant->domain ?: $tenant->slug . '.somitysoft.com' }}</span>
-                                    <span>•</span>
-                                    <span>Expires: {{ $tenant->subscription_expires_at ? \Carbon\Carbon::parse($tenant->subscription_expires_at)->format('d M, Y') : 'Lifetime' }}</span>
+                                <div class="flex items-center gap-1.5 text-[11px] text-slate-500 truncate mt-0.5">
+                                    <span class="truncate">{{ $tenantHost }}</span>
+                                    <span class="text-slate-300">·</span>
+                                    <span class="whitespace-nowrap num-tabular">
+                                        {{ __('Expires') }}: {{ $tenant->subscription_expires_at ? \Carbon\Carbon::parse($tenant->subscription_expires_at)->format('d M Y') : __('Lifetime') }}
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-1.5 flex-shrink-0">
-                            @if ($tenant->status === 'active')
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    <span class="w-1 h-1 rounded-full bg-emerald-500"></span>
-                                    Active
-                                </span>
-                            @else
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                    <span class="w-1 h-1 rounded-full bg-rose-500"></span>
-                                    Suspended
-                                </span>
-                            @endif
-
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase whitespace-nowrap {{ $tenantStatusClass }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ $tenantDotClass }}"></span>
+                                {{ __(ucfirst($tenantStatus)) }}
+                            </span>
                             <form method="POST" action="{{ route('owner.tenants.impersonate', $tenant) }}" class="inline">
                                 @csrf
-                                <button type="submit" title="1-Click Login as ISP Admin"
-                               class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition font-semibold text-[9.5px]">
-                                <i class="fas fa-sign-in-alt text-[8px]"></i>
-                                <span>Admin</span>
+                                <button type="submit" title="{{ __('Login as ISP Admin') }}"
+                                        class="h-[26px] px-2 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 hover:bg-blue-600 hover:text-white transition text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap">
+                                    <i class="fas fa-arrow-right-to-bracket text-[9px]"></i>
+                                    <span>{{ __('Admin') }}</span>
                                 </button>
                             </form>
                         </div>
                     </div>
                 @empty
-                    <div class="py-4 text-center text-slate-400 text-xs">
-                        No active tenants found.
+                    <div class="py-6 text-center text-slate-400 text-[12px]">
+                        {{ __('No tenants found.') }}
                     </div>
                 @endforelse
             </div>
-        </div>
+        </section>
 
-        <!-- Right: Support Desk Queue (Compact Feed) -->
-        <div class="lg:col-span-4 bg-white rounded-lg border border-slate-200/90 p-3 shadow-2xs space-y-2">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                <h3 class="font-bold text-slate-900 text-xs tracking-tight">Support Desk Queue</h3>
-                <a href="{{ route('owner.tickets.index') }}" class="text-[10.5px] font-semibold text-blue-600 hover:text-blue-700 transition">
-                    View All
+        {{-- Right: Support Desk Queue (5 cols) --}}
+        <section class="lg:col-span-5 bg-white rounded-lg border border-slate-200/90 p-3.5 shadow-2xs flex flex-col">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-6 h-6 rounded-md bg-purple-50 text-purple-600 border border-purple-100 inline-flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-headset text-[10px]"></i>
+                    </span>
+                    <h2 class="text-[13px] font-semibold text-slate-800 truncate">{{ __('Support Desk Queue') }}</h2>
+                </div>
+                <a href="{{ route('owner.tickets.index') }}" class="text-[11px] font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap">
+                    {{ __('View All') }}
                 </a>
             </div>
 
-            <div class="divide-y divide-slate-100">
+            <div class="divide-y divide-slate-100 flex-1 flex flex-col justify-start">
                 @forelse ($recentTickets as $ticket)
-                    <div class="py-1.5 space-y-0.5 hover:bg-slate-50/60 px-1 rounded transition">
-                        <div class="flex items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-1">
-                                <span class="font-mono text-[9px] font-bold text-slate-500">#{{ $ticket->ticket_number }}</span>
+                    <div class="py-2 space-y-1 hover:bg-slate-50/70 px-1.5 rounded-md transition">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-[11px] font-semibold text-slate-500 num-tabular">#{{ $ticket->ticket_number }}</span>
                                 @if($ticket->priority === 'urgent')
-                                    <span class="px-1 py-0.2 rounded text-[8.5px] font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200">Urgent</span>
+                                    <span class="px-1.5 py-0.5 rounded-[4px] text-[10px] font-semibold uppercase bg-rose-50 text-rose-700 border border-rose-200">{{ __('Urgent') }}</span>
                                 @elseif($ticket->priority === 'high')
-                                    <span class="px-1 py-0.2 rounded text-[8.5px] font-bold uppercase bg-amber-50 text-amber-700 border border-amber-200">High</span>
+                                    <span class="px-1.5 py-0.5 rounded-[4px] text-[10px] font-semibold uppercase bg-amber-50 text-amber-700 border border-amber-200">{{ __('High') }}</span>
                                 @endif
                             </div>
-                            <span class="text-[9px] text-slate-400">{{ $ticket->created_at->diffForHumans() }}</span>
+                            <span class="text-[11px] text-slate-400 whitespace-nowrap">{{ $ticket->created_at->diffForHumans() }}</span>
                         </div>
 
-                        <a href="{{ route('owner.tickets.show', $ticket) }}" class="font-semibold text-slate-900 hover:text-blue-600 text-[11px] block leading-snug truncate">
+                        <a href="{{ route('owner.tickets.show', $ticket) }}" class="font-semibold text-slate-800 hover:text-blue-600 text-[12px] block leading-snug truncate">
                             {{ $ticket->subject }}
                         </a>
 
-                        <div class="flex items-center justify-between text-[9.5px] text-slate-500">
-                            <span class="truncate max-w-[130px] text-slate-700 font-medium">{{ $ticket->tenant->name ?? 'Tenant' }}</span>
-                            <a href="{{ route('owner.tickets.show', $ticket) }}" class="text-blue-600 font-semibold hover:underline flex items-center gap-0.5">
-                                <span>Reply</span>
-                                <i class="fas fa-arrow-right text-[7px]"></i>
+                        <div class="flex items-center justify-between text-[11px] text-slate-500">
+                            <span class="truncate max-w-[180px] text-slate-600">{{ $ticket->tenant->name ?? __('Tenant') }}</span>
+                            <a href="{{ route('owner.tickets.show', $ticket) }}" class="text-blue-600 font-medium hover:underline inline-flex items-center gap-1 whitespace-nowrap">
+                                <span>{{ __('Reply') }}</span>
+                                <i class="fas fa-arrow-right text-[8px]"></i>
                             </a>
                         </div>
                     </div>
                 @empty
-                    <div class="py-4 text-center text-slate-400 text-xs">
-                        <i class="fas fa-check-circle text-emerald-500 text-base mb-1 block"></i>
-                        <span>No open tickets requiring review.</span>
+                    <div class="flex-1 flex flex-col items-center justify-center py-6 text-center text-slate-400 text-[12px]">
+                        <span class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 inline-flex items-center justify-center mb-2">
+                            <i class="fas fa-circle-check text-sm"></i>
+                        </span>
+                        <span class="font-medium text-slate-600">{{ __('No open tickets requiring review.') }}</span>
+                        <span class="text-[11px] text-slate-400 mt-0.5">{{ __('All support requests are up to date.') }}</span>
                     </div>
                 @endforelse
             </div>
+        </section>
+    </div>
+
+    {{-- Recent SaaS Invoices --}}
+    <section class="bg-white rounded-lg border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-md bg-amber-50 text-amber-600 border border-amber-100 inline-flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-file-invoice-dollar text-[10px]"></i>
+                </span>
+                <h2 class="text-[13px] font-semibold text-slate-800 truncate">{{ __('Recent SaaS Invoices') }}</h2>
+            </div>
+            <a href="{{ route('owner.reports.revenue') }}" class="text-[11px] font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap">
+                {{ __('Revenue Report') }} &rarr;
+            </a>
         </div>
+
+        <div class="m-[3px] overflow-x-auto">
+            <table class="saas-table">
+                <thead>
+                    <tr>
+                        <th>{{ __('Invoice No') }}</th>
+                        <th>{{ __('Tenant') }}</th>
+                        <th>{{ __('Plan') }}</th>
+                        <th>{{ __('Amount') }}</th>
+                        <th>{{ __('Due') }}</th>
+                        <th class="no-sort">{{ __('Status') }}</th>
+                        <th>{{ __('Due Date') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($recentInvoices as $invoice)
+                        @php
+                            $invStatus = strtolower((string) ($invoice->status ?? 'unpaid'));
+                            $invStatusClass = match ($invStatus) {
+                                'paid' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                'partially_paid' => 'bg-blue-50 text-blue-700 border-blue-200',
+                                'overdue' => 'bg-rose-50 text-rose-700 border-rose-200',
+                                default => 'bg-amber-50 text-amber-700 border-amber-200',
+                            };
+                        @endphp
+                        <tr>
+                            <td class="text-center font-medium num-tabular">{{ $invoice->invoice_no ?? ('#' . $invoice->id) }}</td>
+                            <td class="text-left">{{ $invoice->tenant->name ?? '—' }}</td>
+                            <td class="text-left">{{ $invoice->plan->name ?? '—' }}</td>
+                            <td class="text-right font-semibold num-tabular">@currency($invoice->amount ?? 0)</td>
+                            <td class="text-right num-tabular">@currency($invoice->calculated_due ?? 0)</td>
+                            <td class="text-center">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] border text-[10px] font-semibold uppercase {{ $invStatusClass }}">
+                                    {{ __(ucwords(str_replace('_', ' ', $invStatus))) }}
+                                </span>
+                            </td>
+                            <td class="text-center num-tabular">{{ $invoice->due_date ? $invoice->due_date->format('d M Y') : '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="owner-table-empty py-5 text-[12px] text-slate-400">
+                                {{ __('No SaaS invoices have been issued yet.') }}
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
 
 </div>
 @endsection
 
 @push('scripts')
-<!-- Chart.js Script for Revenue & Growth Visuals -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         const canvas = document.getElementById('revenueTrendChart');
-        if (!canvas) return;
+        if (!canvas || typeof Chart === 'undefined') return;
         const ctx = canvas.getContext('2d');
-        
+
+        const mainFont = '"Baloo Da 2", "Hind Siliguri", "Source Sans 3", system-ui, -apple-system, sans-serif';
+        Chart.defaults.font.family = mainFont;
+        Chart.defaults.font.size = 11;
+        Chart.defaults.color = '#64748b';
+
         const labels = @json($chartLabels);
         const revenueData = @json($chartRevenue);
         const tenantsData = @json($chartTenants);
-        const currencySymbol = @json($currencySymbol ?? ($globalSettings['currency_symbol'] ?? '৳'));
+        const currencyLabel = @json($currencyCode ?: $currencySymbol);
 
-        const revenueTrendChart = new Chart(ctx, {
+        const formatMoney = (value) => {
+            const formatted = Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+            return currencyLabel ? (currencyLabel + ' ' + formatted) : formatted;
+        };
+
+        new Chart(ctx, {
             type: 'line',
             data: {
                 labels: labels,
                 datasets: [
                     {
-                        label: 'Revenue (BDT)',
+                        label: currencyLabel ? ('Revenue (' + currencyLabel + ')') : 'Revenue',
                         data: revenueData,
                         borderColor: '#2563eb',
                         backgroundColor: 'rgba(37, 99, 235, 0.08)',
                         fill: true,
                         tension: 0.35,
-                        borderWidth: 1.5,
-                        pointRadius: 2,
+                        borderWidth: 2,
+                        pointRadius: 3,
+                        pointHoverRadius: 4,
                         pointBackgroundColor: '#2563eb',
                         yAxisID: 'y'
                     },
                     {
-                        label: 'Tenants Count',
+                        label: 'Tenants',
                         data: tenantsData,
                         borderColor: '#94a3b8',
-                        borderDash: [3, 3],
+                        borderDash: [4, 4],
                         tension: 0.35,
-                        borderWidth: 1.2,
-                        pointRadius: 1.5,
+                        borderWidth: 1.5,
+                        pointRadius: 2.5,
                         pointBackgroundColor: '#94a3b8',
                         yAxisID: 'y1'
                     }
@@ -270,32 +473,39 @@
                     intersect: false
                 },
                 plugins: {
-                    legend: {
-                        display: false
-                    },
+                    legend: { display: false },
                     tooltip: {
                         backgroundColor: '#0f172a',
-                        titleFont: { size: 10, weight: 'bold' },
-                        bodyFont: { size: 10 },
-                        padding: 6,
-                        cornerRadius: 4
+                        titleFont: { family: mainFont, size: 11, weight: '600' },
+                        bodyFont: { family: mainFont, size: 11 },
+                        padding: 8,
+                        cornerRadius: 6,
+                        callbacks: {
+                            label: function (context) {
+                                if (context.dataset.yAxisID === 'y') {
+                                    return context.dataset.label + ': ' + formatMoney(context.parsed.y);
+                                }
+                                return context.dataset.label + ': ' + context.parsed.y;
+                            }
+                        }
                     }
                 },
                 scales: {
                     x: {
                         grid: { display: false },
-                        ticks: { font: { size: 9 }, color: '#64748b' }
+                        ticks: { font: { family: mainFont, size: 11 }, color: '#64748b' }
                     },
                     y: {
                         type: 'linear',
                         display: true,
                         position: 'left',
+                        beginAtZero: true,
                         grid: { color: '#f1f5f9' },
                         ticks: {
-                            font: { size: 9 },
+                            font: { family: mainFont, size: 11 },
                             color: '#64748b',
-                            callback: function(value) {
-                                return currencySymbol + value.toLocaleString();
+                            callback: function (value) {
+                                return formatMoney(value);
                             }
                         }
                     },
@@ -303,6 +513,7 @@
                         type: 'linear',
                         display: false,
                         position: 'right',
+                        beginAtZero: true,
                         grid: { drawOnChartArea: false }
                     }
                 }
