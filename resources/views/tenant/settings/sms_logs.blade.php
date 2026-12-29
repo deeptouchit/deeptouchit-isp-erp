@@ -3,123 +3,133 @@
 @section('title', __('SMS Logs') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
 @section('content')
+@php
+    $activeMoreCount = collect([request('date_from'), request('date_to')])->filter(fn ($v) => filled($v))->count();
+    $isMoreOpen = $activeMoreCount > 0;
+@endphp
 <div class="space-y-3">
 
-    {{-- 1. Compact Header Card --}}
+    {{-- 1. Compact Header Card (Mobile Header Card Rule) --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2 min-w-0">
-            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm shadow-2xs flex-shrink-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
                 <i class="fas fa-comment-sms"></i>
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('SMS Logs') }}</h1>
         </div>
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
-            <a href="{{ route('tenant.settings.sms-gateway') }}" class="h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
-                <i class="fas fa-sliders text-[11px]"></i>
+            <a href="{{ route('tenant.settings.sms-gateway') }}" class="h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-sliders text-[10px]"></i>
                 <span>{{ __('SMS Templates') }}</span>
             </a>
-            <a href="{{ route('tenant.settings.whatsapp-logs') }}" class="h-[34px] px-3 rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <a href="{{ route('tenant.settings.whatsapp-logs') }}" class="h-[34px] px-2.5 rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fab fa-whatsapp text-[11px]"></i>
                 <span>{{ __('WhatsApp Logs') }}</span>
             </a>
         </div>
     </div>
 
-    {{-- 2. KPI Strip --}}
+    {{-- 2. Standard Compact KPI Strip --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-xs flex items-center justify-between gap-2">
-            <div class="min-w-0">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">{{ __('Total SMS') }}</div>
-                <div class="text-sm font-bold font-mono text-slate-800 truncate">{{ number_format($stats['total']) }}</div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Total SMS') }}</span>
+                <span class="text-[13px] font-bold font-mono text-slate-800 leading-tight block">{{ number_format($stats['total']) }}</span>
             </div>
-            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-envelope text-xs"></i>
-            </div>
-        </div>
-        <div class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-xs flex items-center justify-between gap-2">
-            <div class="min-w-0">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">{{ __('Sent') }}</div>
-                <div class="text-sm font-bold font-mono text-emerald-600 truncate">{{ number_format($stats['sent']) }}</div>
-            </div>
-            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-check text-xs"></i>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-slate-200 bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-envelope"></i>
             </div>
         </div>
-        <div class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-xs flex items-center justify-between gap-2">
-            <div class="min-w-0">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">{{ __('Failed') }}</div>
-                <div class="text-sm font-bold font-mono text-rose-600 truncate">{{ number_format($stats['failed']) }}</div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Sent') }}</span>
+                <span class="text-[13px] font-bold font-mono text-emerald-700 leading-tight block">{{ number_format($stats['sent']) }}</span>
             </div>
-            <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-circle-xmark text-xs"></i>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-check"></i>
             </div>
         </div>
-        <div class="bg-white rounded-lg border border-slate-200 p-2.5 shadow-xs flex items-center justify-between gap-2">
-            <div class="min-w-0">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 truncate">{{ __('Total Parts') }}</div>
-                <div class="text-sm font-bold font-mono text-cyan-600 truncate">{{ number_format($stats['parts']) }}</div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Failed') }}</span>
+                <span class="text-[13px] font-bold font-mono text-rose-700 leading-tight block">{{ number_format($stats['failed']) }}</span>
             </div>
-            <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-layer-group text-xs"></i>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-rose-200 bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-circle-xmark"></i>
+            </div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Total Parts') }}</span>
+                <span class="text-[13px] font-bold font-mono text-cyan-700 leading-tight block">{{ number_format($stats['parts']) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-cyan-200 bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-layer-group"></i>
             </div>
         </div>
     </div>
 
-    {{-- 3. Filter Toolbar --}}
-    <form method="GET" action="{{ route('tenant.settings.sms-logs') }}" class="bg-white rounded-md border border-slate-200 shadow-xs p-2.5 space-y-2">
-        <div class="flex flex-col md:flex-row md:items-center gap-2">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search phone, type or message...') }}" class="flex-1 h-[34px] px-2.5 text-xs rounded-md border border-slate-300 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
-            <div class="grid grid-cols-2 md:flex items-center gap-2">
-                <select name="status" class="h-[34px] px-2.5 text-xs rounded-md border border-slate-300 bg-white">
-                    <option value="">{{ __('All Statuses') }}</option>
-                    @foreach(['sent', 'delivered', 'failed', 'pending'] as $st)
-                        <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
-                    @endforeach
-                </select>
-                <select name="per_page" class="h-[34px] px-2.5 text-xs rounded-md border border-slate-300 bg-white">
-                    @foreach([10, 20, 50, 100] as $pp)
-                        <option value="{{ $pp }}" {{ (int) $perPage === $pp ? 'selected' : '' }}>{{ $pp }} / {{ __('page') }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="grid grid-cols-2 md:flex items-center gap-2">
-                <input type="date" name="date_from" value="{{ request('date_from') }}" class="h-[34px] px-2 text-xs rounded-md border border-slate-300 bg-white">
-                <input type="date" name="date_to" value="{{ request('date_to') }}" class="h-[34px] px-2 text-xs rounded-md border border-slate-300 bg-white">
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="submit" class="h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold whitespace-nowrap">{{ __('Filter') }}</button>
-                <a href="{{ route('tenant.settings.sms-logs') }}" class="h-[34px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap">{{ __('Reset') }}</a>
-            </div>
-        </div>
-    </form>
+    {{-- 3. Shared Filter Toolbar --}}
+    <x-owner.filter-toolbar
+        :action="route('tenant.settings.sms-logs')"
+        :reset-url="route('tenant.settings.sms-logs')"
+        form-id="tenant-sms-logs-filter"
+        :search-placeholder="__('Search phone, type or message...')"
+        :search-value="request('search', '')"
+        :active-more-count="$activeMoreCount"
+        :show-more-open="$isMoreOpen"
+        :per-page="$perPage"
+        :per-page-options="[10, 20, 50, 100]"
+    >
+        <x-slot:primary>
+            <select name="status" aria-label="{{ __('Status') }}" class="w-full md:w-40 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <option value="">{{ __('All Statuses') }}</option>
+                @foreach(['sent', 'delivered', 'failed', 'pending'] as $st)
+                    <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
+                @endforeach
+            </select>
+        </x-slot:primary>
+        <x-slot:secondary>
+            <label class="flex items-center gap-1.5 text-xs text-slate-600">
+                <span class="whitespace-nowrap">{{ __('From') }}</span>
+                <input type="date" name="date_from" value="{{ request('date_from') }}" aria-label="{{ __('Filter From Date') }}" class="w-full md:w-36 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            </label>
+            <label class="flex items-center gap-1.5 text-xs text-slate-600">
+                <span class="whitespace-nowrap">{{ __('To') }}</span>
+                <input type="date" name="date_to" value="{{ request('date_to') }}" aria-label="{{ __('Filter To Date') }}" class="w-full md:w-36 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            </label>
+        </x-slot:secondary>
+    </x-owner.filter-toolbar>
 
-    {{-- 4. SMS Logs Table --}}
+    {{-- 4. Standard Master Table --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
-                        <th class="text-center font-semibold">{{ __('Time') }}</th>
-                        <th class="text-center font-semibold">{{ __('Phone') }}</th>
-                        <th class="text-center font-semibold">{{ __('Sender ID') }}</th>
-                        <th class="text-center font-semibold">{{ __('Type') }}</th>
-                        <th class="text-center font-semibold">{{ __('Message') }}</th>
-                        <th class="text-center font-semibold">{{ __('Chars') }}</th>
-                        <th class="text-center font-semibold">{{ __('Parts') }}</th>
-                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
-                        <th class="text-center font-semibold">{{ __('Error') }}</th>
+                        <th class="w-10 text-center no-sort">#</th>
+                        <th class="text-center">{{ __('Time') }}</th>
+                        <th class="text-center">{{ __('Phone') }}</th>
+                        <th class="text-center">{{ __('Sender ID') }}</th>
+                        <th class="text-center">{{ __('Type') }}</th>
+                        <th class="text-center">{{ __('Message') }}</th>
+                        <th class="text-center">{{ __('Chars') }}</th>
+                        <th class="text-center">{{ __('Parts') }}</th>
+                        <th class="text-center no-sort">{{ __('Status') }}</th>
+                        <th class="text-center">{{ __('Error') }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($logs as $log)
+                    @forelse($logs as $idx => $log)
                         <tr>
-                            <td class="text-center font-mono whitespace-nowrap">{{ $log->created_at?->format('d M Y, h:i A') }}</td>
-                            <td class="text-center font-mono whitespace-nowrap">{{ $log->recipient_phone }}</td>
-                            <td class="text-center font-mono whitespace-nowrap">{{ $log->sender_id ?: '—' }}</td>
-                            <td class="text-center whitespace-nowrap">{{ $log->sms_type ?: '—' }}</td>
-                            <td class="text-left whitespace-nowrap max-w-[300px] truncate" title="{{ $log->message_body }}">{{ \Illuminate\Support\Str::limit($log->message_body, 65) }}</td>
-                            <td class="text-center font-mono whitespace-nowrap">{{ $log->character_count ?? 0 }}</td>
-                            <td class="text-center font-mono whitespace-nowrap">{{ $log->parts_count ?? 1 }}</td>
+                            <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $logs->firstItem() + $idx }}</td>
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">{{ $log->created_at?->format('d M Y, h:i A') }}</td>
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">{{ $log->recipient_phone }}</td>
+                            <td class="text-center font-mono text-slate-600 whitespace-nowrap">{{ $log->sender_id ?: '—' }}</td>
+                            <td class="text-center text-slate-700 whitespace-nowrap">{{ $log->sms_type ?: '—' }}</td>
+                            <td class="text-left text-slate-700 whitespace-nowrap max-w-[300px] truncate" title="{{ $log->message_body }}">{{ \Illuminate\Support\Str::limit($log->message_body, 65) }}</td>
+                            <td class="text-center font-mono text-slate-600 whitespace-nowrap">{{ $log->character_count ?? 0 }}</td>
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">{{ $log->parts_count ?? 1 }}</td>
                             <td class="text-center whitespace-nowrap">
                                 @php
                                     $badge = match($log->status) {
@@ -128,20 +138,20 @@
                                         default => 'bg-slate-100 text-slate-700 border-slate-200',
                                     };
                                 @endphp
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badge }}">{{ ucfirst($log->status) }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $badge }}">{{ ucfirst($log->status) }}</span>
                             </td>
                             <td class="text-left whitespace-nowrap max-w-[200px] truncate text-rose-600" title="{{ $log->error_message }}">{{ $log->error_message ?: '—' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-6 text-xs text-slate-400">{{ __('No SMS logs found.') }}</td>
+                            <td colspan="10" class="text-center py-6 text-xs text-slate-400">{{ __('No SMS logs found.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @if($logs->hasPages())
-            <div class="px-3 py-2 border-t border-slate-100">
+            <div class="px-3 py-2 border-t border-slate-200 bg-slate-50/50">
                 {{ $logs->links() }}
             </div>
         @endif

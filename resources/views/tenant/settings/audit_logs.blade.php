@@ -193,11 +193,11 @@
             <table class="saas-table">
                 <thead>
                     <tr>
-                        <th class="w-10 text-center">#</th>
-                        <th class="w-32">{{ __('Timestamp') }}</th>
-                        <th class="w-36">{{ __('Actor') }}</th>
-                        <th class="w-36">{{ __('Event') }}</th>
-                        <th>{{ __('Activity Summary') }}</th>
+                        <th class="w-10 text-center no-sort">#</th>
+                        <th class="w-32 text-center">{{ __('Timestamp') }}</th>
+                        <th class="w-36 text-center">{{ __('Actor') }}</th>
+                        <th class="w-36 text-center">{{ __('Event') }}</th>
+                        <th class="text-center">{{ __('Activity Summary') }}</th>
                         <th class="w-28 text-center font-mono">{{ __('IP Address') }}</th>
                         <th class="w-10 text-center no-sort">{{ __('Action') }}</th>
                     </tr>

@@ -3,7 +3,7 @@
 @section('title', __('Automation Execution Logs'))
 
 @section('content')
-<div class="space-y-3">
+<div class="space-y-3" x-data="automationLogsManager()" @scroll.window="closeMenu()" @resize.window="closeMenu()" @keydown.escape.window="closeMenu()">
     {{-- Header Card --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-3 rounded-md border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2 min-w-0">
@@ -74,7 +74,7 @@
     {{-- Logs Table --}}
     <div class="bg-white rounded-md border border-slate-200/80 shadow-xs overflow-hidden">
         <div class="m-[3px] overflow-x-auto">
-            <table class="saas-table w-full text-xs">
+            <table class="saas-table">
                 <thead>
                     <tr>
                         <th class="text-center w-10 no-sort">#</th>
@@ -106,19 +106,12 @@
                             <td class="text-left text-slate-600 whitespace-nowrap max-w-md truncate" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $log->created_at?->format('d M Y, h:i A') }}</td>
                             <td class="text-center whitespace-nowrap">
-                                {{-- FIX: safe confirm via data-confirm --}}
-                                <form action="{{ route('tenant.settings.automation.logs.delete', $log->id) }}"
-                                      method="POST"
-                                      data-confirm="{{ __('Delete this log?') }}"
-                                      onsubmit="return confirmLogDelete(event, this, this.dataset.confirm)">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit"
-                                            class="w-7 h-7 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 inline-flex items-center justify-center cursor-pointer"
-                                            title="{{ __('Delete') }}">
-                                        <i class="fas fa-trash-alt text-[10px]"></i>
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        @click="toggleMenu({ id: {{ $log->id }}, deleteUrl: @js(route('tenant.settings.automation.logs.delete', $log->id)), task: @js($log->task_name) }, $event)"
+                                        class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition flex items-center justify-center mx-auto cursor-pointer"
+                                        aria-label="{{ __('Action') }}">
+                                    <i class="fas fa-ellipsis-v text-[10px]"></i>
+                                </button>
                             </td>
                         </tr>
                     @empty
@@ -135,11 +128,60 @@
             </div>
         @endif
     </div>
+
+    {{-- Global Floating 3-Dot Action Drawer --}}
+    <div x-show="activeMenu"
+         x-cloak
+         @click.away="closeMenu()"
+         :style="`top: ${menuPos.top}; bottom: ${menuPos.bottom}; right: ${menuPos.right}; left: ${menuPos.left};`"
+         class="fixed z-50 w-44 bg-white rounded-lg shadow-xl border border-slate-200 py-1 text-xs">
+        <div class="px-2.5 py-1 border-b border-slate-100 bg-slate-50/70">
+            <span class="text-[10px] font-bold text-slate-500 truncate block" x-text="activeMenu?.task || ''"></span>
+        </div>
+        <div class="p-1">
+            <form :action="activeMenu?.deleteUrl || '#'"
+                  method="POST"
+                  data-confirm="{{ __('Delete this log?') }}"
+                  onsubmit="return confirmLogDelete(event, this, this.dataset.confirm)">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-rose-50 text-rose-600 font-medium flex items-center gap-2 cursor-pointer">
+                    <i class="fas fa-trash-alt text-[10px] w-4 text-center"></i>
+                    <span>{{ __('Delete') }}</span>
+                </button>
+            </form>
+        </div>
+    </div>
 </div>
 @endsection
 
 @push('scripts')
 <script>
+function automationLogsManager() {
+    return {
+        activeMenu: null,
+        menuPos: { top: 'auto', bottom: 'auto', left: 'auto', right: 'auto' },
+        closeMenu() {
+            this.activeMenu = null;
+        },
+        toggleMenu(item, event) {
+            if (this.activeMenu && this.activeMenu.id === item.id) {
+                this.closeMenu();
+                return;
+            }
+            const rect = event.currentTarget.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom;
+            this.menuPos = {
+                top: spaceBelow < 120 ? 'auto' : `${rect.bottom + 4}px`,
+                bottom: spaceBelow < 120 ? `${window.innerHeight - rect.top + 4}px` : 'auto',
+                right: `${Math.max(8, window.innerWidth - rect.right)}px`,
+                left: 'auto',
+            };
+            this.activeMenu = item;
+        }
+    };
+}
+
 function confirmLogDelete(event, form, title) {
     event.preventDefault();
     if (typeof Swal !== 'undefined') {
