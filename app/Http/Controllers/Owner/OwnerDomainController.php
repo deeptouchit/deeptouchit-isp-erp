@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantPortalSetting;
+use App\Services\Audit\TenantAuditService;
 use App\Services\Billing\PlanQuotaService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\View\View;
 
@@ -18,6 +21,11 @@ class OwnerDomainController extends Controller
     {
         $search = trim((string) $request->query('search', ''));
         $status = trim((string) $request->query('domain_status', ''));
+
+        $perPage = (int) $request->query('per_page', 20);
+        if (! in_array($perPage, [10, 20, 50, 100], true)) {
+            $perPage = 20;
+        }
 
         $tenants = Tenant::query()
             ->with(['plan', 'portalSetting'])
@@ -32,16 +40,14 @@ class OwnerDomainController extends Controller
             })
             ->when($status !== '', fn ($q) => $q->where('domain_status', $status))
             ->orderBy('id')
-            ->paginate((int) $request->query('per_page', 20))
+            ->paginate($perPage)
             ->withQueryString();
 
         $serverIp = (string) config('app.server_ip', '103.59.177.138');
         $baseHost = (string) (config('app.owner_domain') ?: $request->getHost());
 
         $tenants->getCollection()->transform(function (Tenant $tenant) use ($baseHost): Tenant {
-            $targetDomain = $tenant->domain_mode === 'platform'
-                ? ($tenant->slug . '.' . $baseHost)
-                : ($tenant->custom_domain ?: $tenant->domain);
+            $targetDomain = $this->resolveTargetDomain($tenant, $baseHost);
             $certPath = $targetDomain ? "/etc/letsencrypt/live/{$targetDomain}/fullchain.pem" : null;
             $tenant->ssl_active = ($tenant->ssl_expires_at && $tenant->ssl_expires_at->isFuture())
                 || ($certPath && @file_exists($certPath));
@@ -63,12 +69,13 @@ class OwnerDomainController extends Controller
             return $tenant;
         });
 
-        return view('owner.domains.index', compact('tenants', 'serverIp', 'baseHost'));
+        return view('owner.domains.index', compact('tenants', 'serverIp', 'baseHost', 'perPage'));
     }
 
-    public function verifyDns(Tenant $tenant): RedirectResponse
+    public function verifyDns(Request $request, Tenant $tenant, TenantAuditService $auditService): RedirectResponse
     {
-        $targetDomain = strtolower(trim((string) ($tenant->custom_domain ?: $tenant->domain)));
+        $baseHost = (string) (config('app.owner_domain') ?: $request->getHost());
+        $targetDomain = $this->resolveTargetDomain($tenant, $baseHost);
         if ($targetDomain === '' || ! preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/', $targetDomain)) {
             return back()->with('error', __('Invalid or empty domain name for this tenant.'));
         }
@@ -78,29 +85,45 @@ class OwnerDomainController extends Controller
         $ips = array_values(array_filter(array_map(fn ($r) => $r['ip'] ?? null, $records)));
 
         $directMatch = in_array($serverIp, $ips, true);
-        $proxiedReachable = false;
+        $proxiedVerified = false;
         if (! $directMatch && ! empty($ips)) {
+            $expectedToken = hash_hmac('sha256', $targetDomain, (string) config('app.key'));
             try {
-                $resp = \Illuminate\Support\Facades\Http::timeout(5)->withoutVerifying()->get("https://{$targetDomain}");
-                $proxiedReachable = $resp->status() > 0 && $resp->status() < 500;
+                $resp = Http::timeout(5)->withoutVerifying()->get("https://{$targetDomain}/api/domain-verify-check");
+                $json = $resp->json();
+                $proxiedVerified = $resp->successful()
+                    && ! empty($json['ok'])
+                    && hash_equals($expectedToken, (string) ($json['token'] ?? ''));
             } catch (\Throwable) {
-                $proxiedReachable = false;
+                $proxiedVerified = false;
             }
         }
 
-        if ($directMatch || $proxiedReachable) {
+        if ($directMatch || $proxiedVerified) {
             $tenant->update(['domain_status' => 'verified']);
-            $via = $directMatch ? $serverIp : ('proxied: ' . implode(', ', $ips));
+            $via = $directMatch ? $serverIp : ('proxied-hmac: ' . implode(', ', $ips));
+            $auditService->log($tenant->id, 'domain_dns_verified', "DNS verified for {$targetDomain} ({$via}).", [
+                'domain' => $targetDomain,
+                'via' => $via,
+            ]);
+
             return back()->with('success', __("DNS verified for {$targetDomain} ({$via})."));
         }
 
         $found = empty($ips) ? 'none' : implode(', ', $ips);
+        $auditService->log($tenant->id, 'domain_dns_failed', "DNS verification failed for {$targetDomain} (found: {$found}).", [
+            'domain' => $targetDomain,
+            'expected' => $serverIp,
+            'found' => $found,
+        ]);
+
         return back()->with('error', __("DNS mismatch for {$targetDomain}: expected {$serverIp}, found {$found}."));
     }
 
-    public function issueSsl(Tenant $tenant): RedirectResponse
+    public function issueSsl(Request $request, Tenant $tenant, TenantAuditService $auditService): RedirectResponse
     {
-        $targetDomain = strtolower(trim((string) ($tenant->custom_domain ?: $tenant->domain)));
+        $baseHost = (string) (config('app.owner_domain') ?: $request->getHost());
+        $targetDomain = $this->resolveTargetDomain($tenant, $baseHost);
         if ($targetDomain === '' || ! preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/', $targetDomain)) {
             return back()->with('error', __('Invalid or empty domain name for this tenant.'));
         }
@@ -111,14 +134,26 @@ class OwnerDomainController extends Controller
 
         $result = Process::timeout(90)->run(['sudo', '-n', '/usr/local/bin/isp-provision-domain-ssl', $targetDomain]);
         if ($result->successful()) {
-            $tenant->update(['ssl_expires_at' => now()->addDays(90)]);
+            $expiresAt = $this->readCertExpiry($targetDomain) ?? now()->addDays(90);
+            $tenant->update(['ssl_expires_at' => $expiresAt]);
+            $auditService->log($tenant->id, 'domain_ssl_issued', "SSL certificate issued for {$targetDomain}.", [
+                'domain' => $targetDomain,
+                'ssl_expires_at' => $expiresAt->toDateTimeString(),
+            ]);
+
             return back()->with('success', __("SSL certificate provisioned for {$targetDomain}."));
         }
 
-        return back()->with('error', __('SSL provisioning failed: ') . trim($result->errorOutput() ?: $result->output()));
+        $err = trim($result->errorOutput() ?: $result->output());
+        $auditService->log($tenant->id, 'domain_ssl_failed', "SSL provisioning failed for {$targetDomain}.", [
+            'domain' => $targetDomain,
+            'error' => $err,
+        ]);
+
+        return back()->with('error', __('SSL provisioning failed: ') . $err);
     }
 
-    public function verifyLiveTvDns(Tenant $tenant): RedirectResponse
+    public function verifyLiveTvDns(Tenant $tenant, TenantAuditService $auditService): RedirectResponse
     {
         if (! PlanQuotaService::hasFeature($tenant, 'live_tv_subdomain')) {
             return back()->with('error', PlanQuotaService::featureLockedMessage($tenant, 'live_tv_subdomain'));
@@ -149,6 +184,11 @@ class OwnerDomainController extends Controller
                 'live_tv_dns_verified_at' => now(),
             ])->save();
 
+            $auditService->log($tenant->id, 'live_tv_dns_verified', "Live TV DNS verified for {$tvHost} → {$serverIp}.", [
+                'host' => $tvHost,
+                'ip' => $serverIp,
+            ]);
+
             return back()->with('success', __("Live TV DNS verified (Direct BDIX): {$tvHost} → {$serverIp}."));
         }
 
@@ -170,7 +210,7 @@ class OwnerDomainController extends Controller
         return back()->with('error', __("Live TV DNS record not found for {$tvHost}: add A record pointing to {$serverIp} (DNS Only / Grey Cloud)."));
     }
 
-    public function updateLiveTvSubdomain(Request $request, Tenant $tenant): RedirectResponse
+    public function updateLiveTvSubdomain(Request $request, Tenant $tenant, TenantAuditService $auditService): RedirectResponse
     {
         if (! PlanQuotaService::hasFeature($tenant, 'live_tv_subdomain')) {
             return back()->with('error', PlanQuotaService::featureLockedMessage($tenant, 'live_tv_subdomain'));
@@ -186,9 +226,22 @@ class OwnerDomainController extends Controller
 
         $url = trim((string) ($validated['live_tv_portal_url'] ?? ''));
         if ($url !== '' && ! preg_match('#^https?://#i', $url)) {
-            return back()->with('error', __('Live TV Subdomain URL must start with http:// or https://.'));
+            return back()->withErrors(['live_tv_portal_url' => __('Live TV Subdomain URL must start with http:// or https://.')])->withInput()->with('tv_modal_tenant_id', $tenant->id);
         }
         $url = $url !== '' ? rtrim($url, '/') : null;
+
+        if ($url !== null) {
+            $newHost = strtolower((string) (parse_url($url, PHP_URL_HOST) ?: ''));
+            if ($newHost !== '') {
+                $conflict = TenantPortalSetting::where('tenant_id', '!=', $tenant->id)
+                    ->whereNotNull('live_tv_portal_url')
+                    ->get(['tenant_id', 'live_tv_portal_url'])
+                    ->first(fn ($ps) => strtolower((string) (parse_url((string) $ps->live_tv_portal_url, PHP_URL_HOST) ?: '')) === $newHost);
+                if ($conflict) {
+                    return back()->withErrors(['live_tv_portal_url' => __("Live TV subdomain '{$newHost}' is already assigned to another tenant.")])->withInput()->with('tv_modal_tenant_id', $tenant->id);
+                }
+            }
+        }
 
         $ipLockEnabled = $request->boolean('live_tv_ip_lock_enabled');
         $rawIps = (string) ($validated['live_tv_allowed_ips'] ?? '');
@@ -236,6 +289,43 @@ class OwnerDomainController extends Controller
         $setting->fill($data)->save();
         Cache::forget('tenant_live_tv_ip_lock_' . $tenant->id);
 
+        $auditService->log($tenant->id, 'live_tv_subdomain_updated', "Live TV subdomain settings updated for tenant #{$tenant->id}.", [
+            'live_tv_portal_url' => $url,
+            'live_tv_open_mode' => $validated['live_tv_open_mode'],
+            'live_tv_ip_lock_enabled' => $ipLockEnabled,
+            'allowed_ip_count' => count($validIps),
+        ]);
+
         return back()->with('success', __('Live TV subdomain & IP lock settings updated successfully.'));
+    }
+
+    private function resolveTargetDomain(Tenant $tenant, string $baseHost): string
+    {
+        if ($tenant->domain_mode === 'platform') {
+            $slug = strtolower(trim((string) $tenant->slug));
+            $base = strtolower(trim($baseHost));
+
+            return ($slug !== '' && $base !== '') ? "{$slug}.{$base}" : '';
+        }
+
+        return strtolower(trim((string) ($tenant->custom_domain ?: $tenant->domain)));
+    }
+
+    private function readCertExpiry(string $domain): ?Carbon
+    {
+        $certPath = "/etc/letsencrypt/live/{$domain}/fullchain.pem";
+        if (! @is_file($certPath)) {
+            return null;
+        }
+        $content = @file_get_contents($certPath);
+        if ($content === false) {
+            return null;
+        }
+        $parsed = @openssl_x509_parse($content);
+        if (! is_array($parsed) || empty($parsed['validTo_time_t'])) {
+            return null;
+        }
+
+        return Carbon::createFromTimestamp((int) $parsed['validTo_time_t']);
     }
 }

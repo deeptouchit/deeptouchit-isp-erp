@@ -68,6 +68,8 @@ return [
 
     'timezone' => 'UTC',
 
+    'server_ip' => env('APP_SERVER_IP', '103.59.177.138'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

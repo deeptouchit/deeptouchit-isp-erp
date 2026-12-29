@@ -36,23 +36,30 @@
         <span class="text-[11px] text-cyan-800">{{ __('HTTP (Port 80) — 0% Cloudflare bandwidth') }}</span>
     </div>
 
-    {{-- Filter Toolbar --}}
-    <form method="GET" action="{{ route('owner.domains.index') }}" class="bg-white rounded-md border border-slate-200 p-2.5 flex flex-wrap items-center gap-2">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search tenant, slug or domain...') }}"
-               class="h-[34px] flex-1 min-w-[180px] rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
-        <select name="domain_status" class="h-[34px] rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
-            <option value="">{{ __('All DNS Status') }}</option>
-            <option value="verified" @selected(request('domain_status') === 'verified')>{{ __('Verified') }}</option>
-            <option value="pending" @selected(request('domain_status') === 'pending')>{{ __('Pending') }}</option>
-        </select>
-        <button type="submit" class="h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold cursor-pointer">{{ __('Filter') }}</button>
-        <a href="{{ route('owner.domains.index') }}" class="h-[34px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center">{{ __('Reset') }}</a>
-    </form>
+    {{-- Shared Filter Toolbar --}}
+    <x-owner.filter-toolbar
+        :action="route('owner.domains.index')"
+        :reset-url="route('owner.domains.index')"
+        form-id="owner-domains-filter"
+        :show-more-button="false"
+        :search-placeholder="__('Search tenant, slug or domain...')"
+        :search-value="request('search', '')"
+        :per-page="$perPage ?? 20"
+        :per-page-options="[10, 20, 50, 100]"
+    >
+        <x-slot:primary>
+            <select name="domain_status" aria-label="{{ __('DNS Status') }}" class="w-full md:w-40 h-[34px] rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                <option value="">{{ __('All DNS Status') }}</option>
+                <option value="verified" @selected(request('domain_status') === 'verified')>{{ __('Verified') }}</option>
+                <option value="pending" @selected(request('domain_status') === 'pending')>{{ __('Pending') }}</option>
+            </select>
+        </x-slot:primary>
+    </x-owner.filter-toolbar>
 
     {{-- Master Table Card --}}
     <div class="bg-white rounded-md border border-slate-200 overflow-hidden">
         <div class="m-[3px] overflow-x-auto">
-            <table class="saas-table w-full text-xs">
+            <table class="saas-table">
                 <thead>
                     <tr>
                         <th class="text-center">#</th>
@@ -193,19 +200,21 @@
             </div>
             <div>
                 <label for="tv_modal_url" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Live TV Subdomain URL') }}</label>
-                <input type="url" id="tv_modal_url" name="live_tv_portal_url" placeholder="http://tv.example.com" class="h-[34px] w-full rounded-md border border-slate-300 bg-slate-50 px-3 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                <input type="url" id="tv_modal_url" name="live_tv_portal_url" value="{{ old('live_tv_portal_url') }}" placeholder="http://tv.example.com" class="h-[34px] w-full rounded-md border {{ $errors->has('live_tv_portal_url') ? 'border-rose-500' : 'border-slate-300' }} bg-slate-50 px-3 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                @error('live_tv_portal_url') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
                 <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Use http:// (not https://) for direct BDIX playback.') }}</span>
             </div>
             <div>
                 <label for="tv_modal_mode" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Opening Mode') }}</label>
-                <select id="tv_modal_mode" name="live_tv_open_mode" class="h-[34px] w-full rounded-md border border-slate-300 bg-slate-50 px-2.5 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
-                    <option value="portal">{{ __('Portal Page (/services/live-tv)') }}</option>
-                    <option value="subdomain">{{ __('Direct HTTP Subdomain (BDIX)') }}</option>
+                <select id="tv_modal_mode" name="live_tv_open_mode" class="h-[34px] w-full rounded-md border {{ $errors->has('live_tv_open_mode') ? 'border-rose-500' : 'border-slate-300' }} bg-slate-50 px-2.5 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                    <option value="portal" @selected(old('live_tv_open_mode') === 'portal')>{{ __('Portal Page (/services/live-tv)') }}</option>
+                    <option value="subdomain" @selected(old('live_tv_open_mode') === 'subdomain')>{{ __('Direct HTTP Subdomain (BDIX)') }}</option>
                 </select>
+                @error('live_tv_open_mode') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
             <div class="pt-2 border-t border-slate-200 space-y-2.5">
                 <label class="flex items-center gap-2 p-2.5 rounded-md border border-indigo-200 bg-indigo-50/50 cursor-pointer hover:bg-indigo-50">
-                    <input type="checkbox" id="tv_modal_ip_lock" name="live_tv_ip_lock_enabled" value="1" class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" id="tv_modal_ip_lock" name="live_tv_ip_lock_enabled" value="1" @checked(old('live_tv_ip_lock_enabled')) class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
                     <div>
                         <span class="font-bold text-slate-800 block">{{ __('Enable Network IP Access Lock') }}</span>
                         <span class="text-[10px] text-indigo-700">{{ __('Only allow this tenant\'s PPPoE / MikroTik IPs to stream.') }}</span>
@@ -213,12 +222,14 @@
                 </label>
                 <div>
                     <label for="tv_modal_allowed_ips" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Allowed IPs / CIDR Subnets') }}</label>
-                    <textarea id="tv_modal_allowed_ips" name="live_tv_allowed_ips" rows="3" placeholder="10.0.0.0/8&#10;172.16.0.0/12&#10;192.168.0.0/16&#10;103.59.177.136" class="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden"></textarea>
+                    <textarea id="tv_modal_allowed_ips" name="live_tv_allowed_ips" rows="3" placeholder="10.0.0.0/8&#10;172.16.0.0/12&#10;192.168.0.0/16&#10;103.59.177.136" class="w-full rounded-md border {{ $errors->has('live_tv_allowed_ips') ? 'border-rose-500' : 'border-slate-300' }} bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">{{ old('live_tv_allowed_ips') }}</textarea>
+                    @error('live_tv_allowed_ips') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
                     <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('One per line or comma separated. Wildcard 0.0.0.0/0 is blocked.') }}</span>
                 </div>
                 <div>
                     <label for="tv_modal_blocked_msg" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Blocked User Message (Optional)') }}</label>
-                    <input type="text" id="tv_modal_blocked_msg" name="live_tv_blocked_message" placeholder="এই লাইভ টিভি সেবা শুধুমাত্র আমাদের নেটওয়ার্কের গ্রাহকদের জন্য।" class="h-[34px] w-full rounded-md border border-slate-300 bg-slate-50 px-3 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                    <input type="text" id="tv_modal_blocked_msg" name="live_tv_blocked_message" value="{{ old('live_tv_blocked_message') }}" placeholder="এই লাইভ টিভি সেবা শুধুমাত্র আমাদের নেটওয়ার্কের গ্রাহকদের জন্য।" class="h-[34px] w-full rounded-md border {{ $errors->has('live_tv_blocked_message') ? 'border-rose-500' : 'border-slate-300' }} bg-slate-50 px-3 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                    @error('live_tv_blocked_message') <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -258,7 +269,15 @@ function openDomainActionDrawer(event, tenantId, verifyUrl, verifyTvUrl, updateT
 
     const rect = event.currentTarget.getBoundingClientRect();
     drawer.classList.remove('hidden');
-    drawer.style.top = `${rect.bottom + 4}px`;
+    const drawerHeight = drawer.offsetHeight || 180;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    if (spaceBelow < drawerHeight + 12) {
+        drawer.style.top = 'auto';
+        drawer.style.bottom = `${Math.max(8, window.innerHeight - rect.top + 4)}px`;
+    } else {
+        drawer.style.bottom = 'auto';
+        drawer.style.top = `${rect.bottom + 4}px`;
+    }
     drawer.style.left = `${Math.max(8, rect.right - drawer.offsetWidth)}px`;
 }
 

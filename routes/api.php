@@ -20,3 +20,11 @@ Route::prefix('webhooks/payment')->group(function () {
     Route::post('nagad', [PaymentWebhookController::class, 'handleNagadWebhook'])->name('api.webhook.nagad');
     Route::post('{gateway}', [PaymentWebhookController::class, 'handleGenericWebhook'])->name('api.webhook.generic');
 });
+
+// HMAC-signed domain ownership check for Cloudflare-proxied DNS verification
+Route::get('/domain-verify-check', function (Request $request) {
+    $host = strtolower(trim((string) $request->getHost()));
+    $token = hash_hmac('sha256', $host, (string) config('app.key'));
+
+    return response()->json(['ok' => true, 'host' => $host, 'token' => $token]);
+})->name('api.domain-verify-check');

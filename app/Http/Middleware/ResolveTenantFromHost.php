@@ -57,7 +57,10 @@ class ResolveTenantFromHost
                         $query->whereRaw('LOWER(custom_domain) = ?', [$parentDomain])
                             ->orWhereRaw('LOWER(domain) = ?', [$parentDomain])
                             ->orWhereHas('portalSetting', function ($ps) use ($host): void {
-                                $ps->whereRaw('LOWER(live_tv_portal_url) LIKE ?', ['%://' . $host . '%']);
+                                $ps->whereRaw('LOWER(live_tv_portal_url) = ?', ['http://' . $host])
+                                    ->orWhereRaw('LOWER(live_tv_portal_url) = ?', ['https://' . $host])
+                                    ->orWhereRaw('LOWER(live_tv_portal_url) LIKE ?', ['http://' . $host . '/%'])
+                                    ->orWhereRaw('LOWER(live_tv_portal_url) LIKE ?', ['https://' . $host . '/%']);
                             });
                     })->first();
 
