@@ -7,6 +7,7 @@ use App\Models\NetworkAuditLog;
 use App\Models\Setting;
 use App\Models\Tenant;
 use App\Models\TenantOlt;
+use App\Models\TenantOnu;
 use App\Models\TenantRouter;
 use App\Services\Network\NetworkVaultService;
 use Illuminate\Http\Request;
@@ -31,28 +32,44 @@ class OwnerNetworkEngineController extends Controller
         $onlineOnus = TenantOlt::sum('online_onus_count');
         $losOnus = TenantOlt::sum('los_onus_count');
 
-        // 2. Compute Deep Fleet Telemetry
+        // 2. Compute Deep Fleet Telemetry (Real DB values only; no fake fallbacks)
         $avgCpuLoad = (int) round(TenantRouter::whereNotNull('cpu_load')->avg('cpu_load') ?? 0);
-        $totalMemoryBytes = TenantRouter::sum('total_memory') ?: (4 * 1073741824);
-        $freeMemoryBytes = TenantRouter::sum('free_memory') ?: (2.5 * 1073741824);
-        $usedMemoryPct = $totalMemoryBytes > 0 ? (int) round((($totalMemoryBytes - $freeMemoryBytes) / $totalMemoryBytes) * 100) : 0;
-        
-        $rosV7Count = TenantRouter::where('ros_version', 'like', '%v7%')->count();
-        $rosV6Count = TenantRouter::where('ros_version', 'like', '%v6%')->count();
+        $totalMemoryBytes = (int) TenantRouter::sum('total_memory');
+        $freeMemoryBytes = (int) TenantRouter::sum('free_memory');
+        $usedMemoryPct = $totalMemoryBytes > 0
+            ? (int) round((max(0, $totalMemoryBytes - $freeMemoryBytes) / $totalMemoryBytes) * 100)
+            : 0;
+
+        $rosV7Count = TenantRouter::whereNotNull('ros_version')
+            ->where(function ($q) {
+                $q->where('ros_version', 'like', '7.%')
+                  ->orWhere('ros_version', 'like', 'v7%')
+                  ->orWhere('ros_version', 'like', '% v7%');
+            })->count();
+        $rosV6Count = TenantRouter::whereNotNull('ros_version')
+            ->where(function ($q) {
+                $q->where('ros_version', 'like', '6.%')
+                  ->orWhere('ros_version', 'like', 'v6%')
+                  ->orWhere('ros_version', 'like', '% v6%');
+            })->count();
         $hybridRoutersCount = TenantRouter::where('connection_type', 'hybrid')->count();
         $radiusRoutersCount = TenantRouter::where('connection_type', 'radius')->count();
         $apiRoutersCount = TenantRouter::where('connection_type', 'api')->count();
-
-        $totalPonPorts = (int) TenantOlt::sum('pon_ports_count');
-        $brandCounts = TenantOlt::selectRaw('brand, count(*) as count')->groupBy('brand')->pluck('count', 'brand')->toArray();
-        $healthyOnus = max(0, $onlineOnus - $losOnus);
-        $warningOnus = (int) round($onlineOnus * 0.04);
 
         // 3. Global Network Infrastructure Settings
         $settings = Setting::whereNull('tenant_id')
             ->where('group', 'network')
             ->pluck('value', 'key')
             ->toArray();
+
+        $totalPonPorts = (int) TenantOlt::sum('pon_ports_count');
+        $brandCounts = TenantOlt::selectRaw('brand, count(*) as count')->groupBy('brand')->pluck('count', 'brand')->toArray();
+        $rxWarningThreshold = (float) ($settings['network_olt_optical_rx_warning_dbm'] ?? -25.0);
+        $warningOnus = (int) TenantOnu::where('status', 'online')
+            ->whereNotNull('rx_power_dbm')
+            ->where('rx_power_dbm', '<=', $rxWarningThreshold)
+            ->count();
+        $healthyOnus = max(0, $onlineOnus - $warningOnus);
 
         return view('owner.network-engines.index', compact(
             'totalRouters',
@@ -92,13 +109,12 @@ class OwnerNetworkEngineController extends Controller
         ]);
 
         $ip = trim($validated['target_ip']);
-        $blockedProbeAddresses = [
-            '0.0.0.0', '127.0.0.1', '169.254.169.254', '::1', '::',
-        ];
-        if (in_array($ip, $blockedProbeAddresses, true)
-            || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)
-                && (str_starts_with($ip, '127.') || str_starts_with($ip, '169.254.'))) {
-            abort(422, 'This address cannot be probed.');
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return response()->json([
+                'success' => false,
+                'status' => 'BLOCKED',
+                'message' => 'Private, loopback, and reserved IP addresses cannot be probed.',
+            ], 422);
         }
         $port = (int) $validated['target_port'];
         $timeout = 2.0; // 2 seconds socket timeout
@@ -264,7 +280,7 @@ class OwnerNetworkEngineController extends Controller
         // 2. OpenSSL AES-256 Vault Encryption
         $vaultOk = false;
         try {
-            $token = 'somitysoft_vault_test_' . time();
+            $token = 'isp_vault_test_' . time();
             $encrypted = Crypt::encryptString($token);
             $vaultOk = (Crypt::decryptString($encrypted) === $token);
         } catch (\Exception $e) {

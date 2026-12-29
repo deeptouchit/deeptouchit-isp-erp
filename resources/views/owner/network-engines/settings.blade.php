@@ -211,7 +211,7 @@
                         <div class="p-4 space-y-3 text-xs">
                             <div>
                                 <label class="block font-semibold text-slate-700 mb-1">RouterOS System Group</label>
-                                <input type="text" name="network_api_least_privilege_group" value="{{ old('network_api_least_privilege_group', $settings['network_api_least_privilege_group'] ?? 'somitysoft_api') }}" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
+                                <input type="text" name="network_api_least_privilege_group" value="{{ old('network_api_least_privilege_group', $settings['network_api_least_privilege_group'] ?? 'isp_api') }}" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
                                 <p class="text-[10.5px] text-slate-400 mt-1">Restricts system policy to <span class="font-mono text-slate-600">read,write,api,test</span>. Prevents unauthorized full admin commands.</p>
                             </div>
 
@@ -485,7 +485,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div class="sm:col-span-2">
                                 <label class="block font-semibold text-slate-700 mb-1">Server Public Endpoint (FQDN or Public IP)</label>
-                                <input type="text" name="network_wireguard_endpoint" value="{{ old('network_wireguard_endpoint', $settings['network_wireguard_endpoint'] ?? 'vpn.somitysoft.com:51820') }}" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
+                                <input type="text" name="network_wireguard_endpoint" value="{{ old('network_wireguard_endpoint', $settings['network_wireguard_endpoint'] ?? '') }}" placeholder="vpn.example.com:51820" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
                                 <p class="text-[10.5px] text-slate-400 mt-1">Tenant routers connect to this public endpoint to establish encrypted tunnel.</p>
                             </div>
                             <div>
@@ -558,7 +558,7 @@
                         </div>
                         <div class="p-4 space-y-3 text-xs">
                             <p class="text-slate-600 text-[11px] leading-relaxed">
-                                Most ISP tenant routers run behind upstream carrier CGNAT without static public IPs. WireGuard solves this by establishing a lightweight outbound UDP tunnel directly to SomitySoft SaaS.
+                                Most ISP tenant routers run behind upstream carrier CGNAT without static public IPs. WireGuard solves this by establishing a lightweight outbound UDP tunnel directly to the platform SaaS hub.
                             </p>
 
                             <div class="p-3 bg-amber-50/60 rounded-lg border border-amber-200 text-amber-900 text-[11px] space-y-1">
