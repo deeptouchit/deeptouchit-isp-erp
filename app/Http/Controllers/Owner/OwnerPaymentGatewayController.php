@@ -7,6 +7,7 @@ use App\Models\SaasInvoice;
 use App\Models\PaymentTransaction;
 use App\Models\PaymentGateway;
 use App\Models\Setting;
+use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
@@ -17,43 +18,29 @@ class OwnerPaymentGatewayController extends Controller
     {
         $settings = Setting::getGroup('payment_gateways');
 
-        // Calculate dynamic payment statistics
-        $activeGatewaysCount = 0;
-        $gatewayKeys = [
-            'bkash_status',
-            'nagad_status',
-            'ssl_status',
-            'aamarpay_status',
-            'shurjopay_status',
-            'stripe_status',
-            'bank_status',
-            'mfs_manual_status',
-        ];
+        // Calculate dynamic payment statistics (from real gateway records)
+        $allGatewayRegistry = PaymentGateway::query()->orderBy('sort_order')->get()->map(function (PaymentGateway $gateway) use ($settings) {
+            $statusKey = $gateway->slug === 'sslcommerz' ? 'ssl_status' : ($gateway->slug === 'bank_qr' ? 'bank_status' : $gateway->slug . '_status');
+            $isActive = ($settings[$statusKey] ?? ($gateway->is_active ? '1' : '0')) === '1';
 
-        foreach ($gatewayKeys as $key) {
-            if (($settings[$key] ?? '0') == '1') {
-                $activeGatewaysCount++;
-            }
-        }
+            return [
+                'key' => $gateway->slug,
+                'name' => $gateway->name,
+                'logo_url' => $gateway->logo_path ? asset('storage/' . ltrim($gateway->logo_path, '/')) : null,
+                'mode' => $gateway->mode,
+                'fee' => (float) $gateway->fee_value,
+                'is_active' => $isActive,
+                'category' => $gateway->category ?: 'MFS / Online',
+                'last_test_status' => $gateway->last_test_status,
+                'last_tested_at' => $gateway->last_tested_at,
+                'api_url' => $gateway->api_url,
+                'webhook_url' => $gateway->webhook_url,
+            ];
+        });
 
-        // Count live vs sandbox
-        $liveCount = 0;
-        $sandboxCount = 0;
-        $modes = [
-            $settings['bkash_mode'] ?? 'sandbox',
-            $settings['nagad_mode'] ?? 'sandbox',
-            $settings['ssl_mode'] ?? 'sandbox',
-            $settings['aamarpay_mode'] ?? 'sandbox',
-            $settings['shurjopay_mode'] ?? 'sandbox',
-            $settings['stripe_mode'] ?? 'test',
-        ];
-        foreach ($modes as $m) {
-            if ($m === 'live') {
-                $liveCount++;
-            } else {
-                $sandboxCount++;
-            }
-        }
+        $activeGatewaysCount = $allGatewayRegistry->where('is_active', true)->count();
+        $liveCount = $allGatewayRegistry->where('mode', 'live')->count();
+        $sandboxCount = $allGatewayRegistry->whereIn('mode', ['sandbox', 'test'])->count();
 
         foreach (config('secure_settings.keys', []) as $secureKey) {
             if (array_key_exists($secureKey, $settings) && $settings[$secureKey] !== '') {
@@ -65,41 +52,7 @@ class OwnerPaymentGatewayController extends Controller
         $paidInvoicesTotal = SaasInvoice::where('status', 'paid')->sum('amount');
         $paidInvoicesCount = SaasInvoice::where('status', 'paid')->count();
 
-        $gatewayRegistry = collect([
-            ['key' => 'bkash', 'name' => 'bKash', 'mode_key' => 'bkash_mode', 'status_key' => 'bkash_status', 'fee_key' => 'bkash_fee_percent'],
-            ['key' => 'nagad', 'name' => 'Nagad', 'mode_key' => 'nagad_mode', 'status_key' => 'nagad_status', 'fee_key' => 'nagad_fee_percent'],
-            ['key' => 'sslcommerz', 'name' => 'SSLCommerz', 'mode_key' => 'ssl_mode', 'status_key' => 'ssl_status', 'fee_key' => 'ssl_fee_percent'],
-            ['key' => 'aamarpay', 'name' => 'AamarPay', 'mode_key' => 'aamarpay_mode', 'status_key' => 'aamarpay_status', 'fee_key' => 'aamarpay_fee_percent'],
-            ['key' => 'shurjopay', 'name' => 'ShurjoPay', 'mode_key' => 'shurjopay_mode', 'status_key' => 'shurjopay_status', 'fee_key' => 'shurjopay_fee_percent'],
-            ['key' => 'stripe', 'name' => 'Stripe', 'mode_key' => 'stripe_mode', 'status_key' => 'stripe_status', 'fee_key' => 'stripe_fee_percent'],
-            ['key' => 'bank', 'name' => 'Bank Transfer', 'mode_key' => null, 'status_key' => 'bank_status', 'fee_key' => null],
-            ['key' => 'mfs_manual', 'name' => 'Manual MFS', 'mode_key' => null, 'status_key' => 'mfs_manual_status', 'fee_key' => null],
-        ])->map(function (array $gateway) use ($settings) {
-            return array_merge($gateway, [
-                'mode' => $gateway['mode_key'] ? ($settings[$gateway['mode_key']] ?? 'sandbox') : 'manual',
-                'is_active' => ($settings[$gateway['status_key']] ?? '0') === '1',
-                'fee' => $gateway['fee_key'] ? (float) ($settings[$gateway['fee_key']] ?? 0) : 0,
-            ]);
-        });
-
-        $gatewayRegistry = PaymentGateway::query()->orderBy('sort_order')->get()->map(function (PaymentGateway $gateway) use ($settings) {
-            $statusKey = $gateway->slug === 'sslcommerz' ? 'ssl_status' : ($gateway->slug === 'bank_qr' ? 'bank_status' : $gateway->slug . '_status');
-            return [
-                'key' => $gateway->slug,
-                'name' => $gateway->name,
-                'logo_url' => $gateway->logo_path ? asset('storage/' . ltrim($gateway->logo_path, '/')) : null,
-                'mode' => $gateway->mode,
-                'fee' => (float) $gateway->fee_value,
-                'is_active' => ($settings[$statusKey] ?? ($gateway->is_active ? '1' : '0')) === '1',
-                'category' => $gateway->category ?: 'MFS / Online',
-                'last_test_status' => $gateway->last_test_status,
-                'last_tested_at' => $gateway->last_tested_at,
-                'api_url' => $gateway->api_url,
-                'webhook_url' => $gateway->webhook_url,
-            ];
-        });
-
-        $allGatewayRegistry = $gatewayRegistry;
+        $gatewayRegistry = $allGatewayRegistry;
         $gatewayCount = $allGatewayRegistry->count();
         $configuredCount = $allGatewayRegistry->filter(fn (array $gateway) => filled($gateway['api_url'] ?? null) || filled($gateway['webhook_url'] ?? null))->count();
 
@@ -214,6 +167,13 @@ class OwnerPaymentGatewayController extends Controller
             Setting::set($key, (string)$value, 'payment_gateways', null);
         }
 
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_payment_gateways_updated',
+            'Owner updated payment gateway configurations and policies.',
+            ['keys_updated' => array_keys($inputs)]
+        );
+
         return back()->with('success', 'Payment gateway configurations and policies saved successfully.');
     }
 
@@ -288,20 +248,30 @@ class OwnerPaymentGatewayController extends Controller
 
     public function toggleRegistryGateway(string $gateway)
     {
-        $allowed = ['bkash', 'nagad', 'rocket', 'sslcommerz', 'aamarpay', 'shurjopay', 'stripe', 'bank', 'bank_qr', 'mfs_manual'];
+        $allowed = ['bkash', 'nagad', 'rocket', 'card', 'sslcommerz', 'aamarpay', 'shurjopay', 'stripe', 'bank', 'bank_qr', 'mfs_manual'];
         abort_unless(in_array($gateway, $allowed, true), 404);
         $prefix = $gateway === 'sslcommerz' ? 'ssl' : ($gateway === 'bank_qr' ? 'bank' : $gateway);
         $settings = Setting::getGroup('payment_gateways');
         $active = ($settings[$prefix . '_status'] ?? '0') === '1';
-        Setting::set($prefix . '_status', $active ? '0' : '1', 'payment_gateways', null);
+        $newActive = ! $active;
 
-        return back()->with('success', ucfirst($gateway) . ' gateway ' . ($active ? 'disabled.' : 'enabled.'));
+        Setting::set($prefix . '_status', $newActive ? '1' : '0', 'payment_gateways', null);
+        PaymentGateway::where('slug', $gateway)->update(['is_active' => $newActive]);
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_payment_gateway_toggled',
+            ucfirst($gateway) . ' payment gateway ' . ($newActive ? 'enabled' : 'disabled') . '.',
+            ['gateway' => $gateway, 'is_active' => $newActive]
+        );
+
+        return back()->with('success', ucfirst($gateway) . ' gateway ' . ($newActive ? 'enabled.' : 'disabled.'));
     }
 
     public function deleteRegistryGateway(string $gateway)
     {
         $record = PaymentGateway::where('slug', $gateway)->first();
-        $allowed = ['bkash', 'nagad', 'rocket', 'sslcommerz', 'aamarpay', 'shurjopay', 'stripe', 'bank', 'bank_qr', 'mfs_manual'];
+        $allowed = ['bkash', 'nagad', 'rocket', 'card', 'sslcommerz', 'aamarpay', 'shurjopay', 'stripe', 'bank', 'bank_qr', 'mfs_manual'];
         abort_unless($record || in_array($gateway, $allowed, true), 404);
 
         if ($record) {
@@ -313,6 +283,13 @@ class OwnerPaymentGatewayController extends Controller
 
         $prefix = $gateway === 'sslcommerz' ? 'ssl' : ($gateway === 'bank_qr' ? 'bank' : $gateway);
         Setting::set($prefix . '_status', '0', 'payment_gateways', null);
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_payment_gateway_deleted',
+            ucfirst($gateway) . ' payment gateway deleted.',
+            ['gateway' => $gateway]
+        );
 
         return back()->with('success', ucfirst($gateway) . ' gateway deleted successfully.');
     }
