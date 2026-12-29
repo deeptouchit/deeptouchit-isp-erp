@@ -64,7 +64,11 @@ class OwnerPaymentController extends Controller
         }
 
         if ($request->filled('payment_method')) {
-            $query->where('payment_method', $request->payment_method);
+            $pm = strtolower(trim((string) $request->payment_method));
+            $query->where(function ($q) use ($pm) {
+                $q->whereRaw('LOWER(COALESCE(payment_method, "")) LIKE ?', ["%{$pm}%"])
+                  ->orWhereRaw('LOWER(COALESCE(gateway, "")) LIKE ?', ["%{$pm}%"]);
+            });
         }
 
         if ($request->filled('date_preset')) {
@@ -79,11 +83,13 @@ class OwnerPaymentController extends Controller
                     $query->whereBetween('completed_at', [Carbon::now()->subMonth()->startOfMonth(), Carbon::now()->subMonth()->endOfMonth()]);
                     break;
             }
-        } elseif ($request->filled('from_date') && $request->filled('to_date')) {
-            $query->whereBetween('completed_at', [
-                Carbon::parse($request->from_date)->startOfDay(),
-                Carbon::parse($request->to_date)->endOfDay(),
-            ]);
+        } else {
+            if ($request->filled('from_date')) {
+                $query->where('completed_at', '>=', Carbon::parse($request->from_date)->startOfDay());
+            }
+            if ($request->filled('to_date')) {
+                $query->where('completed_at', '<=', Carbon::parse($request->to_date)->endOfDay());
+            }
         }
 
         $allowedPerPage = [15, 20, 30, 50, 100, 250, 500];
