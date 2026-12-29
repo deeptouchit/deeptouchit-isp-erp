@@ -259,7 +259,7 @@
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div class="sm:col-span-2">
                                     <label class="block font-semibold text-slate-700 mb-1">Master Server Host / IP</label>
-                                    <input type="text" name="network_radius_master_host" value="{{ old('network_radius_master_host', $settings['network_radius_master_host'] ?? '10.50.0.1') }}" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
+                                    <input type="text" name="network_radius_master_host" value="{{ old('network_radius_master_host', $settings['network_radius_master_host'] ?? '') }}" placeholder="e.g. 10.70.0.2" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
                                 </div>
                                 <div>
                                     <label class="block font-semibold text-slate-700 mb-1">Auth / Acct Ports</label>
@@ -280,7 +280,7 @@
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div class="sm:col-span-2">
                                     <label class="block font-semibold text-slate-700 mb-1">Replica Server Host / IP</label>
-                                    <input type="text" name="network_radius_replica_host" value="{{ old('network_radius_replica_host', $settings['network_radius_replica_host'] ?? '10.50.0.2') }}" placeholder="10.50.0.2" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
+                                    <input type="text" name="network_radius_replica_host" value="{{ old('network_radius_replica_host', $settings['network_radius_replica_host'] ?? '') }}" placeholder="Optional replica IP" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
                                 </div>
                                 <div>
                                     <label class="block font-semibold text-slate-700 mb-1">CoA / PoD Port</label>
@@ -475,7 +475,7 @@
                         <div class="flex items-center gap-2">
                             <span class="text-[11px] font-semibold text-slate-600">Master Gateway:</span>
                             <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" name="network_wireguard_enabled" value="1" {{ ($settings['network_wireguard_enabled'] ?? '1') == '1' ? 'checked' : '' }} class="sr-only peer">
+                                <input type="checkbox" name="network_wireguard_enabled" value="1" {{ ($settings['network_wireguard_enabled'] ?? '0') == '1' ? 'checked' : '' }} class="sr-only peer">
                                 <div class="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-600"></div>
                             </label>
                         </div>
@@ -534,7 +534,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block font-semibold text-slate-700 mb-1">Subnet Pool Allocation (IPv4 CIDR)</label>
-                                <input type="text" name="network_wireguard_subnet_pool" value="{{ old('network_wireguard_subnet_pool', $settings['network_wireguard_subnet_pool'] ?? '10.50.0.0/16') }}" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
+                                <input type="text" name="network_wireguard_subnet_pool" value="{{ old('network_wireguard_subnet_pool', $settings['network_wireguard_subnet_pool'] ?? '') }}" placeholder="Optional CIDR pool" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-blue-500 font-mono shadow-2xs">
                                 <p class="text-[10.5px] text-slate-400 mt-1">Tenant routers receive static private IPs from this block (e.g. 10.50.1.2/32).</p>
                             </div>
                             <div>

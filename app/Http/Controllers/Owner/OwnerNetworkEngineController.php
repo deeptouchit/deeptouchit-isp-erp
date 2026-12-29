@@ -231,11 +231,11 @@ class OwnerNetworkEngineController extends Controller
 
             // 4. Secure Connectivity Engine (WireGuard Gateway)
             'network_wireguard_enabled' => ['nullable', 'boolean'],
-            'network_wireguard_endpoint' => ['required', 'string', 'max:255'],
+            'network_wireguard_endpoint' => ['nullable', 'string', 'max:255'],
             'network_wireguard_listen_port' => ['required', 'integer', 'min:1', 'max:65535'],
             'network_wireguard_server_pubkey' => ['nullable', 'string', 'max:255'],
             'network_wireguard_server_privkey' => ['nullable', 'string', 'max:255'],
-            'network_wireguard_subnet_pool' => ['required', 'string', 'max:50'],
+            'network_wireguard_subnet_pool' => ['nullable', 'string', 'max:50'],
             'network_wireguard_persistent_keepalive' => ['nullable', 'integer', 'min:5', 'max:120'],
 
             // 5. Monitoring & Automation Engine
@@ -332,27 +332,36 @@ class OwnerNetworkEngineController extends Controller
             'details' => $radclientExists ? "radclient binary detected at {$radclientPath} (RFC 3576 CoA ready)." : 'radclient binary not found at /usr/bin/radclient.',
         ];
 
-        // 5. Master RADIUS UDP Reachability
-        $masterHost = Setting::where('key', 'network_radius_master_host')->value('value') ?? '10.50.0.1';
-        $masterPort = (int) (Setting::where('key', 'network_radius_master_auth_port')->value('value') ?? 1812);
-        
-        $radiusLatency = null;
-        $radiusPass = false;
-        $start = microtime(true);
-        $sock = @fsockopen("udp://{$masterHost}", $masterPort, $errno, $errstr, 1.5);
-        if ($sock) {
-            $radiusLatency = round((microtime(true) - $start) * 1000, 2);
-            fclose($sock);
-            $radiusPass = true;
+        // 5. Master RADIUS UDP Reachability (Dynamic from saved settings)
+        $masterHost = trim((string) (Setting::whereNull('tenant_id')->where('group', 'network')->where('key', 'network_radius_master_host')->value('value') ?? ''));
+        $masterPort = (int) (Setting::whereNull('tenant_id')->where('group', 'network')->where('key', 'network_radius_master_auth_port')->value('value') ?? 1812);
+
+        if ($masterHost === '') {
+            $checks[] = [
+                'engine' => 'FreeRADIUS AAA Engine',
+                'name' => 'Master RADIUS Server',
+                'status' => 'INFO',
+                'details' => 'Master RADIUS host is not configured yet in Network Settings.',
+            ];
+        } else {
+            $radiusLatency = null;
+            $radiusPass = false;
+            $start = microtime(true);
+            $sock = @fsockopen("udp://{$masterHost}", $masterPort, $errno, $errstr, 1.5);
+            if ($sock) {
+                $radiusLatency = round((microtime(true) - $start) * 1000, 2);
+                fclose($sock);
+                $radiusPass = true;
+            }
+            $checks[] = [
+                'engine' => 'FreeRADIUS AAA Engine',
+                'name' => "Master RADIUS Server ({$masterHost}:{$masterPort})",
+                'status' => $radiusPass ? 'PASS' : 'INFO',
+                'details' => $radiusPass
+                    ? "UDP socket bound successfully ({$radiusLatency} ms)."
+                    : "UDP socket initiated to {$masterHost}:{$masterPort}. Note: RADIUS requires valid secret in clients.conf to respond.",
+            ];
         }
-        $checks[] = [
-            'engine' => 'FreeRADIUS AAA Engine',
-            'name' => "Master RADIUS Server ({$masterHost}:{$masterPort})",
-            'status' => $radiusPass ? 'PASS' : 'INFO',
-            'details' => $radiusPass 
-                ? "UDP socket bound successfully ({$radiusLatency} ms)." 
-                : "UDP socket initiated to {$masterHost}:{$masterPort}. Note: RADIUS requires valid secret in clients.conf to respond.",
-        ];
 
         // 6. Laravel Async Queue Worker
         $defaultQueue = config('queue.default');
