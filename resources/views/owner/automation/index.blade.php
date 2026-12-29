@@ -127,11 +127,19 @@
                                 <td class="text-center" x-data="{ active: {{ !empty($task['status_val']) ? 'true' : 'false' }} }">
                                     <input type="checkbox" name="{{ $task['status_field'] }}" value="1" :checked="active" class="hidden">
                                     <button type="button"
+                                            role="switch"
+                                            :aria-checked="active.toString()"
+                                            aria-label="Toggle {{ $task['name'] }}"
                                             @click="active = !active"
-                                            :class="active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'"
-                                            class="inline-flex items-center justify-center gap-1 w-20 h-[24px] px-2 rounded-sm text-[10px] font-semibold border transition cursor-pointer">
-                                        <span class="w-1.5 h-1.5 rounded-full" :class="active ? 'bg-emerald-500' : 'bg-rose-500'"></span>
-                                        <span x-text="active ? 'Active' : 'Inactive'"></span>
+                                            class="inline-flex items-center justify-center gap-1.5 cursor-pointer group focus:outline-hidden">
+                                        <span class="relative inline-flex h-[18px] w-[34px] shrink-0 items-center rounded-full border transition-colors duration-150"
+                                              :class="active ? 'bg-emerald-500 border-emerald-600' : 'bg-slate-200 border-slate-300'">
+                                            <span class="inline-block h-[12px] w-[12px] rounded-full bg-white shadow-xs transition-transform duration-150"
+                                                  :class="active ? 'translate-x-[18px]' : 'translate-x-[2px]'"></span>
+                                        </span>
+                                        <span class="w-11 text-left text-[10.5px] font-semibold select-none"
+                                              :class="active ? 'text-emerald-700' : 'text-slate-500'"
+                                              x-text="active ? 'Active' : 'Inactive'"></span>
                                     </button>
                                 </td>
                                 <td class="text-center">

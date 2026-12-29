@@ -268,8 +268,8 @@
     }
 
     /* Sharp, compact rectangular status/label badges inside master tables (no egg/pill shapes) */
-    .saas-table td span.rounded-full:not([class*="w-1"]):not([class*="w-2"]):not([class*="w-5"]):not([class*="w-6"]):not([class*="w-7"]):not([class*="w-8"]):not([class*="w-9"]):not([class*="w-10"]),
-    .saas-table td button.rounded-full:not([class*="w-5"]):not([class*="w-6"]):not([class*="w-7"]):not([class*="w-8"]):not([class*="w-9"]):not([class*="w-10"]) {
+    .saas-table td span.rounded-full:not([role="switch"] span):not([class*="w-1"]):not([class*="w-2"]):not([class*="w-5"]):not([class*="w-6"]):not([class*="w-7"]):not([class*="w-8"]):not([class*="w-9"]):not([class*="w-10"]),
+    .saas-table td button.rounded-full:not([role="switch"]):not([class*="w-5"]):not([class*="w-6"]):not([class*="w-7"]):not([class*="w-8"]):not([class*="w-9"]):not([class*="w-10"]) {
         border-radius: 4px !important;
         padding: 2px 7px !important;
         font-size: 10px !important;
