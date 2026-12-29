@@ -183,102 +183,83 @@ class OwnerNetworkEngineController extends Controller
      */
     public function settings()
     {
-        $settings = array_merge(config('network.defaults', []), Setting::whereNull('tenant_id')
+        $rawSettings = Setting::whereNull('tenant_id')
             ->where('group', 'network')
             ->pluck('value', 'key')
-            ->toArray());
+            ->toArray();
+
+        $settings = array_merge(config('network.defaults', []), $rawSettings);
+
+        $hasRadiusSecret = ! empty($rawSettings['network_radius_default_secret']);
+        $hasSnmpCommunity = ! empty($rawSettings['network_olt_default_snmp_community']);
 
         // Never expose encrypted secrets back to the browser.
         $settings['network_radius_default_secret'] = null;
-        $settings['network_wireguard_server_privkey'] = null;
         $settings['network_olt_default_snmp_community'] = null;
 
-        return view('owner.network-engines.settings', compact('settings'));
+        return view('owner.network-engines.settings', compact('settings', 'hasRadiusSecret', 'hasSnmpCommunity'));
     }
 
     /**
-     * Update Global Network Infrastructure & Vault Settings
+     * Update Global Network Infrastructure & Vault Settings (Production Core Only)
      */
     public function updateSettings(Request $request)
     {
         $validated = $request->validate([
-            // 1. Router Engine (MikroTik Core)
-            'network_default_api_port' => ['required', 'integer', 'min:1', 'max:65535'],
-            'network_default_ssl_api_port' => ['required', 'integer', 'min:1', 'max:65535'],
-            'network_api_timeout_seconds' => ['required', 'integer', 'min:1', 'max:60'],
-            'network_api_least_privilege_group' => ['required', 'string', 'max:50'],
-            'network_routeros_v7_rest_enabled' => ['nullable', 'boolean'],
-            'network_routeros_keepalive_interval' => ['nullable', 'integer', 'min:5', 'max:300'],
-
-            // 2. AAA FreeRADIUS Cluster
+            // 1. FreeRADIUS AAA Core
             'network_radius_master_host' => ['required', 'string', 'max:255'],
             'network_radius_master_auth_port' => ['required', 'integer', 'min:1', 'max:65535'],
             'network_radius_master_acct_port' => ['required', 'integer', 'min:1', 'max:65535'],
-            'network_radius_replica_host' => ['nullable', 'string', 'max:255'],
             'network_radius_coa_port' => ['required', 'integer', 'min:1', 'max:65535'],
-            'network_radius_default_secret' => ['nullable', 'string', 'max:100'],
             'network_radius_interim_interval' => ['required', 'integer', 'min:1', 'max:60'],
-            'network_radius_coa_retry_count' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'network_radius_default_secret' => ['nullable', 'string', 'min:8', 'max:100'],
 
-            // 3. OLT PON Engine
+            // 2. RouterOS API Defaults
+            'network_default_api_port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'network_default_ssl_api_port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'network_api_timeout_seconds' => ['required', 'integer', 'min:1', 'max:60'],
+            'network_api_least_privilege_group' => ['nullable', 'string', 'max:50'],
+
+            // 3. OLT Optical Monitoring Thresholds
             'network_olt_default_snmp_port' => ['required', 'integer', 'min:1', 'max:65535'],
-            'network_olt_default_snmp_community' => ['nullable', 'string', 'max:100'],
-            'network_olt_snmp_timeout_ms' => ['required', 'integer', 'min:100', 'max:10000'],
             'network_olt_polling_interval_minutes' => ['required', 'integer', 'min:1', 'max:120'],
-            'network_olt_optical_rx_warning_dbm' => ['required', 'numeric'],
-            'network_olt_optical_rx_critical_dbm' => ['required', 'numeric'],
-            'network_olt_vendor_profile' => ['nullable', 'string', 'max:50'],
-
-            // 4. Secure Connectivity Engine (WireGuard Gateway)
-            'network_wireguard_enabled' => ['nullable', 'boolean'],
-            'network_wireguard_endpoint' => ['nullable', 'string', 'max:255'],
-            'network_wireguard_listen_port' => ['required', 'integer', 'min:1', 'max:65535'],
-            'network_wireguard_server_pubkey' => ['nullable', 'string', 'max:255'],
-            'network_wireguard_server_privkey' => ['nullable', 'string', 'max:255'],
-            'network_wireguard_subnet_pool' => ['nullable', 'string', 'max:50'],
-            'network_wireguard_persistent_keepalive' => ['nullable', 'integer', 'min:5', 'max:120'],
-
-            // 5. Monitoring & Automation Engine
-            'network_monitoring_queue_concurrency' => ['required', 'integer', 'min:1', 'max:32'],
-            'network_queue_connection' => ['nullable', 'string', 'max:50'],
-            'network_auto_coa_on_due_expired' => ['nullable', 'boolean'],
-            'network_auto_restore_on_payment' => ['nullable', 'boolean'],
-            'network_billing_grace_period_hours' => ['nullable', 'integer', 'min:0', 'max:168'],
+            'network_olt_optical_rx_warning_dbm' => ['required', 'numeric', 'between:-50,0'],
+            'network_olt_optical_rx_critical_dbm' => ['required', 'numeric', 'between:-50,0'],
+            'network_olt_default_snmp_community' => ['nullable', 'string', 'max:100'],
         ]);
 
+        if ((float) $validated['network_olt_optical_rx_critical_dbm'] >= (float) $validated['network_olt_optical_rx_warning_dbm']) {
+            return back()->withErrors([
+                'network_olt_optical_rx_critical_dbm' => __('Critical threshold must be lower (more negative) than the Warning threshold.'),
+            ])->withInput($request->except(['network_radius_default_secret', 'network_olt_default_snmp_community']));
+        }
+
+        $secretKeys = ['network_radius_default_secret', 'network_olt_default_snmp_community'];
+
         foreach ($validated as $key => $value) {
-            if (in_array($key, ['network_radius_default_secret', 'network_wireguard_server_privkey', 'network_olt_default_snmp_community'], true)
-                && blank($value)) {
+            if (in_array($key, $secretKeys, true) && blank($value)) {
                 continue;
             }
 
-            // Check if secret key needs encryption
-            if (in_array($key, ['network_radius_default_secret', 'network_wireguard_server_privkey']) && !empty($value)) {
-                if (!str_starts_with($value, 'eyJ')) {
-                    $value = Crypt::encryptString($value);
+            if (in_array($key, $secretKeys, true) && ! empty($value)) {
+                if (! str_starts_with((string) $value, 'eyJ')) {
+                    $value = Crypt::encryptString((string) $value);
                 }
             }
 
             Setting::set($key, $value ?? '', 'network');
         }
 
-        // Save boolean toggles if unchecked
-        Setting::set('network_wireguard_enabled', $request->has('network_wireguard_enabled') ? '1' : '0', 'network');
-        Setting::set('network_auto_coa_on_due_expired', $request->has('network_auto_coa_on_due_expired') ? '1' : '0', 'network');
-        Setting::set('network_auto_restore_on_payment', $request->has('network_auto_restore_on_payment') ? '1' : '0', 'network');
-        Setting::set('network_routeros_v7_rest_enabled', $request->has('network_routeros_v7_rest_enabled') ? '1' : '0', 'network');
-
-        // Record in Immutable Network Audit Trail
         NetworkAuditLog::record(
             action: 'GLOBAL_NETWORK_CONFIG_UPDATE',
             deviceType: 'system',
-            deviceName: 'Carrier Platform Core',
+            deviceName: 'Platform Core',
             status: 'success',
-            summary: 'Platform Owner updated Global 5-Engine Network & Vault Configuration.',
+            summary: 'Platform Owner updated global network engine defaults.',
             metadata: ['keys_updated' => array_keys($validated)]
         );
 
-        return back()->with('success', 'Enterprise Network Engine and Device Vault policies updated successfully.');
+        return back()->with('success', __('Network engine settings updated successfully.'));
     }
 
     /**

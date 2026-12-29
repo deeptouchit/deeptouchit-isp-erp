@@ -119,9 +119,9 @@
                         <span class="text-xs font-mono font-semibold text-slate-800 block truncate">{{ $settings['network_olt_polling_interval_minutes'] ?? '—' }} min</span>
                     </div>
                     <div class="p-2 rounded-md bg-slate-50 border border-slate-200">
-                        <span class="text-[9.5px] uppercase tracking-wider text-slate-500 block">Auto CoA / Restore</span>
+                        <span class="text-[9.5px] uppercase tracking-wider text-slate-500 block">Optical Warn / Crit</span>
                         <span class="text-xs font-mono font-semibold text-slate-800 block truncate">
-                            {{ ($settings['network_auto_coa_on_due_expired'] ?? '0') === '1' ? 'ON' : 'OFF' }} / {{ ($settings['network_auto_restore_on_payment'] ?? '0') === '1' ? 'ON' : 'OFF' }}
+                            {{ $settings['network_olt_optical_rx_warning_dbm'] ?? '—' }} / {{ $settings['network_olt_optical_rx_critical_dbm'] ?? '—' }} dBm
                         </span>
                     </div>
                 </div>
