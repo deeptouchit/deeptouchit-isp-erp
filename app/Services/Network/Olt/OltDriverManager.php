@@ -85,8 +85,12 @@ class OltDriverManager
             str_contains($identity, 'legacy') || str_contains($identity, 'cgi') => 'legacy_cgi',
             str_contains($identity, 'corelink') || str_contains($identity, 'core link') || str_contains($identity, 'ha7302') => 'corelink',
             str_contains($identity, 'unimars') || str_contains($identity, 'uni mars') => 'unimars',
+            str_contains($identity, 'p3310d') => 'goahead_p3310d',
             str_contains($identity, 'bdcom') => 'bdcom',
-            str_contains($identity, 'c-data') || str_contains($identity, 'cdata') || str_contains($identity, 'dn08ep') || str_contains($identity, 'dn-10g') || str_contains($identity, 'dn optic') => 'dn_optic',
+            str_contains($identity, 'e1208es') => 'ecom_cgi_https',
+            str_contains($identity, 'e08ep') || str_contains($identity, 'ecom') => 'ecom_optic',
+            str_contains($identity, 'c-data') || str_contains($identity, 'cdata') || str_contains($identity, 'c data') || str_contains($identity, 'fd1304') => 'c_data_epon',
+            str_contains($identity, 'dn08ep') || str_contains($identity, 'dn-10g') || str_contains($identity, 'dn optic') => 'dn_optic',
             default => null,
         };
     }
