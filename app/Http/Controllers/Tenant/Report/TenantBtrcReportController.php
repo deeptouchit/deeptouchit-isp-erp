@@ -186,10 +186,20 @@ class TenantBtrcReportController extends Controller
                 $natQuery->where('protocol', $protocolFilter);
             }
             if ($dateFrom !== '') {
-                $natQuery->where('logged_at', '>=', Carbon::parse($dateFrom, 'Asia/Dhaka')->startOfDay()->utc());
+                $parsedFrom = Carbon::parse($dateFrom, 'Asia/Dhaka');
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+                    $parsedFrom->startOfDay();
+                }
+                $natQuery->where('logged_at', '>=', $parsedFrom->utc());
             }
             if ($dateTo !== '') {
-                $natQuery->where('logged_at', '<=', Carbon::parse($dateTo, 'Asia/Dhaka')->endOfDay()->utc());
+                $parsedTo = Carbon::parse($dateTo, 'Asia/Dhaka');
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+                    $parsedTo->endOfDay();
+                } elseif (preg_match('/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}$/', $dateTo)) {
+                    $parsedTo->endOfMinute();
+                }
+                $natQuery->where('logged_at', '<=', $parsedTo->utc());
             }
             $natLogs = $natQuery->orderByDesc('logged_at')->paginate($perPage)->withQueryString()->through(fn (IpConnectionLog $log) => [
                 'id' => $log->id,
@@ -345,10 +355,20 @@ class TenantBtrcReportController extends Controller
                 $natQuery->where('protocol', $protocolFilter);
             }
             if ($dateFrom !== '') {
-                $natQuery->where('logged_at', '>=', Carbon::parse($dateFrom, 'Asia/Dhaka')->startOfDay()->utc());
+                $parsedFrom = Carbon::parse($dateFrom, 'Asia/Dhaka');
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+                    $parsedFrom->startOfDay();
+                }
+                $natQuery->where('logged_at', '>=', $parsedFrom->utc());
             }
             if ($dateTo !== '') {
-                $natQuery->where('logged_at', '<=', Carbon::parse($dateTo, 'Asia/Dhaka')->endOfDay()->utc());
+                $parsedTo = Carbon::parse($dateTo, 'Asia/Dhaka');
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+                    $parsedTo->endOfDay();
+                } elseif (preg_match('/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}$/', $dateTo)) {
+                    $parsedTo->endOfMinute();
+                }
+                $natQuery->where('logged_at', '<=', $parsedTo->utc());
             }
 
             $headers = [

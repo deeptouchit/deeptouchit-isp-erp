@@ -152,8 +152,8 @@
                     <option value="TCP" @selected(($protocolFilter ?? 'all') === 'TCP')>TCP</option>
                     <option value="UDP" @selected(($protocolFilter ?? 'all') === 'UDP')>UDP</option>
                 </select>
-                <input type="date" name="date_from" value="{{ $dateFrom ?? '' }}" aria-label="{{ __('From Date') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
-                <input type="date" name="date_to" value="{{ $dateTo ?? '' }}" aria-label="{{ __('To Date') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
+                <input type="datetime-local" name="date_from" value="{{ $dateFrom ?? '' }}" aria-label="{{ __('From Date & Time') }}" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
+                <input type="datetime-local" name="date_to" value="{{ $dateTo ?? '' }}" aria-label="{{ __('To Date & Time') }}" class="h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
             @else
                 <select name="zone_id" aria-label="{{ __('Coverage Zone') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
                 <option value="all">{{ __('All Zones') }}</option>
