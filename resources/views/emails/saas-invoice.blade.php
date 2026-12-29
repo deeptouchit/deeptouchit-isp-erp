@@ -43,7 +43,7 @@
                             @if(!empty($settings['app_logo']))
                                 <img src="{{ url($settings['app_logo']) }}" alt="Logo" class="logo-img">
                             @endif
-                            <span class="brand-name">{{ $settings['app_name'] ?? 'SomitySoft SaaS' }}</span>
+                            <span class="brand-name">{{ $settings['app_name'] ?? config('app.name', 'ISP Management') }}</span>
                         </td>
                         <td style="text-align: right; vertical-align: middle;">
                             @if($invoice->status === 'paid')
@@ -176,9 +176,15 @@
             <!-- Footer -->
             <div class="email-footer">
                 <div>This billing notice was dispatched from official billing address: <strong style="color: #2563eb;">{{ $billingEmail }}</strong></div>
-                <div style="margin-top: 4px;">{{ $settings['company_address'] ?? 'Dhaka, Bangladesh' }} • Hotline: {{ $settings['support_phone'] ?? '+880 1700-000000' }}</div>
+                @if(!empty($settings['company_address']) || !empty($settings['support_phone']))
+                    <div style="margin-top: 4px;">
+                        {{ $settings['company_address'] ?? '' }}
+                        @if(!empty($settings['company_address']) && !empty($settings['support_phone'])) • @endif
+                        @if(!empty($settings['support_phone'])) Hotline: {{ $settings['support_phone'] }} @endif
+                    </div>
+                @endif
                 <div style="margin-top: 6px; font-size: 10px; color: #94a3b8;">
-                    &copy; {{ date('Y') }} {{ $settings['app_name'] ?? 'SomitySoft' }}. All rights reserved.
+                    &copy; {{ date('Y') }} {{ $settings['app_name'] ?? config('app.name', 'ISP Management') }}. All rights reserved.
                 </div>
             </div>
         </div>

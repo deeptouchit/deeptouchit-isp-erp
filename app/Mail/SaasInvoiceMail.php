@@ -29,7 +29,10 @@ class SaasInvoiceMail extends Mailable
      */
     public function envelope(): Envelope
     {
-        $appName = $this->companySettings['app_name'] ?? Setting::get('app_name', 'SomitySoft');
+        $appName = trim((string) ($this->companySettings['app_name'] ?? Setting::get('app_name', '')));
+        if ($appName === '') {
+            $appName = (string) config('app.name', 'ISP Management');
+        }
         $isPaid = $this->invoice->status === 'paid';
         $statusLabel = $isPaid ? 'Payment Receipt' : 'Invoice Statement';
 
