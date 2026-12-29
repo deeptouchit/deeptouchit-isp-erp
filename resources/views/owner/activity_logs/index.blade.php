@@ -2,6 +2,20 @@
 
 @section('page-title', 'Activity Logs')
 
+@push('styles')
+<style>
+    .owner-table-shell .saas-table thead th {
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
+    }
+    .owner-table-shell .saas-table tbody td {
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
+        line-height: 1.2 !important;
+    }
+</style>
+@endpush
+
 @section('content')
 @php
     $canManageLogs = auth()->user()?->owner_capabilities === null
@@ -163,8 +177,8 @@
                         <button type="button"
                                 aria-label="View log details"
                                 @click.stop="toggleLogMenu({{ \Illuminate\Support\Js::from($detailsPayload) }}, $event)"
-                                class="w-7 h-7 inline-flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition cursor-pointer">
-                            <i class="fas fa-ellipsis-vertical text-[11px]" aria-hidden="true"></i>
+                                class="w-5 h-5 inline-flex items-center justify-center rounded-sm bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition cursor-pointer">
+                            <i class="fas fa-ellipsis-vertical text-[10px]" aria-hidden="true"></i>
                         </button>
                     </td>
                 </tr>
