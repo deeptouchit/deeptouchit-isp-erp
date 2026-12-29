@@ -39,6 +39,45 @@
         font-weight: 500 !important;
         line-height: 1.2 !important;
     }
+
+    /* Standard Compact Owner Page Header Card (Uniform across all owner views) */
+    .owner-panel main div.bg-white:has(> div > h1) {
+        padding: 5px !important;
+        border-radius: 6px !important;
+        gap: 6px !important;
+    }
+
+    .owner-panel main div.bg-white:has(> div > h1) > div:first-child > span:first-child,
+    .owner-panel main div.bg-white:has(> div > h1) > div:first-child > div:first-child {
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 6px !important;
+        flex-shrink: 0 !important;
+        font-size: 11px !important;
+    }
+
+    .owner-panel main div.bg-white:has(> div > h1) h1 {
+        font-size: 13.5px !important;
+        font-weight: 700 !important;
+        line-height: 1.2 !important;
+        white-space: nowrap !important;
+    }
+
+    .owner-panel main div.bg-white:has(> div > h1) a,
+    .owner-panel main div.bg-white:has(> div > h1) button {
+        height: 32px !important;
+        min-height: 32px !important;
+        font-size: 11.5px !important;
+        border-radius: 6px !important;
+    }
+
+    @media (min-width: 640px) {
+        .owner-panel main div.bg-white:has(> div > h1) {
+            padding: 6px 12px !important;
+            min-height: 46px;
+            gap: 10px !important;
+        }
+    }
 </style>
 @endpush
 
@@ -71,8 +110,8 @@
         @include('owner.layouts.partials.topbar')
 
         <!-- Main Body Canvas -->
-        <main class="flex-1 p-3 sm:p-5 bg-slate-100/70 pb-16 lg:pb-6">
-            <div class="max-w-6xl mx-auto space-y-4">
+        <main class="flex-1 p-2.5 sm:p-3 bg-slate-100/70 pb-16 lg:pb-4">
+            <div class="max-w-6xl mx-auto space-y-3">
                 @yield('content')
             </div>
         </main>
