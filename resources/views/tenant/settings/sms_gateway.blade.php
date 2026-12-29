@@ -116,7 +116,7 @@
          x-cloak
          class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50">
         <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-xl overflow-hidden" @click.away="editTemplateModalOpen = false">
-            <form :action="`/admin/settings/sms-gateway/templates/${activeTemplate?.id}`" method="POST">
+            <form :action="@js(route('tenant.settings.sms-gateway.templates.update', ['id' => '__ID__'])).replace('__ID__', encodeURIComponent(activeTemplate?.id || ''))" method="POST">
                 @csrf
                 @method('PUT')
 
