@@ -377,10 +377,51 @@ class OwnerAutomationController extends Controller
             $logQuery->where('status', $status);
         }
 
-        $logs = $logQuery->latest()->paginate($perPage)->withQueryString();
+        $taskName = trim((string) $request->input('task_name', ''));
+        if ($taskName !== '') {
+            $logQuery->where('task_name', $taskName);
+        }
+
+        $trigger = trim((string) $request->input('triggered_by', ''));
+        if ($trigger !== '') {
+            $logQuery->where('triggered_by', $trigger);
+        }
+
+        if ($request->filled('start_date')) {
+            try {
+                $logQuery->where('created_at', '>=', Carbon::parse($request->input('start_date'))->startOfDay());
+            } catch (\Throwable) {
+                // Ignore malformed date
+            }
+        }
+        if ($request->filled('end_date')) {
+            try {
+                $logQuery->where('created_at', '<=', Carbon::parse($request->input('end_date'))->endOfDay());
+            } catch (\Throwable) {
+                // Ignore malformed date
+            }
+        }
+
+        $logs = $logQuery->latest()->orderByDesc('id')->paginate($perPage)->withQueryString();
+
+        $taskNames = AutomationLog::query()
+            ->whereNotNull('task_name')
+            ->where('task_name', '!=', '')
+            ->distinct()
+            ->orderBy('task_name')
+            ->pluck('task_name');
+
+        $triggers = AutomationLog::query()
+            ->whereNotNull('triggered_by')
+            ->where('triggered_by', '!=', '')
+            ->distinct()
+            ->orderBy('triggered_by')
+            ->pluck('triggered_by');
 
         return view('owner.automation.logs', [
             'logs' => $logs,
+            'taskNames' => $taskNames,
+            'triggers' => $triggers,
             'totalRuns' => AutomationLog::count(),
             'successRuns' => AutomationLog::where('status', 'success')->count(),
             'warningRuns' => AutomationLog::where('status', 'warning')->count(),

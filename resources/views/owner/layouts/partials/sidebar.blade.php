@@ -269,69 +269,16 @@
         </div>
         @endif
 
-        @if($ownerCan('reports.view', 'activity-logs.view', 'sms.view'))
-        <!-- 7. Main Menu: Reports & Logs (Collapsible Sub-menu) -->
-        @php
-            $isLogsActive = request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*', 'owner.activity-logs*', 'owner.sms-logs*', 'owner.whatsapp-logs*', 'owner.mail-logs*');
-        @endphp
-        <div x-data="{ open: {{ $isLogsActive ? 'true' : 'false' }} }" 
-             x-show="!filterQuery || 'reports logs activity audit ledger history income revenue financial statement profit'.includes(filterQuery.toLowerCase())"
-             class="space-y-1">
-            <button type="button" 
-                    @click="open = !open" 
-                    class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11.5px] font-semibold shadow-2xs cursor-pointer {{ $isLogsActive ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300' }}">
-                <div class="flex items-center gap-2">
-                    <i class="fas fa-chart-line w-4 text-center text-xs {{ $isLogsActive ? 'text-blue-600' : 'text-slate-500' }}"></i>
-                    <span>Reports & Logs</span>
-                </div>
-                <i class="fas fa-chevron-right text-[8.5px] text-slate-400 transition-transform duration-150" :class="open ? 'rotate-90 text-slate-600' : ''"></i>
-            </button>
-
-            <!-- Sub-menu Items -->
-            <div x-show="open || (filterQuery && filterQuery.trim() !== '')" class="pl-2.5 pr-0.5 space-y-1">
-                <a href="{{ route('owner.revenue-report.index') }}" 
-                   x-show="!filterQuery || 'income revenue statement financial profit earnings collections'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    Revenue & Income
-                </a>
-
-                <a href="{{ route('owner.activity-logs.index') }}" 
-                   x-show="!filterQuery || 'activity audit logs trail events history'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.activity-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    Activity & Audit Logs
-                </a>
-
-                <a href="{{ route('owner.sms-logs.index') }}" 
-                   x-show="!filterQuery || 'sms logs delivery cost parts ledger audit history messages'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.sms-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    SMS Logs & Ledger
-                </a>
-
-                <a href="{{ route('owner.whatsapp-logs.index') }}"
-                   x-show="!filterQuery || 'whatsapp logs messages delivery failed audit history'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.whatsapp-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    WhatsApp Logs
-                </a>
-
-                <a href="{{ route('owner.mail-logs.index') }}"
-                   x-show="!filterQuery || 'mail smtp logs delivery history email'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.mail-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    Mail Logs
-                </a>
-            </div>
-        </div>
-        @endif
-
         @if($ownerCan('automation.view', 'security.view', 'backups.view', 'system-tools.view', 'settings.manage'))
-        <!-- 8. Main Menu: System & Settings (Collapsible Sub-menu) -->
+        <!-- 7. Main Menu: System & Settings (Collapsible Sub-menu) -->
         @php
-            $isSystemActive = request()->routeIs('owner.automation*', 'owner.security*', 'owner.security-backup*', 'owner.backup*', 'owner.cache-management*', 'owner.terminal-logs*', 'owner.olt-drivers*');
+            $isSystemActive = request()->routeIs('owner.automation.index', 'owner.security*', 'owner.security-backup*', 'owner.backup*', 'owner.cache-management*', 'owner.terminal-logs*', 'owner.olt-drivers*');
         @endphp
-        <div x-data="{ open: {{ $isSystemActive ? 'true' : 'false' }} }" 
+        <div x-data="{ open: {{ $isSystemActive ? 'true' : 'false' }} }"
              x-show="!filterQuery || 'system settings automation cron security backup'.includes(filterQuery.toLowerCase())"
              class="space-y-1">
-            <button type="button" 
-                    @click="open = !open" 
+            <button type="button"
+                    @click="open = !open"
                     class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11.5px] font-semibold shadow-2xs cursor-pointer {{ $isSystemActive ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300' }}">
                 <div class="flex items-center gap-2">
                     <i class="fas fa-gear w-4 text-center text-xs {{ $isSystemActive ? 'text-blue-600' : 'text-slate-500' }}"></i>
@@ -347,17 +294,11 @@
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.olt-drivers*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     OLT Driver Management
                 </a>
-                <a href="{{ route('owner.automation.index') }}" 
+                <a href="{{ route('owner.automation.index') }}"
                    x-show="!filterQuery || 'automation cron scheduler heartbeat worker engine'.includes(filterQuery.toLowerCase())"
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.automation.index') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Automation & Cron
                 </a>
-                <a href="{{ route('owner.automation.logs') }}"
-                   x-show="!filterQuery || 'automation logs execution ledger audit'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.automation.logs') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    Automation Logs
-                </a>
-
                 <a href="{{ route('owner.security.index') }}"
                    x-show="!filterQuery || 'security firewall access policy 2fa password bot defense'.includes(filterQuery.toLowerCase())"
                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.index') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
@@ -376,7 +317,7 @@
                 <a href="{{ route('owner.security.archives') }}"
                    x-show="!filterQuery || 'backup archives snapshots disaster recovery database dump'.includes(filterQuery.toLowerCase())"
                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.security.archives') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                     Backup Archives
+                    Backup Archives
                 </a>
                 <a href="{{ route('owner.cache-management.index') }}"
                    x-show="!filterQuery || 'cache management terminal artisan commands storage logs clear application config route view event'.includes(filterQuery.toLowerCase())"
@@ -388,7 +329,7 @@
         @endif
 
         @if($ownerCan('settings.manage'))
-        <!-- 9. Main Menu: Platform Settings (Collapsible Sub-menu) -->
+        <!-- 8. Main Menu: Platform Settings (Collapsible Sub-menu) -->
         <div x-data="{ open: {{ request()->routeIs('owner.settings*') ? 'true' : 'false' }} }" x-show="!filterQuery || 'platform settings general branding logo company copyright date time currency footer credits trial policies helpdesk support maintenance notice invoice print templates receipt voucher'.includes(filterQuery.toLowerCase())" class="space-y-1">
             <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11.5px] font-semibold shadow-2xs cursor-pointer {{ request()->routeIs('owner.settings*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300' }}">
                 <div class="flex items-center gap-2"><i class="fas fa-sliders w-4 text-center text-xs {{ request()->routeIs('owner.settings*') ? 'text-blue-600' : 'text-slate-500' }}"></i><span>Platform Settings</span></div><i class="fas fa-chevron-right text-[8.5px] text-slate-400 transition-transform duration-150" :class="open ? 'rotate-90 text-slate-600' : ''"></i>
@@ -401,6 +342,65 @@
                 <a href="{{ route('owner.settings.support') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings.support') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 font-medium' }}">Helpdesk & Support</a>
                 <a href="{{ route('owner.settings.system-notice') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings.system-notice') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 font-medium' }}">Maintenance & Notice</a>
                 <a href="{{ route('owner.settings.print-templates') }}" class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.settings.print-templates*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 font-medium' }}">Invoice Templates</a>
+            </div>
+        </div>
+        @endif
+
+        @if($ownerCan('reports.view', 'activity-logs.view', 'sms.view', 'automation.view'))
+        <!-- 9. Main Menu: Reports & Logs (Collapsible Sub-menu, below Platform Settings) -->
+        @php
+            $isLogsActive = request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*', 'owner.activity-logs*', 'owner.sms-logs*', 'owner.whatsapp-logs*', 'owner.mail-logs*', 'owner.automation.logs');
+        @endphp
+        <div x-data="{ open: {{ $isLogsActive ? 'true' : 'false' }} }"
+             x-show="!filterQuery || 'reports logs activity audit automation cron ledger history income revenue financial statement profit'.includes(filterQuery.toLowerCase())"
+             class="space-y-1">
+            <button type="button"
+                    @click="open = !open"
+                    class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition text-[11.5px] font-semibold shadow-2xs cursor-pointer {{ $isLogsActive ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300' }}">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-chart-line w-4 text-center text-xs {{ $isLogsActive ? 'text-blue-600' : 'text-slate-500' }}"></i>
+                    <span>Reports & Logs</span>
+                </div>
+                <i class="fas fa-chevron-right text-[8.5px] text-slate-400 transition-transform duration-150" :class="open ? 'rotate-90 text-slate-600' : ''"></i>
+            </button>
+
+            <!-- Sub-menu Items -->
+            <div x-show="open || (filterQuery && filterQuery.trim() !== '')" class="pl-2.5 pr-0.5 space-y-1">
+                <a href="{{ route('owner.revenue-report.index') }}"
+                   x-show="!filterQuery || 'income revenue statement financial profit earnings collections'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    Revenue & Income
+                </a>
+
+                <a href="{{ route('owner.activity-logs.index') }}"
+                   x-show="!filterQuery || 'activity audit logs trail events history'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.activity-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    Activity & Audit Logs
+                </a>
+
+                <a href="{{ route('owner.automation.logs') }}"
+                   x-show="!filterQuery || 'automation logs cron execution ledger audit'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.automation.logs') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    Automation Logs
+                </a>
+
+                <a href="{{ route('owner.sms-logs.index') }}"
+                   x-show="!filterQuery || 'sms logs delivery cost parts ledger audit history messages'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.sms-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    SMS Logs & Ledger
+                </a>
+
+                <a href="{{ route('owner.whatsapp-logs.index') }}"
+                   x-show="!filterQuery || 'whatsapp logs messages delivery failed audit history'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.whatsapp-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    WhatsApp Logs
+                </a>
+
+                <a href="{{ route('owner.mail-logs.index') }}"
+                   x-show="!filterQuery || 'mail smtp logs delivery history email'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.mail-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    Mail Logs
+                </a>
             </div>
         </div>
         @endif
