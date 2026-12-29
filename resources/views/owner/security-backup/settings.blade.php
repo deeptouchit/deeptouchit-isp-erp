@@ -43,33 +43,19 @@
     <form action="{{ route('owner.backup.update') }}" method="POST" novalidate class="space-y-2.5">
         @csrf
 
-        {{-- Primary Server Backup Policy --}}
+        {{-- Primary Server Backup Storage & Options (Schedule managed in Automation) --}}
         <div class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
-            <div class="px-3.5 py-2 flex items-center justify-between bg-slate-50/70 border-b border-slate-200">
+            <div class="px-3.5 py-2 flex items-center justify-between gap-2 bg-slate-50/70 border-b border-slate-200">
                 <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <i class="fas fa-server text-cyan-600 text-[11px]" aria-hidden="true"></i>
-                    {{ __('Primary Server Backup Policy (mysqldump + gzip)') }}
+                    {{ __('Backup Storage & Options (mysqldump + gzip)') }}
                 </span>
-                @if($lastBackupAt)
-                    <span class="text-[10px] font-mono text-slate-500">Last: {{ $lastBackupAt }}</span>
-                @endif
+                <a href="{{ route('owner.automation.index') }}" class="text-[10.5px] font-semibold text-cyan-700 hover:underline whitespace-nowrap">
+                    {{ __('Schedule managed in Automation') }} ({{ ucfirst(str_replace('_', ' ', $settings['backup_frequency'] ?? 'daily')) }} / {{ $settings['backup_retention_days'] ?? 30 }}d) &rarr;
+                </a>
             </div>
             <div class="p-3.5 space-y-3 text-xs">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div>
-                        <label for="backup_frequency" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Backup Frequency') }} <span class="text-rose-500">*</span>
-                        </label>
-                        <select id="backup_frequency" name="backup_frequency" aria-required="true"
-                                class="w-full h-[34px] px-2.5 rounded-md border @error('backup_frequency') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500">
-                            <option value="daily" @selected(old('backup_frequency', $settings['backup_frequency'] ?? 'daily') === 'daily')>Daily</option>
-                            <option value="twice_daily" @selected(old('backup_frequency', $settings['backup_frequency'] ?? '') === 'twice_daily')>Twice Daily</option>
-                            <option value="weekly" @selected(old('backup_frequency', $settings['backup_frequency'] ?? '') === 'weekly')>Weekly</option>
-                            <option value="disabled" @selected(old('backup_frequency', $settings['backup_frequency'] ?? '') === 'disabled')>Disabled</option>
-                        </select>
-                        @error('backup_frequency')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
-                    </div>
-
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                         <label for="backup_storage_disk" class="block text-[11px] font-semibold text-slate-700 mb-1">
                             {{ __('Offsite Storage Disk') }} <span class="text-rose-500">*</span>
@@ -84,16 +70,19 @@
                         </select>
                         @error('backup_storage_disk')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
-
-                    <div>
-                        <label for="backup_retention_days" class="block text-[11px] font-semibold text-slate-700 mb-1">
-                            {{ __('Retention Days') }} <span class="text-rose-500">*</span>
-                        </label>
-                        <input id="backup_retention_days" type="number" name="backup_retention_days"
-                               value="{{ old('backup_retention_days', $settings['backup_retention_days'] ?? 30) }}"
-                               min="1" max="3650" aria-required="true"
-                               class="w-full h-[34px] px-2.5 rounded-md border @error('backup_retention_days') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs font-mono focus:ring-1 focus:ring-cyan-500">
-                        @error('backup_retention_days')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    <div class="p-2.5 rounded-md border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="block text-[10px] uppercase font-semibold text-slate-400">{{ __('Active Schedule (Read-only)') }}</span>
+                            <span class="text-[11px] font-semibold text-slate-800">
+                                {{ ucfirst(str_replace('_', ' ', $settings['backup_frequency'] ?? 'daily')) }} at {{ $settings['automation_backup_time'] ?? '03:00' }} &bull; Keep {{ $settings['backup_retention_days'] ?? 30 }} days
+                                @if($lastBackupAt)
+                                    &bull; Last: {{ $lastBackupAt }}
+                                @endif
+                            </span>
+                        </div>
+                        <a href="{{ route('owner.automation.index') }}" class="h-[28px] px-2.5 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-[10.5px] font-semibold text-slate-700 inline-flex items-center whitespace-nowrap">
+                            {{ __('Edit Schedule') }}
+                        </a>
                     </div>
                 </div>
 

@@ -107,9 +107,7 @@ class OwnerSecurityBackupController extends Controller
     public function updateBackupSettings(Request $request)
     {
         $validated = $request->validate([
-            'backup_frequency' => ['required', 'in:daily,twice_daily,weekly,disabled'],
             'backup_storage_disk' => ['required', 'in:local,s3,wasabi,digitalocean,r2'],
-            'backup_retention_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'backup_s3_bucket' => ['nullable', 'string', 'max:255'],
             'backup_s3_region' => ['nullable', 'string', 'max:100'],
             'backup_s3_endpoint' => ['nullable', 'url', 'max:500'],
@@ -132,13 +130,13 @@ class OwnerSecurityBackupController extends Controller
 
         $this->securityLogService->log(
             eventType: 'backup_settings_updated',
-            description: 'Platform Owner updated backup schedule, compression, and offsite settings.',
+            description: 'Platform Owner updated backup storage, compression, and offsite settings.',
             severity: 'info',
             details: array_keys($validated),
             status: 'resolved'
         );
 
-        return back()->with('success', 'Backup settings saved successfully.');
+        return back()->with('success', 'Backup storage settings saved successfully.');
     }
 
     public function archives(Request $request)
