@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\OwnerSmsGateway;
 use App\Models\Setting;
 use App\Models\SmsLog;
-use App\Services\Sms\SmsTrackerService;
+use App\Services\Audit\TenantAuditService;
 use App\Services\SmsService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,13 +15,6 @@ use Illuminate\Support\Facades\Schema;
 
 class OwnerSmsGatewayController extends Controller
 {
-    protected SmsTrackerService $smsTracker;
-
-    public function __construct(SmsTrackerService $smsTracker)
-    {
-        $this->smsTracker = $smsTracker;
-    }
-
     public function index(Request $request)
     {
         $settings = Setting::getGroup('sms');
@@ -71,34 +64,10 @@ class OwnerSmsGatewayController extends Controller
             }
         }
 
-        // Live Database SMS Logs with filtering
-        $query = SmsLog::with('tenant');
-
-        if ($request->filled('search')) {
-            $search = trim($request->search);
-            $query->where(function ($q) use ($search, $hasGatewayNameColumn) {
-                $q->where('recipient_phone', 'like', "%{$search}%")
-                  ->orWhere('message_body', 'like', "%{$search}%");
-                if ($hasGatewayNameColumn) {
-                    $q->orWhere('gateway_name', 'like', "%{$search}%");
-                }
-            });
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('sms_type')) {
-            $query->where('sms_type', $request->sms_type);
-        }
-
-        $realSmsLogs = $query->latest()->paginate(15)->withQueryString();
-
-        // Compute Metrics
+        // Compute Metrics (live sms_logs records dispatched SMS as 'sent')
         $totalSmsCount = SmsLog::count();
         $totalSmsCost = (float) SmsLog::where('status', '!=', 'failed')->sum('total_cost');
-        $deliveredSmsCount = SmsLog::where('status', 'delivered')->count();
+        $deliveredSmsCount = SmsLog::whereIn('status', ['sent', 'delivered'])->count();
         $failedSmsCount = SmsLog::where('status', 'failed')->count();
 
         // Do not call an external provider during a normal page render.
@@ -115,7 +84,6 @@ class OwnerSmsGatewayController extends Controller
             'activeGateway',
             'totalGatewayBalance',
             'settings',
-            'realSmsLogs',
             'totalSmsCount',
             'totalSmsCost',
             'deliveredSmsCount',
@@ -133,19 +101,37 @@ class OwnerSmsGatewayController extends Controller
             $this->activateGateway($gateway);
         }
 
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_sms_gateway_created',
+            "Owner added SMS gateway '{$gateway->name}' ({$gateway->provider}).",
+            ['gateway_id' => $gateway->id, 'provider' => $gateway->provider, 'is_active' => $request->boolean('is_active')]
+        );
+
         return back()->with('success', "SMS gateway '{$gateway->name}' was added successfully.");
     }
 
     public function updateGateway(Request $request, OwnerSmsGateway $gateway)
     {
         $data = $this->validateGateway($request, $gateway);
+        $shouldActivate = $request->boolean('is_active');
+        $wasActive = (bool) $gateway->is_active;
+
+        $data['is_active'] = $wasActive && $shouldActivate;
         $gateway->update($data);
 
-        if ($request->boolean('is_active')) {
+        if ($shouldActivate) {
             $this->activateGateway($gateway->fresh());
-        } elseif ($gateway->is_active && ! $request->boolean('keep_active')) {
+        } elseif ($wasActive && ! $request->boolean('keep_active')) {
             $gateway->update(['is_active' => false]);
         }
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_sms_gateway_updated',
+            "Owner updated SMS gateway '{$gateway->name}' ({$gateway->provider}).",
+            ['gateway_id' => $gateway->id, 'provider' => $gateway->provider, 'is_active' => (bool) $gateway->fresh()->is_active]
+        );
 
         return back()->with('success', "SMS gateway '{$gateway->name}' was updated successfully.");
     }
@@ -156,6 +142,13 @@ class OwnerSmsGatewayController extends Controller
             OwnerSmsGateway::where('id', '!=', $gateway->id)->update(['is_active' => false]);
             $gateway->update(['is_active' => true, 'last_test_error' => null]);
         });
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_sms_gateway_activated',
+            "Owner activated SMS gateway '{$gateway->name}' ({$gateway->provider}).",
+            ['gateway_id' => $gateway->id, 'provider' => $gateway->provider]
+        );
 
         return request()->expectsJson()
             ? response()->json(['success' => true, 'message' => "{$gateway->name} is now active."])
@@ -168,17 +161,28 @@ class OwnerSmsGatewayController extends Controller
             $gateway->update(['is_active' => false]);
         }
 
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_sms_gateway_deactivated',
+            "Owner deactivated SMS gateway '{$gateway->name}' ({$gateway->provider}).",
+            ['gateway_id' => $gateway->id, 'provider' => $gateway->provider]
+        );
+
         return back()->with('success', "SMS gateway '{$gateway->name}' was deactivated.");
     }
 
     public function destroyGateway(OwnerSmsGateway $gateway)
     {
-        $wasActive = $gateway->is_active;
+        $wasActive = (bool) $gateway->is_active;
+        $meta = ['gateway_id' => $gateway->id, 'name' => $gateway->name, 'provider' => $gateway->provider, 'was_active' => $wasActive];
         $gateway->delete();
 
-        if ($wasActive) {
-            OwnerSmsGateway::latest()->first()?->update(['is_active' => true]);
-        }
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_sms_gateway_deleted',
+            "Owner deleted SMS gateway '{$meta['name']}' ({$meta['provider']}).",
+            $meta
+        );
 
         return back()->with('success', 'SMS gateway removed successfully.');
     }
@@ -187,14 +191,9 @@ class OwnerSmsGatewayController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'provider' => ['required', 'string', 'max:64'],
+            'provider' => ['required', 'string', Rule::in(SmsService::supportedProviders())],
             'sender_id' => ['nullable', 'string', 'max:100'],
-            'custom_url' => ['nullable', 'string', 'max:1000', function (string $attribute, mixed $value, \Closure $fail): void {
-                $candidate = preg_replace('/\{(?:number|phone|message|msg|text|api_key|token|sender_id|senderid)\}/', 'placeholder', (string) $value);
-                if (! filter_var($candidate, FILTER_VALIDATE_URL) || ! preg_match('/^https?:\/\//i', $candidate)) {
-                    $fail('The custom URL must be a valid HTTP or HTTPS URL.');
-                }
-            }],
+            'custom_url' => ['nullable', 'string', 'max:1000', $this->placeholderUrlRule()],
             'sms_api_url' => ['nullable', 'url:http,https', 'max:1000'],
             'balance_api_url' => ['nullable', 'url:http,https', 'max:1000'],
             'api_key' => ['nullable', 'string', 'max:500'],
@@ -261,6 +260,16 @@ class OwnerSmsGatewayController extends Controller
         return back()->with('error', "Unable to fetch live balance: " . ($balanceInfo['error'] ?? $balanceInfo['formatted']));
     }
 
+    private function placeholderUrlRule(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            $candidate = preg_replace('/\{(?:number|phone|message|msg|text|api_key|token|sender_id|senderid)\}/', 'placeholder', (string) $value);
+            if (! filter_var($candidate, FILTER_VALIDATE_URL) || ! preg_match('/^https?:\/\//i', $candidate)) {
+                $fail('The URL must be a valid HTTP or HTTPS URL.');
+            }
+        };
+    }
+
     public function update(Request $request)
     {
         $inputs = $request->validate([
@@ -269,7 +278,7 @@ class OwnerSmsGatewayController extends Controller
             'sms_api_key' => ['nullable', 'string', 'max:255'],
             'sms_api_secret' => ['nullable', 'string', 'max:255'],
             'sms_client_id' => ['nullable', 'string', 'max:255'],
-            'sms_custom_url' => ['nullable', 'url:http,https', 'max:1000'],
+            'sms_custom_url' => ['nullable', 'string', 'max:1000', $this->placeholderUrlRule()],
             'sms_rate_per_part' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'sms_template_invoice' => ['nullable', 'string', 'max:1000'],
             'sms_template_payment' => ['nullable', 'string', 'max:1000'],
@@ -298,6 +307,13 @@ class OwnerSmsGatewayController extends Controller
             Setting::set($key, (string)$value, 'sms', null);
         }
 
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_sms_settings_updated',
+            'Owner updated SMS gateway settings and event triggers.',
+            ['keys_updated' => array_keys($inputs)]
+        );
+
         return back()->with('success', 'SMS gateway configuration & event triggers saved successfully.');
     }
 
@@ -310,7 +326,8 @@ class OwnerSmsGatewayController extends Controller
         ]);
 
         $settings = Setting::getGroup('sms');
-        $provider = $request->input('test_provider', $settings['sms_provider'] ?? 'bulksmsbd');
+        $activeProvider = OwnerSmsGateway::where('is_active', true)->value('provider');
+        $provider = $request->input('test_provider') ?: ($activeProvider ?: ($settings['sms_provider'] ?? 'bulksmsbd'));
         $phone = $request->test_phone;
         $message = $request->test_message;
 
@@ -320,7 +337,13 @@ class OwnerSmsGatewayController extends Controller
         $formattedNum = $result['numbers'];
         $latency = $result['latency'];
         $parts = $result['parts'];
-        $status = $result['success'] ? 'delivered' : 'failed';
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_sms_test_dispatched',
+            "Owner dispatched test SMS via {$providerName}.",
+            ['provider' => $result['provider'], 'success' => (bool) $result['success'], 'parts' => $parts, 'latency_ms' => $latency]
+        );
 
         if ($result['success']) {
             return back()->with('success', "Live SMS test dispatched to '+{$formattedNum}' ({$parts} SMS part, {$latency}ms) via {$providerName} API. Provider Response: " . substr($result['response'], 0, 150));

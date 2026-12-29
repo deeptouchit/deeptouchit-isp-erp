@@ -28,14 +28,14 @@
         </div>
     </div>
 
-    <!-- KPI Strip -->
-    <div class="owner-kpi-grid">
+    <!-- KPI Strip (AGENTS.md §4) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
         <x-owner.kpi-card title="Total Gateways" :value="$gateways->count()" icon="fa-tower-broadcast" theme="slate" />
         <x-owner.kpi-card title="Active Gateway" :value="$activeGateway?->name ?? 'Not set'" icon="fa-circle-check" theme="emerald" />
         <x-owner.kpi-card title="Providers" :value="$allGateways->pluck('provider')->unique()->count()" icon="fa-layer-group" theme="slate" />
         <x-owner.kpi-card title="Configured Keys" :value="$allGateways->filter(fn($g) => !empty($g->credentials['api_key'] ?? null))->count()" icon="fa-key" theme="slate" />
-        <x-owner.kpi-card title="Total SMS" :value="number_format($totalSmsCount)" icon="fa-comment-dots" theme="cyan" />
-        <x-owner.kpi-card title="Total Balance" :value="number_format($totalGatewayBalance, 2)" icon="fa-wallet" theme="amber" />
+        <x-owner.kpi-card title="Sent SMS" :value="number_format($deliveredSmsCount)" icon="fa-comment-dots" theme="cyan" meta="{{ number_format($failedSmsCount) }} failed" />
+        <x-owner.kpi-card title="Total Balance" :value="currency($totalGatewayBalance)" icon="fa-wallet" theme="amber" />
     </div>
 
     <!-- Filter Toolbar -->
@@ -60,82 +60,80 @@
         </x-slot:primary>
     </x-owner.filter-toolbar>
 
-    <!-- Gateways Table -->
-    <section class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
-        <x-owner.table-shell
-            :has-rows="$gateways->isNotEmpty()"
-            empty-title="No SMS gateways found"
-            empty-message="Add an SMS gateway to start sending messages."
-            empty-icon="fa-comment-sms"
-        >
-            <x-slot:head>
-                <tr>
-                    <th class="text-center w-10 no-sort">#</th>
-                    <th class="text-center">Gateway</th>
-                    <th class="text-center">Provider</th>
-                    <th class="text-center">Sender ID</th>
-                    <th class="text-center">Balance</th>
-                    <th class="text-center">{{ __('Purchase Price') }}</th>
-                    <th class="text-center">{{ __('Selling Price') }}</th>
-                    <th class="text-center">Total SMS</th>
-                    <th class="text-center no-sort">Status</th>
-                    <th class="text-center no-sort">Action</th>
-                </tr>
-            </x-slot:head>
-            <x-slot:body>
-                @foreach($gateways as $gateway)
-                    @php
-                        $gwPayload = [
-                            'id' => $gateway->id,
-                            'name' => $gateway->name,
-                            'provider' => $gateway->provider,
-                            'sender_id' => $gateway->sender_id,
-                            'custom_url' => $gateway->custom_url,
-                            'sms_api_url' => $gateway->sms_api_url,
-                            'balance_api_url' => $gateway->balance_api_url,
-                            'rate_per_part' => $gateway->rate_per_part,
-                            'selling_rate_per_part' => $gateway->selling_rate_per_part,
-                            'last_balance' => $gateway->last_balance,
-                            'sms_count' => $gateway->sms_count,
-                            'is_active' => (bool) $gateway->is_active,
-                            'action' => route('owner.sms-gateways.gateway.update', $gateway),
-                            'delete_url' => route('owner.sms-gateways.gateway.delete', $gateway),
-                        ];
-                    @endphp
-                    <tr class="whitespace-nowrap">
-                        <td class="text-center font-mono text-xs text-slate-400">{{ $loop->iteration }}</td>
-                        <td class="text-left font-semibold text-slate-800">{{ $gateway->name }}</td>
-                        <td class="text-center font-mono uppercase text-xs">{{ $gateway->provider }}</td>
-                        <td class="text-center font-mono text-xs">{{ $gateway->sender_id ?: '—' }}</td>
-                        <td class="text-right font-mono text-xs">{{ $gateway->last_balance !== null ? number_format((float) $gateway->last_balance, 2) : '—' }}</td>
-                        <td class="text-right font-mono text-xs">{{ number_format((float) $gateway->rate_per_part, 4) }}</td>
-                        <td class="text-right font-mono text-xs">{{ $gateway->selling_rate_per_part !== null ? number_format((float) $gateway->selling_rate_per_part, 4) : '—' }}</td>
-                        <td class="text-right font-mono text-xs">{{ number_format($gateway->sms_count) }}</td>
-                        <td class="text-center">
-                            <form id="sms-toggle-form-{{ $gateway->id }}" method="POST" action="{{ $gateway->is_active ? route('owner.sms-gateways.gateway.deactivate', $gateway) : route('owner.sms-gateways.gateway.activate', $gateway) }}" class="inline-flex items-center justify-center">
-                                @csrf
-                                <button type="button"
-                                    onclick="confirmSmsGatewayToggle({{ $gateway->id }}, @js($gateway->name), {{ $gateway->is_active ? 'true' : 'false' }})"
-                                    title="{{ $gateway->is_active ? 'Click to Deactivate' : 'Click to Activate' }}"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-semibold border transition cursor-pointer {{ $gateway->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $gateway->is_active ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
-                                    <span>{{ $gateway->is_active ? 'Active' : 'Inactive' }}</span>
-                                </button>
-                            </form>
-                        </td>
-                        <td class="text-center">
+    <!-- Gateways Table (AGENTS.md §6) -->
+    <x-owner.table-shell
+        :has-rows="$gateways->isNotEmpty()"
+        empty-title="No SMS gateways found"
+        empty-message="Add an SMS gateway to start sending messages."
+        empty-icon="fa-comment-sms"
+    >
+        <x-slot:head>
+            <tr>
+                <th class="text-center w-10 no-sort">#</th>
+                <th class="text-center">Gateway</th>
+                <th class="text-center">Provider</th>
+                <th class="text-center">Sender ID</th>
+                <th class="text-center">Balance</th>
+                <th class="text-center">{{ __('Purchase Price') }}</th>
+                <th class="text-center">{{ __('Selling Price') }}</th>
+                <th class="text-center">Total SMS</th>
+                <th class="text-center no-sort">Status</th>
+                <th class="text-center no-sort">Action</th>
+            </tr>
+        </x-slot:head>
+        <x-slot:body>
+            @foreach($gateways as $gateway)
+                @php
+                    $gwPayload = [
+                        'id' => $gateway->id,
+                        'name' => $gateway->name,
+                        'provider' => $gateway->provider,
+                        'sender_id' => $gateway->sender_id,
+                        'custom_url' => $gateway->custom_url,
+                        'sms_api_url' => $gateway->sms_api_url,
+                        'balance_api_url' => $gateway->balance_api_url,
+                        'rate_per_part' => $gateway->rate_per_part,
+                        'selling_rate_per_part' => $gateway->selling_rate_per_part,
+                        'last_balance' => $gateway->last_balance,
+                        'sms_count' => $gateway->sms_count,
+                        'is_active' => (bool) $gateway->is_active,
+                        'action' => route('owner.sms-gateways.gateway.update', $gateway),
+                        'delete_url' => route('owner.sms-gateways.gateway.delete', $gateway),
+                    ];
+                @endphp
+                <tr class="whitespace-nowrap">
+                    <td class="text-center font-mono text-xs text-slate-400">{{ $loop->iteration }}</td>
+                    <td class="text-left font-semibold text-slate-800">{{ $gateway->name }}</td>
+                    <td class="text-center font-mono uppercase text-xs">{{ $gateway->provider }}</td>
+                    <td class="text-center font-mono text-xs">{{ $gateway->sender_id ?: '—' }}</td>
+                    <td class="text-right font-mono text-xs">@if($gateway->last_balance !== null)@currency($gateway->last_balance)@else—@endif</td>
+                    <td class="text-right font-mono text-xs">{{ number_format((float) $gateway->rate_per_part, 4) }}</td>
+                    <td class="text-right font-mono text-xs">{{ $gateway->selling_rate_per_part !== null ? number_format((float) $gateway->selling_rate_per_part, 4) : '—' }}</td>
+                    <td class="text-right font-mono text-xs">{{ number_format($gateway->sms_count) }}</td>
+                    <td class="text-center">
+                        <form id="sms-toggle-form-{{ $gateway->id }}" method="POST" action="{{ $gateway->is_active ? route('owner.sms-gateways.gateway.deactivate', $gateway) : route('owner.sms-gateways.gateway.activate', $gateway) }}" class="inline-flex items-center justify-center">
+                            @csrf
                             <button type="button"
-                                onclick="openSmsActionDrawer(this, {{ Js::from($gwPayload) }})"
-                                class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition"
-                                aria-label="Actions for {{ $gateway->name }}">
-                                <i class="fas fa-ellipsis-v text-[11px]"></i>
+                                onclick="confirmSmsGatewayToggle({{ $gateway->id }}, @js($gateway->name), {{ $gateway->is_active ? 'true' : 'false' }})"
+                                title="{{ $gateway->is_active ? 'Click to Deactivate' : 'Click to Activate' }}"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border transition cursor-pointer {{ $gateway->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200' }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ $gateway->is_active ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                                <span>{{ $gateway->is_active ? 'Active' : 'Inactive' }}</span>
                             </button>
-                        </td>
-                    </tr>
-                @endforeach
-            </x-slot:body>
-        </x-owner.table-shell>
-    </section>
+                        </form>
+                    </td>
+                    <td class="text-center">
+                        <button type="button"
+                            onclick="openSmsActionDrawer(this, {{ Js::from($gwPayload) }})"
+                            class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition cursor-pointer"
+                            aria-label="Actions for {{ $gateway->name }}">
+                            <i class="fas fa-ellipsis-v text-[11px]"></i>
+                        </button>
+                    </td>
+                </tr>
+            @endforeach
+        </x-slot:body>
+    </x-owner.table-shell>
 
     <!-- Add / Edit SMS Gateway Modal -->
     <div x-show="showGatewayModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
@@ -151,50 +149,59 @@
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
-            <form method="POST" :action="gatewayAction" class="p-4 space-y-3">
+            <form id="smsGatewayForm" method="POST" :action="gatewayAction" novalidate class="p-4 space-y-3">
                 @csrf
                 <input type="hidden" name="_method" value="PUT" x-bind:disabled="!editingGateway">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Gateway Name <span class="text-rose-500">*</span></label>
-                        <input name="name" x-model="form.name" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="e.g. BulkSMSBD Primary">
+                        <input name="name" x-model="form.name" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('name') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="e.g. BulkSMSBD Primary">
+                        @error('name')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Provider <span class="text-rose-500">*</span></label>
-                        <input type="text" name="provider" x-model="form.provider" list="sms-provider-suggestions" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="e.g. bulksmsbd, greenweb, custom_api">
-                        <datalist id="sms-provider-suggestions">
+                        <select name="provider" x-model="form.provider" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('provider') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs">
+                            <option value="">-- Select Provider --</option>
                             @foreach(\App\Services\SmsService::supportedProviders() as $provider)
                                 <option value="{{ $provider }}">{{ strtoupper($provider) }}</option>
                             @endforeach
-                        </datalist>
+                        </select>
+                        @error('provider')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Sender ID / Masking</label>
-                        <input name="sender_id" x-model="form.sender_id" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="e.g. 8809617612345">
+                        <input name="sender_id" x-model="form.sender_id" class="w-full h-[34px] px-2.5 rounded-md border @error('sender_id') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="e.g. 8809617612345">
+                        @error('sender_id')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">API Key / Token</label>
-                        <input name="api_key" x-model="form.api_key" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs font-mono" :placeholder="editingGateway ? 'Leave blank to keep existing key' : 'Enter provider API key'">
+                        <input name="api_key" type="password" autocomplete="new-password" x-model="form.api_key" class="w-full h-[34px] px-2.5 rounded-md border @error('api_key') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs font-mono" :placeholder="editingGateway ? 'Leave blank to keep existing key' : 'Enter provider API key'">
+                        @error('api_key')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Per SMS Purchase Price (BDT)') }}</label>
-                        <input name="rate_per_part" x-model="form.rate_per_part" type="number" step="0.0001" min="0" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs font-mono" placeholder="0.2500">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Per SMS Purchase Price') }}</label>
+                        <input name="rate_per_part" x-model="form.rate_per_part" type="number" step="0.0001" min="0" class="w-full h-[34px] px-2.5 rounded-md border @error('rate_per_part') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs font-mono" placeholder="0.2500">
+                        @error('rate_per_part')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Per SMS Selling Price (BDT)') }} <span class="text-rose-500">*</span></label>
-                        <input name="selling_rate_per_part" x-model="form.selling_rate_per_part" type="number" step="0.0001" min="0" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs font-mono" placeholder="0.5000">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Per SMS Selling Price') }} <span class="text-rose-500">*</span></label>
+                        <input name="selling_rate_per_part" x-model="form.selling_rate_per_part" type="number" step="0.0001" min="0" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('selling_rate_per_part') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs font-mono" placeholder="0.5000">
+                        @error('selling_rate_per_part')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Custom URL</label>
-                        <input name="custom_url" x-model="form.custom_url" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="Optional custom endpoint">
+                        <input name="custom_url" x-model="form.custom_url" class="w-full h-[34px] px-2.5 rounded-md border @error('custom_url') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="Optional custom endpoint">
+                        @error('custom_url')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">SMS Send API URL</label>
-                        <input name="sms_api_url" x-model="form.sms_api_url" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="https://...">
+                        <input name="sms_api_url" x-model="form.sms_api_url" class="w-full h-[34px] px-2.5 rounded-md border @error('sms_api_url') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="https://...">
+                        @error('sms_api_url')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Balance Check API URL</label>
-                        <input name="balance_api_url" x-model="form.balance_api_url" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="https://...">
+                        <input name="balance_api_url" x-model="form.balance_api_url" class="w-full h-[34px] px-2.5 rounded-md border @error('balance_api_url') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 text-xs" placeholder="https://...">
+                        @error('balance_api_url')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                 </div>
                 <label class="flex items-center gap-2 text-xs text-slate-700 pt-1 cursor-pointer">
@@ -223,15 +230,17 @@
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
-            <form method="POST" action="{{ route('owner.sms-gateways.test') }}" class="p-4 space-y-3">
+            <form id="smsTestForm" method="POST" action="{{ route('owner.sms-gateways.test') }}" novalidate class="p-4 space-y-3">
                 @csrf
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">Recipient Phone <span class="text-rose-500">*</span></label>
-                    <input name="test_phone" required class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 text-xs font-mono" placeholder="017XXXXXXXX">
+                    <input name="test_phone" value="{{ old('test_phone') }}" aria-required="true" class="w-full h-[34px] px-3 rounded-md border @error('test_phone') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 text-xs font-mono" placeholder="017XXXXXXXX">
+                    @error('test_phone')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">Test Message <span class="text-rose-500">*</span></label>
-                    <textarea name="test_message" required maxlength="500" rows="4" class="w-full px-3 py-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 text-xs" placeholder="Enter test SMS message..."></textarea>
+                    <textarea name="test_message" aria-required="true" maxlength="500" rows="4" class="w-full px-3 py-2 rounded-md border @error('test_message') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 text-xs" placeholder="Enter test SMS message...">{{ old('test_message') }}</textarea>
+                    @error('test_message')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                 </div>
                 <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
                     <button type="button" @click="showTestModal = false" class="h-[34px] px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Cancel</button>
@@ -267,30 +276,32 @@
 @push('scripts')
 <script>
 function smsGatewayPage() {
+    const hasTestErrors = {{ ($errors->has('test_phone') || $errors->has('test_message') || $errors->has('test_provider')) ? 'true' : 'false' }};
+    const hasGatewayErrors = {{ ($errors->any() && !($errors->has('test_phone') || $errors->has('test_message') || $errors->has('test_provider'))) ? 'true' : 'false' }};
     return {
         searchQuery: @js(request('search', '')),
-        showTestModal: false,
-        showGatewayModal: false,
+        showTestModal: hasTestErrors,
+        showGatewayModal: hasGatewayErrors,
         editingGateway: false,
-        gatewayAction: '',
+        gatewayAction: '{{ route('owner.sms-gateways.store') }}',
         form: {
-            name: '',
-            provider: 'bulksmsbd',
-            sender_id: '',
+            name: @js(old('name', '')),
+            provider: @js(old('provider', '')),
+            sender_id: @js(old('sender_id', '')),
             api_key: '',
-            custom_url: '',
-            sms_api_url: '',
-            balance_api_url: '',
-            rate_per_part: '',
-            selling_rate_per_part: '',
-            is_active: false,
+            custom_url: @js(old('custom_url', '')),
+            sms_api_url: @js(old('sms_api_url', '')),
+            balance_api_url: @js(old('balance_api_url', '')),
+            rate_per_part: @js(old('rate_per_part', '')),
+            selling_rate_per_part: @js(old('selling_rate_per_part', '')),
+            is_active: {{ old('is_active', false) ? 'true' : 'false' }},
         },
         openCreate() {
             this.editingGateway = false;
             this.gatewayAction = '{{ route('owner.sms-gateways.store') }}';
             this.form = {
                 name: '',
-                provider: 'bulksmsbd',
+                provider: '',
                 sender_id: '',
                 api_key: '',
                 custom_url: '',
@@ -307,7 +318,7 @@ function smsGatewayPage() {
             this.gatewayAction = g.action;
             this.form = {
                 name: g.name || '',
-                provider: g.provider || 'bulksmsbd',
+                provider: g.provider || '',
                 sender_id: g.sender_id || '',
                 api_key: '',
                 custom_url: g.custom_url || '',
@@ -320,6 +331,16 @@ function smsGatewayPage() {
             this.showGatewayModal = true;
         },
     };
+}
+
+function escapeSmsHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    }[ch]));
 }
 
 (function () {
@@ -358,13 +379,14 @@ function smsGatewayPage() {
             window.closeSmsActionDrawer();
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
-                    title: g.name || 'Gateway Details',
+                    title: escapeSmsHtml(g.name || 'Gateway Details'),
                     html: `<div style="text-align:left;font-size:12px;line-height:1.9">
-                        <b>Provider:</b> ${(g.provider || '—').toUpperCase()}<br>
-                        <b>Sender ID:</b> ${g.sender_id || '—'}<br>
-                        <b>Balance:</b> ${g.last_balance !== null && g.last_balance !== undefined ? Number(g.last_balance).toFixed(2) : '—'}<br>
-                        <b>Per SMS:</b> ${g.rate_per_part ?? '0.0000'}<br>
-                        <b>Total SMS:</b> ${g.sms_count ?? 0}<br>
+                        <b>Provider:</b> ${escapeSmsHtml((g.provider || '—').toUpperCase())}<br>
+                        <b>Sender ID:</b> ${escapeSmsHtml(g.sender_id || '—')}<br>
+                        <b>Balance:</b> ${escapeSmsHtml(g.last_balance !== null && g.last_balance !== undefined ? Number(g.last_balance).toFixed(2) : '—')}<br>
+                        <b>Purchase Price:</b> ${escapeSmsHtml(g.rate_per_part ?? '0.0000')}<br>
+                        <b>Selling Price:</b> ${escapeSmsHtml(g.selling_rate_per_part ?? '—')}<br>
+                        <b>Total SMS:</b> ${escapeSmsHtml(g.sms_count ?? 0)}<br>
                         <b>Status:</b> ${g.is_active ? 'Active' : 'Inactive'}
                     </div>`,
                     confirmButtonText: 'Close',
@@ -449,7 +471,37 @@ function smsGatewayPage() {
     window.addEventListener('scroll', window.closeSmsActionDrawer, { passive: true });
     window.addEventListener('resize', window.closeSmsActionDrawer);
     document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') window.closeSmsActionDrawer();
+        if (event.key === 'Escape') {
+            window.closeSmsActionDrawer();
+            const root = document.getElementById('smsGatewayPage');
+            if (window.Alpine && root) {
+                const data = Alpine.$data(root);
+                data.showGatewayModal = false;
+                data.showTestModal = false;
+            }
+        }
+    });
+
+    ['smsGatewayForm', 'smsTestForm'].forEach((formId) => {
+        const formEl = document.getElementById(formId);
+        if (!formEl) return;
+        const firstErr = formEl.querySelector('[data-field-error]');
+        if (firstErr) {
+            const invalidField = firstErr.parentElement.querySelector('input, select, textarea');
+            if (invalidField && typeof invalidField.focus === 'function') {
+                setTimeout(() => invalidField.focus(), 50);
+            }
+        }
+        formEl.querySelectorAll('input, select, textarea').forEach((field) => {
+            const clearErr = () => {
+                field.classList.remove('border-rose-500');
+                field.classList.add('border-slate-200');
+                const err = field.parentElement.querySelector('[data-field-error]');
+                if (err) err.remove();
+            };
+            field.addEventListener('input', clearErr);
+            field.addEventListener('change', clearErr);
+        });
     });
 })();
 </script>
