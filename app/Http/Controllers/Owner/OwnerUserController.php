@@ -4,11 +4,16 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Models\TenantReseller;
 use App\Models\User;
 use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class OwnerUserController extends Controller
@@ -29,7 +34,7 @@ class OwnerUserController extends Controller
         $totalUsers = User::count();
         $superAdmins = User::whereIn('role', ['owner', 'super_admin'])->count();
         $ispAdmins = User::where('role', 'isp_admin')->count();
-        $ispStaff = User::whereIn('role', ['isp_manager', 'isp_technician', 'isp_collector', 'technician', 'collector'])->count();
+        $ispStaff = User::whereIn('role', ['isp_manager', 'isp_noc', 'isp_support', 'isp_lineman', 'isp_technician', 'isp_collector', 'technician', 'collector'])->count();
         $resellers = User::where('role', 'like', 'reseller_%')->orWhereNotNull('reseller_id')->count();
         $activeUsers = User::where('status', 'active')->count();
 
@@ -69,18 +74,29 @@ class OwnerUserController extends Controller
 
         // Reference Data for Dropdowns and Modals
         $tenants = Tenant::orderBy('name')->get();
+        $resellersList = TenantReseller::select('id', 'tenant_id', 'name', 'code', 'status')
+            ->orderBy('name')
+            ->get();
+
         $rolesList = [
             'owner' => 'Platform Owner (Super Admin)',
+            'super_admin' => 'Super Admin (Legacy)',
             'isp_admin' => 'ISP Super Admin',
             'isp_manager' => 'ISP Manager',
-            'isp_technician' => 'NOC / Field Technician',
+            'isp_noc' => 'NOC Engineer',
+            'isp_support' => 'Customer Support',
+            'isp_lineman' => 'Fiber Technician',
+            'isp_technician' => 'Field Technician',
+            'technician' => 'Technician (Legacy)',
             'isp_collector' => 'Bill Collector',
+            'collector' => 'Collector (Legacy)',
             'reseller_admin' => 'Sub-ISP / Reseller Admin',
             'reseller_manager' => 'Sub-ISP Manager',
             'reseller_technician' => 'Sub-ISP Technician',
             'reseller_collector' => 'Sub-ISP Collector',
         ];
         $ownerCapabilities = config('owner_capabilities', []);
+        $actorIsFullOwner = Auth::user()?->owner_capabilities === null;
 
         return view('owner.users.index', compact(
             'users',
@@ -91,8 +107,10 @@ class OwnerUserController extends Controller
             'resellers',
             'activeUsers',
             'tenants',
+            'resellersList',
             'rolesList',
-            'ownerCapabilities'
+            'ownerCapabilities',
+            'actorIsFullOwner'
         ));
     }
 
@@ -101,25 +119,60 @@ class OwnerUserController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'tenant_id' => ['nullable', 'exists:tenants,id'],
+            'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
+            'reseller_id' => ['nullable', 'integer', 'exists:tenant_resellers,id'],
             'role' => ['required', Rule::in($this->allowedRoles())],
             'status' => ['required', 'in:active,inactive,suspended'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
+            'owner_capability_mode' => ['nullable', 'in:full,custom'],
+            'owner_capabilities' => ['nullable', 'array'],
+            'owner_capabilities.*' => ['string', Rule::in(config('owner_capabilities', []))],
         ]);
 
-        $validated['password'] = Hash::make($validated['password']);
+        $validator->after(function ($v) use ($request): void {
+            $this->validateRoleScope($v, $request);
+        });
 
-        $user = User::create($validated);
+        if ($validator->fails()) {
+            return redirect()->route('owner.users.index')
+                ->withErrors($validator)
+                ->withInput($request->except('password'))
+                ->with('user_modal', 'create');
+        }
+
+        $validated = $validator->validated();
+        $isOwnerRole = in_array($validated['role'], ['owner', 'super_admin'], true);
+        $isResellerRole = str_starts_with($validated['role'], 'reseller_');
+
+        $payload = [
+            'name' => trim($validated['name']),
+            'email' => strtolower(trim($validated['email'])),
+            'phone' => $this->nullableTrim($validated['phone'] ?? null),
+            'tenant_id' => $isOwnerRole ? ($validated['tenant_id'] ?? null) : ($validated['tenant_id'] ?? null),
+            'reseller_id' => $isResellerRole ? ($validated['reseller_id'] ?? null) : null,
+            'role' => $validated['role'],
+            'status' => $validated['status'],
+            'password' => Hash::make($validated['password']),
+            'owner_capabilities' => $this->resolveOwnerCapabilities($request, $validated['role']),
+        ];
+
+        $user = User::create($payload);
 
         $this->auditService->log(
             $user->tenant_id,
             'user_created',
             "Created new system user '{$user->name}' ({$user->email}) with role '{$user->role}'.",
-            ['user_id' => $user->id, 'role' => $user->role, 'tenant_id' => $user->tenant_id]
+            [
+                'user_id' => $user->id,
+                'role' => $user->role,
+                'tenant_id' => $user->tenant_id,
+                'reseller_id' => $user->reseller_id,
+                'owner_capabilities_mode' => $isOwnerRole ? ($user->owner_capabilities === null ? 'full' : 'custom') : null,
+            ]
         );
 
         return redirect()->route('owner.users.index')->with('success', "User '{$user->name}' created successfully.");
@@ -130,44 +183,97 @@ class OwnerUserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        $validated = $request->validate([
+        $isSelf = $user->id === Auth::id();
+        if ($isSelf) {
+            $request->merge([
+                'role' => $request->input('role', $user->role),
+                'status' => $request->input('status', $user->status),
+            ]);
+        }
+
+        $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:30'],
-            'tenant_id' => ['nullable', 'exists:tenants,id'],
+            'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
+            'reseller_id' => ['nullable', 'integer', 'exists:tenant_resellers,id'],
             'role' => ['required', Rule::in($this->allowedRoles())],
             'status' => ['required', 'in:active,inactive,suspended'],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
+            'owner_capability_mode' => ['nullable', 'in:full,custom'],
             'owner_capabilities' => ['nullable', 'array'],
             'owner_capabilities.*' => ['string', Rule::in(config('owner_capabilities', []))],
         ]);
 
-        if ($user->id === Auth::id() && ($validated['status'] !== 'active' || $validated['role'] !== $user->role)) {
+        $validator->after(function ($v) use ($request, $user, $isSelf): void {
+            $this->validateRoleScope($v, $request, $isSelf, $user);
+        });
+
+        if ($validator->fails()) {
+            return redirect()->route('owner.users.index')
+                ->withErrors($validator)
+                ->withInput($request->except('password'))
+                ->with('user_modal', 'edit')
+                ->with('user_modal_id', $user->id);
+        }
+
+        $validated = $validator->validated();
+        $newRole = $validated['role'];
+        $newStatus = $validated['status'];
+
+        if ($isSelf && ($newStatus !== 'active' || $newRole !== $user->role)) {
             return back()->with('error', 'You cannot disable or demote your own owner account.');
         }
-        if ($this->isProtectedOwner($user) && $validated['role'] !== $user->role && $this->activeOwnerCount() <= 1) {
+        if ($this->isProtectedOwner($user) && $newRole !== $user->role && $this->activeOwnerCount() <= 1) {
             return back()->with('error', 'The last active super-admin cannot be demoted.');
         }
-        if ($this->isProtectedOwner($user) && $validated['status'] !== 'active' && $this->activeOwnerCount() <= 1) {
+        if ($this->isProtectedOwner($user) && $newStatus !== 'active' && $this->activeOwnerCount() <= 1) {
             return back()->with('error', 'The last active super-admin cannot be disabled.');
         }
 
-        if (!empty($validated['password'])) {
-            $validated['password'] = Hash::make($validated['password']);
-        } else {
-            unset($validated['password']);
+        $isOwnerRole = in_array($newRole, ['owner', 'super_admin'], true);
+        $isResellerRole = str_starts_with($newRole, 'reseller_');
+
+        $payload = [
+            'name' => trim($validated['name']),
+            'email' => strtolower(trim($validated['email'])),
+            'phone' => $this->nullableTrim($validated['phone'] ?? null),
+            'tenant_id' => $validated['tenant_id'] ?? null,
+            'reseller_id' => $isResellerRole ? ($validated['reseller_id'] ?? null) : null,
+            'role' => $newRole,
+            'status' => $newStatus,
+            'owner_capabilities' => $this->resolveOwnerCapabilities($request, $newRole),
+        ];
+
+        $shouldRevokeSessions = $newStatus !== 'active' && $user->status === 'active';
+
+        if (! empty($validated['password'])) {
+            $payload['password'] = Hash::make($validated['password']);
+            $shouldRevokeSessions = true;
         }
 
-        $validated['owner_capabilities'] = $user->isOwner()
-            ? array_values(array_unique($validated['owner_capabilities'] ?? []))
-            : null;
-        $user->update($validated);
+        if ($shouldRevokeSessions) {
+            $payload['remember_token'] = Str::random(60);
+        }
+
+        $user->update($payload);
+
+        if ($shouldRevokeSessions && ! $isSelf) {
+            $this->revokeUserSessions($user->id);
+        }
 
         $this->auditService->log(
             $user->tenant_id,
             'user_updated',
             "Updated user profile for '{$user->name}' ({$user->email}).",
-            ['user_id' => $user->id, 'role' => $user->role, 'status' => $user->status]
+            [
+                'user_id' => $user->id,
+                'role' => $user->role,
+                'status' => $user->status,
+                'tenant_id' => $user->tenant_id,
+                'reseller_id' => $user->reseller_id,
+                'owner_capabilities_mode' => $isOwnerRole ? ($user->owner_capabilities === null ? 'full' : 'custom') : null,
+            ]
         );
 
         return redirect()->route('owner.users.index')->with('success', "User '{$user->name}' updated successfully.");
@@ -178,13 +284,29 @@ class OwnerUserController extends Controller
      */
     public function resetPassword(Request $request, User $user)
     {
-        $request->validate([
-            'password' => ['required', 'string', 'min:6'],
+        $validator = Validator::make($request->all(), [
+            'password' => ['required', 'string', 'min:8'],
         ]);
+
+        if ($validator->fails()) {
+            if ($request->wantsJson() || $request->ajax() || str_contains($request->header('Accept', ''), 'json')) {
+                return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
+            }
+
+            return redirect()->route('owner.users.index')
+                ->withErrors($validator)
+                ->with('user_modal', 'reset_password')
+                ->with('user_modal_id', $user->id);
+        }
 
         $user->update([
             'password' => Hash::make($request->password),
+            'remember_token' => Str::random(60),
         ]);
+
+        if ($user->id !== Auth::id()) {
+            $this->revokeUserSessions($user->id);
+        }
 
         $this->auditService->log(
             $user->tenant_id,
@@ -221,7 +343,15 @@ class OwnerUserController extends Controller
         }
 
         $newStatus = $user->status === 'active' ? 'inactive' : 'active';
-        $user->update(['status' => $newStatus]);
+        $updates = ['status' => $newStatus];
+        if ($newStatus !== 'active') {
+            $updates['remember_token'] = Str::random(60);
+        }
+        $user->update($updates);
+
+        if ($newStatus !== 'active') {
+            $this->revokeUserSessions($user->id);
+        }
 
         $this->auditService->log(
             $user->tenant_id,
@@ -260,6 +390,8 @@ class OwnerUserController extends Controller
         $userEmail = $user->email;
         $tenantId = $user->tenant_id;
 
+        $this->revokeUserSessions($user->id);
+
         $this->auditService->log(
             $tenantId,
             'user_deleted',
@@ -272,29 +404,8 @@ class OwnerUserController extends Controller
         return redirect()->route('owner.users.index')->with('success', "User '{$userName}' ({$userEmail}) was removed successfully.");
     }
 
-    private function allowedRoles(): array
-    {
-        return [
-            'owner', 'super_admin', 'isp_admin', 'isp_manager', 'isp_technician',
-            'isp_collector', 'technician', 'collector', 'reseller_admin',
-            'reseller_manager', 'reseller_technician', 'reseller_collector',
-        ];
-    }
-
-    private function isProtectedOwner(User $user): bool
-    {
-        return in_array($user->role, ['owner', 'super_admin'], true);
-    }
-
-    private function activeOwnerCount(): int
-    {
-        return User::whereIn('role', ['owner', 'super_admin'])
-            ->where('status', 'active')
-            ->count();
-    }
-
     /**
-     * Impersonate / Direct login as any user.
+     * Impersonate / Direct login as any active user.
      */
     public function impersonate(User $user)
     {
@@ -304,6 +415,10 @@ class OwnerUserController extends Controller
 
         if ($user->id === Auth::id()) {
             return back()->with('info', 'You are already logged in as this user.');
+        }
+
+        if ($user->status !== 'active') {
+            return back()->with('error', 'Cannot impersonate an inactive or suspended user account.');
         }
 
         $this->auditService->log(
@@ -337,5 +452,102 @@ class OwnerUserController extends Controller
 
         $roleTitle = $user->role_badge['label'] ?? $user->role;
         return redirect()->route('tenant.dashboard')->with('success', "Logged in as {$user->name} ({$roleTitle}).");
+    }
+
+    private function validateRoleScope($validator, Request $request, bool $isSelf = false, ?User $editingUser = null): void
+    {
+        $role = (string) $request->input('role', '');
+        $tenantId = $request->input('tenant_id');
+        $resellerId = $request->input('reseller_id');
+        $isOwnerRole = in_array($role, ['owner', 'super_admin'], true);
+        $isResellerRole = str_starts_with($role, 'reseller_');
+
+        if (! $isOwnerRole && $role !== '' && empty($tenantId)) {
+            $validator->errors()->add('tenant_id', __('Organization / Tenant is required for non-owner roles.'));
+        }
+
+        if ($isResellerRole) {
+            if (empty($resellerId)) {
+                $validator->errors()->add('reseller_id', __('Please select a Sub-ISP / Reseller for reseller roles.'));
+            } elseif (! empty($tenantId)) {
+                $matches = TenantReseller::where('id', (int) $resellerId)
+                    ->where('tenant_id', (int) $tenantId)
+                    ->exists();
+                if (! $matches) {
+                    $validator->errors()->add('reseller_id', __('Selected reseller does not belong to the chosen organization.'));
+                }
+            }
+        }
+
+        if ($isOwnerRole) {
+            $mode = (string) $request->input('owner_capability_mode', 'custom');
+            $caps = array_values(array_unique((array) $request->input('owner_capabilities', [])));
+            $actorIsFullOwner = Auth::user()?->owner_capabilities === null;
+
+            if ($mode === 'full' && ! $actorIsFullOwner) {
+                $validator->errors()->add('owner_capability_mode', __('Only a full unrestricted Platform Owner can grant full access.'));
+            }
+
+            if ($mode === 'custom' && empty($caps)) {
+                $validator->errors()->add('owner_capabilities', __('Select at least one capability when using Custom Capabilities mode.'));
+            }
+
+            if ($isSelf && $mode === 'custom' && ! in_array('users.update', $caps, true)) {
+                $validator->errors()->add('owner_capabilities', __('You cannot remove users.update from your own account.'));
+            }
+        }
+    }
+
+    private function resolveOwnerCapabilities(Request $request, string $newRole): ?array
+    {
+        if (! in_array($newRole, ['owner', 'super_admin'], true)) {
+            return null;
+        }
+
+        $mode = (string) $request->input('owner_capability_mode', 'custom');
+        if ($mode === 'full' && Auth::user()?->owner_capabilities === null) {
+            return null;
+        }
+
+        return array_values(array_unique(array_filter((array) $request->input('owner_capabilities', []))));
+    }
+
+    private function revokeUserSessions(int $userId): void
+    {
+        try {
+            if (Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $userId)->delete();
+            }
+        } catch (\Throwable) {
+            // Silently skip if session storage is non-database
+        }
+    }
+
+    private function nullableTrim(?string $value): ?string
+    {
+        $trimmed = trim((string) $value);
+
+        return $trimmed !== '' ? $trimmed : null;
+    }
+
+    private function allowedRoles(): array
+    {
+        return [
+            'owner', 'super_admin', 'isp_admin', 'isp_manager', 'isp_noc', 'isp_support',
+            'isp_lineman', 'isp_technician', 'technician', 'isp_collector', 'collector',
+            'reseller_admin', 'reseller_manager', 'reseller_technician', 'reseller_collector',
+        ];
+    }
+
+    private function isProtectedOwner(User $user): bool
+    {
+        return in_array($user->role, ['owner', 'super_admin'], true);
+    }
+
+    private function activeOwnerCount(): int
+    {
+        return User::whereIn('role', ['owner', 'super_admin'])
+            ->where('status', 'active')
+            ->count();
     }
 }

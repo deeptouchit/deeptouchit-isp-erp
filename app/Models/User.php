@@ -183,6 +183,11 @@ class User extends Authenticatable
         }
 
         return match ($this->role) {
+            'owner', 'super_admin' => [
+                'label' => __('Platform Owner'),
+                'class' => 'bg-purple-50 text-purple-700 border-purple-200',
+                'icon' => 'fa-crown',
+            ],
             'isp_admin' => [
                 'label' => __('Super Admin'),
                 'class' => 'bg-purple-50 text-purple-700 border-purple-200',
