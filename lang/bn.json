@@ -8637,5 +8637,6 @@
     "All Events": "সব ইভেন্ট",
     "Sender ID": "সেন্ডার আইডি",
     "No SMS logs found.": "কোনো এসএমএস লগ পাওয়া যায়নি।",
-    "Search phone, type or message...": "নম্বর, ধরন বা মেসেজ খুঁজুন..."
+    "Search phone, type or message...": "নম্বর, ধরন বা মেসেজ খুঁজুন...",
+    "Logs & Audit": "লগ ও অডিট"
 }

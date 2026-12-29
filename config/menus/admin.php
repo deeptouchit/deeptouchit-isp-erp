@@ -654,7 +654,7 @@ return [
         'title'       => 'Settings & Admin',
         'icon'        => 'fas fa-gear',
         'color'       => 'slate',
-        'active'      => ['tenant.settings.profile*', 'tenant.settings.portal*', 'tenant.settings.faqs*', 'tenant.settings.offers.*', 'tenant.settings.sms*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation*', 'tenant.settings.backup*'],
+        'active'      => ['tenant.settings.profile*', 'tenant.settings.portal*', 'tenant.settings.faqs*', 'tenant.settings.offers.*', 'tenant.settings.sms-gateway*', 'tenant.settings.whatsapp.*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation', 'tenant.settings.automation.print', 'tenant.settings.backup*'],
         'permissions' => ['settings.profile_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access', 'settings.backup_access'],
         'keywords'    => 'system settings administration company profile sms whatsapp gateway automation auto-cut backup maintenance',
         'children'    => [
@@ -705,22 +705,6 @@ return [
                 'keywords'           => 'whatsapp gateway qr scan baileys auto notifications',
             ],
             [
-                'title'              => 'SMS Logs',
-                'route'              => 'tenant.settings.sms-logs',
-                'active'             => ['tenant.settings.sms-logs*'],
-                'permission'         => 'settings.sms_access',
-                'matrix_permissions' => ['settings.sms_access', 'settings.sms_gateway'],
-                'keywords'           => 'sms delivery logs history sent failed parts',
-            ],
-            [
-                'title'              => 'WhatsApp Logs',
-                'route'              => 'tenant.settings.whatsapp-logs',
-                'active'             => ['tenant.settings.whatsapp-logs*'],
-                'permission'         => 'settings.sms_access',
-                'matrix_permissions' => ['settings.sms_access', 'settings.sms_gateway'],
-                'keywords'           => 'whatsapp delivery logs history sent failed skipped',
-            ],
-            [
                 'title'              => 'Payment Gateways',
                 'route'              => 'tenant.settings.payment-gateways',
                 'active'             => ['tenant.settings.payment-gateways*'],
@@ -735,14 +719,6 @@ return [
                 'permission'         => 'settings.automation_access',
                 'matrix_permissions' => ['settings.automation_access', 'settings.automation', 'settings.automation_manage', 'settings.automation_run'],
                 'keywords'           => 'automation auto-cut rules auto suspend non-paid users grace days setting cron billing',
-            ],
-            [
-                'title'              => 'Automation Logs',
-                'route'              => 'tenant.settings.automation.logs',
-                'active'             => ['tenant.settings.automation.logs*'],
-                'permission'         => 'settings.automation_access',
-                'matrix_permissions' => ['settings.automation_access', 'settings.automation', 'settings.automation_manage'],
-                'keywords'           => 'automation execution logs cron history',
             ],
             [
                 'title'              => 'Backup & Restore',
@@ -760,9 +736,9 @@ return [
         'title'       => 'User & Access Control',
         'icon'        => 'fas fa-user-shield',
         'color'       => 'slate',
-        'active'      => ['tenant.settings.permissions*', 'tenant.settings.rbac*', 'tenant.settings.audit*', 'tenant.users*'],
-        'permissions' => ['settings.permissions_access', 'settings.roles_access', 'settings.assignments_access', 'users.access', 'settings.audit_access'],
-        'keywords'    => 'user access management security roles permissions assignment users list staff members audit trail activity logs telemetry',
+        'active'      => ['tenant.settings.permissions*', 'tenant.settings.rbac*', 'tenant.users*'],
+        'permissions' => ['settings.permissions_access', 'settings.roles_access', 'settings.assignments_access', 'users.access'],
+        'keywords'    => 'user access management security roles permissions assignment users list staff members',
         'children'    => [
             [
                 'title'              => 'Permissions',
@@ -796,6 +772,42 @@ return [
                 'keywords'           => 'users list login accounts passwords role assignment status',
                 'permission'         => 'users.access',
             ],
+        ],
+    ],
+
+    // 15. Logs & Audit
+    [
+        'title'       => 'Logs & Audit',
+        'icon'        => 'fas fa-clock-rotate-left',
+        'color'       => 'slate',
+        'active'      => ['tenant.settings.sms-logs*', 'tenant.settings.whatsapp-logs*', 'tenant.settings.automation.logs*', 'tenant.settings.audit*'],
+        'permissions' => ['settings.sms_access', 'settings.automation_access', 'settings.audit_access'],
+        'keywords'    => 'logs audit trail sms logs whatsapp logs automation logs activity history',
+        'children'    => [
+            [
+                'title'              => 'SMS Logs',
+                'route'              => 'tenant.settings.sms-logs',
+                'active'             => ['tenant.settings.sms-logs*'],
+                'permission'         => 'settings.sms_access',
+                'matrix_permissions' => ['settings.sms_access', 'settings.sms_gateway'],
+                'keywords'           => 'sms delivery logs history sent failed parts',
+            ],
+            [
+                'title'              => 'WhatsApp Logs',
+                'route'              => 'tenant.settings.whatsapp-logs',
+                'active'             => ['tenant.settings.whatsapp-logs*'],
+                'permission'         => 'settings.sms_access',
+                'matrix_permissions' => ['settings.sms_access', 'settings.sms_gateway'],
+                'keywords'           => 'whatsapp delivery logs history sent failed skipped',
+            ],
+            [
+                'title'              => 'Automation Logs',
+                'route'              => 'tenant.settings.automation.logs',
+                'active'             => ['tenant.settings.automation.logs*'],
+                'permission'         => 'settings.automation_access',
+                'matrix_permissions' => ['settings.automation_access', 'settings.automation', 'settings.automation_manage'],
+                'keywords'           => 'automation execution logs cron history',
+            ],
             [
                 'title'              => 'Activity & Audit Trail',
                 'route'              => 'tenant.settings.audit-logs',
@@ -807,7 +819,7 @@ return [
         ],
     ],
 
-    // 15. My Profile
+    // 16. My Profile
     [
         'title'    => 'My Profile',
         'route'    => 'tenant.profile',
