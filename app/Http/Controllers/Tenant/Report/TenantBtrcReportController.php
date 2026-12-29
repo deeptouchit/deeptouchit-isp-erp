@@ -190,7 +190,7 @@ class TenantBtrcReportController extends Controller
                 if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
                     $parsedFrom->startOfDay();
                 }
-                $natQuery->where('logged_at', '>=', $parsedFrom->utc());
+                $natQuery->where('logged_at', '>=', $parsedFrom->utc()->format('Y-m-d H:i:s'));
             }
             if ($dateTo !== '') {
                 $parsedTo = Carbon::parse($dateTo, 'Asia/Dhaka');
@@ -199,11 +199,13 @@ class TenantBtrcReportController extends Controller
                 } elseif (preg_match('/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}$/', $dateTo)) {
                     $parsedTo->endOfMinute();
                 }
-                $natQuery->where('logged_at', '<=', $parsedTo->utc());
+                $natQuery->where('logged_at', '<=', $parsedTo->utc()->format('Y-m-d H:i:s'));
             }
             $natLogs = $natQuery->orderByDesc('logged_at')->paginate($perPage)->withQueryString()->through(fn (IpConnectionLog $log) => [
                 'id' => $log->id,
-                'timestamp' => $log->logged_at ? $log->logged_at->timezone('Asia/Dhaka')->format('d-m-Y H:i:s') : '-',
+                'timestamp' => ($rawLoggedAt = $log->getRawOriginal('logged_at'))
+                    ? Carbon::parse($rawLoggedAt, 'UTC')->timezone('Asia/Dhaka')->format('d-m-Y H:i:s')
+                    : '-',
                 'username' => $log->pppoe_username,
                 'private_source' => $log->private_ip . ':' . $log->private_port,
                 'public_source' => $log->public_ip . ':' . $log->public_port,
@@ -257,7 +259,7 @@ class TenantBtrcReportController extends Controller
             ? IpConnectionLog::where('tenant_id', $tenant->id)->max('logged_at')
             : null;
         $todayLogsCount = $tenant->ip_log_enabled
-            ? IpConnectionLog::where('tenant_id', $tenant->id)->where('logged_at', '>=', now()->startOfDay())->count()
+            ? IpConnectionLog::where('tenant_id', $tenant->id)->where('logged_at', '>=', now('Asia/Dhaka')->startOfDay()->utc()->format('Y-m-d H:i:s'))->count()
             : 0;
 
         $logServerHealth = [
@@ -359,7 +361,7 @@ class TenantBtrcReportController extends Controller
                 if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
                     $parsedFrom->startOfDay();
                 }
-                $natQuery->where('logged_at', '>=', $parsedFrom->utc());
+                $natQuery->where('logged_at', '>=', $parsedFrom->utc()->format('Y-m-d H:i:s'));
             }
             if ($dateTo !== '') {
                 $parsedTo = Carbon::parse($dateTo, 'Asia/Dhaka');
@@ -368,7 +370,7 @@ class TenantBtrcReportController extends Controller
                 } elseif (preg_match('/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}$/', $dateTo)) {
                     $parsedTo->endOfMinute();
                 }
-                $natQuery->where('logged_at', '<=', $parsedTo->utc());
+                $natQuery->where('logged_at', '<=', $parsedTo->utc()->format('Y-m-d H:i:s'));
             }
 
             $headers = [
@@ -392,7 +394,9 @@ class TenantBtrcReportController extends Controller
                 $natQuery->orderByDesc('logged_at')->chunk(1000, function ($rows) use ($handle) {
                     foreach ($rows as $row) {
                         fputcsv($handle, [
-                            $row->logged_at ? $row->logged_at->timezone('Asia/Dhaka')->format('d-m-Y H:i:s') : '',
+                            ($rawLoggedAt = $row->getRawOriginal('logged_at'))
+                                ? Carbon::parse($rawLoggedAt, 'UTC')->timezone('Asia/Dhaka')->format('d-m-Y H:i:s')
+                                : '',
                             $row->pppoe_username,
                             $row->protocol,
                             $row->private_ip,
