@@ -18,6 +18,8 @@
 
 @section('content')
 @php
+    $canManageSecurity = auth()->user()?->owner_capabilities === null
+        || in_array('security.manage', auth()->user()->owner_capabilities, true);
     $securityMoreCount = (request()->filled('event_type') ? 1 : 0)
         + (request()->filled('actor_type') ? 1 : 0)
         + (request()->filled('start_date') ? 1 : 0)
@@ -26,7 +28,7 @@
 <div x-data="securityAuditLogsPage()"
      @scroll.window="closeMenu()"
      @resize.window="closeMenu()"
-     @keydown.escape.window="closeMenu(); detailsOpen = false"
+     @keydown.escape.window="closeMenu(); detailsOpen = false; clearModalOpen = false"
      class="space-y-2.5">
 
     {{-- Compact Header Card (AGENTS.md §3) --}}
@@ -37,7 +39,7 @@
             </span>
             <h1 class="text-sm font-bold text-slate-800 whitespace-nowrap truncate">{{ __('Security Audit Logs') }}</h1>
         </div>
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        <div class="grid {{ $canManageSecurity ? 'grid-cols-3' : 'grid-cols-2' }} sm:flex sm:items-center gap-1.5 sm:gap-2">
             <a href="{{ route('owner.security.index') }}"
                class="h-[32px] px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
                 <i class="fas fa-sliders text-[10px]" aria-hidden="true"></i>
@@ -48,6 +50,14 @@
                 <i class="fas fa-arrows-rotate text-[10px]" aria-hidden="true"></i>
                 <span>{{ __('Refresh') }}</span>
             </a>
+            @if($canManageSecurity)
+                <button type="button"
+                        @click="clearModalOpen = true"
+                        class="h-[32px] px-2.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer">
+                    <i class="fas fa-trash-can text-[10px]" aria-hidden="true"></i>
+                    <span>{{ __('Clear Logs') }}</span>
+                </button>
+            @endif
         </div>
     </div>
 
@@ -274,6 +284,91 @@
             </div>
         </div>
     </div>
+
+    @if($canManageSecurity)
+    {{-- Clear Logs Modal (Day-to-Day / Monthly / Yearly / Retention, AGENTS.md §7) --}}
+    <div x-show="clearModalOpen"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+        <div @click.outside="clearModalOpen = false" class="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-trash-can text-rose-600 text-xs" aria-hidden="true"></i>
+                    <h2 class="text-xs font-bold text-slate-800">{{ __('Clear Security Audit Logs') }}</h2>
+                </div>
+                <button type="button" @click="clearModalOpen = false" aria-label="Close" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer">
+                    <i class="fas fa-xmark text-xs" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form action="{{ route('owner.security.audit-logs.clear') }}" method="POST" novalidate class="p-4 space-y-3 text-xs">
+                @csrf
+                @method('DELETE')
+                <div>
+                    <label for="clear-scope" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                        {{ __('Clear Option') }} <span class="text-rose-500">*</span>
+                    </label>
+                    <select id="clear-scope" name="scope" x-model="clearScope" class="w-full h-[34px] px-2.5 rounded-md border @error('scope') border-rose-500 @else border-slate-300 @enderror bg-slate-50 focus:bg-white text-xs focus:outline-none focus:ring-1 focus:ring-rose-500">
+                        <option value="date_range">{{ __('Day to Day (Date Range)') }}</option>
+                        <option value="monthly">{{ __('Specific Month') }}</option>
+                        <option value="yearly">{{ __('Specific Year') }}</option>
+                        <option value="older_30_days">{{ __('Older than 30 Days') }}</option>
+                        <option value="older_365_days">{{ __('Older than 365 Days') }}</option>
+                        <option value="all">{{ __('All Security Logs') }}</option>
+                    </select>
+                    @error('scope')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                </div>
+
+                <div x-show="clearScope === 'date_range'" x-cloak class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="clear-start-date" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                            {{ __('From Date') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <input id="clear-start-date" type="date" name="start_date" value="{{ old('start_date') }}" class="w-full h-[34px] px-2.5 rounded-md border @error('start_date') border-rose-500 @else border-slate-300 @enderror bg-slate-50 focus:bg-white text-xs">
+                        @error('start_date')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label for="clear-end-date" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                            {{ __('To Date') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <input id="clear-end-date" type="date" name="end_date" value="{{ old('end_date') }}" class="w-full h-[34px] px-2.5 rounded-md border @error('end_date') border-rose-500 @else border-slate-300 @enderror bg-slate-50 focus:bg-white text-xs">
+                        @error('end_date')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+
+                <div x-show="clearScope === 'monthly'" x-cloak>
+                    <label for="clear-month" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                        {{ __('Select Month') }} <span class="text-rose-500">*</span>
+                    </label>
+                    <input id="clear-month" type="month" name="month" value="{{ old('month', now()->subMonth()->format('Y-m')) }}" class="w-full h-[34px] px-2.5 rounded-md border @error('month') border-rose-500 @else border-slate-300 @enderror bg-slate-50 focus:bg-white text-xs font-mono">
+                    @error('month')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                </div>
+
+                <div x-show="clearScope === 'yearly'" x-cloak>
+                    <label for="clear-year" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                        {{ __('Select Year') }} <span class="text-rose-500">*</span>
+                    </label>
+                    <input id="clear-year" type="number" name="year" min="2020" max="2100" value="{{ old('year', now()->subYear()->year) }}" class="w-full h-[34px] px-2.5 rounded-md border @error('year') border-rose-500 @else border-slate-300 @enderror bg-slate-50 focus:bg-white text-xs font-mono">
+                    @error('year')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                </div>
+
+                <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-2">
+                    <i class="fas fa-triangle-exclamation mr-1" aria-hidden="true"></i>
+                    {{ __('Matching logs will be permanently deleted. This clear action itself will be recorded in the audit log.') }}
+                </p>
+
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" @click="clearModalOpen = false" class="h-[34px] px-3.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                        {{ __('Cancel') }}
+                    </button>
+                    <button type="submit" class="h-[34px] px-3.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                        <i class="fas fa-trash-can text-[10px]" aria-hidden="true"></i>
+                        <span>{{ __('Delete Logs') }}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endif
 </div>
 @endsection
 
@@ -284,6 +379,8 @@ function securityAuditLogsPage() {
         searchQuery: @js(request('search', '')),
         menuOpen: false,
         detailsOpen: false,
+        clearModalOpen: {{ $errors->hasAny(['scope', 'start_date', 'end_date', 'month', 'year']) ? 'true' : 'false' }},
+        clearScope: @js(old('scope', 'date_range')),
         selected: null,
         menuPos: { top: 0, right: 0 },
         openMenu(event, payload) {

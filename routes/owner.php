@@ -304,6 +304,8 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:backups.view')->name('security.archives');
         Route::get('/security/audit-logs', [OwnerSecurityBackupController::class, 'auditLogs'])
             ->middleware('owner.capability:security.view')->name('security.audit-logs');
+        Route::delete('/security/audit-logs/clear', [OwnerSecurityBackupController::class, 'clearAuditLogs'])
+            ->middleware(['owner.capability:security.manage', 'throttle:10,1'])->name('security.audit-logs.clear');
         Route::get('/security-backup', [OwnerSecurityBackupController::class, 'index'])
             ->middleware('owner.capability:security.view')->name('security-backup.index');
         Route::post('/security-backup', [OwnerSecurityBackupController::class, 'update'])

@@ -210,6 +210,62 @@ class OwnerSecurityBackupController extends Controller
         ]);
     }
 
+    public function clearAuditLogs(Request $request)
+    {
+        $validated = $request->validate([
+            'scope' => ['required', 'in:date_range,monthly,yearly,older_30_days,older_365_days,all'],
+            'start_date' => ['required_if:scope,date_range', 'nullable', 'date'],
+            'end_date' => ['required_if:scope,date_range', 'nullable', 'date', 'after_or_equal:start_date'],
+            'month' => ['required_if:scope,monthly', 'nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'year' => ['required_if:scope,yearly', 'nullable', 'integer', 'min:2020', 'max:2100'],
+        ]);
+
+        $scope = $validated['scope'];
+        $query = SecurityAuditLog::query();
+        $rangeLabel = '';
+
+        if ($scope === 'date_range') {
+            $query->whereDate('created_at', '>=', $validated['start_date'])
+                ->whereDate('created_at', '<=', $validated['end_date']);
+            $rangeLabel = "{$validated['start_date']} to {$validated['end_date']}";
+        } elseif ($scope === 'monthly') {
+            [$year, $month] = explode('-', $validated['month']);
+            $query->whereYear('created_at', (int) $year)
+                ->whereMonth('created_at', (int) $month);
+            $rangeLabel = "Month {$validated['month']}";
+        } elseif ($scope === 'yearly') {
+            $query->whereYear('created_at', (int) $validated['year']);
+            $rangeLabel = "Year {$validated['year']}";
+        } elseif ($scope === 'older_30_days') {
+            $cutoff = now()->subDays(30)->startOfDay();
+            $query->where('created_at', '<', $cutoff);
+            $rangeLabel = 'Older than 30 days (before ' . $cutoff->format('Y-m-d') . ')';
+        } elseif ($scope === 'older_365_days') {
+            $cutoff = now()->subDays(365)->startOfDay();
+            $query->where('created_at', '<', $cutoff);
+            $rangeLabel = 'Older than 365 days (before ' . $cutoff->format('Y-m-d') . ')';
+        } else {
+            $rangeLabel = 'All logs';
+        }
+
+        $deleted = $query->delete();
+
+        $this->securityLogService->log(
+            eventType: 'security_audit_logs_cleared',
+            description: "Cleared {$deleted} security audit log record(s) ({$rangeLabel}).",
+            severity: 'warning',
+            details: [
+                'scope' => $scope,
+                'range' => $rangeLabel,
+                'deleted_count' => $deleted,
+            ],
+            status: 'resolved'
+        );
+
+        return redirect()->route('owner.security.audit-logs')
+            ->with('success', "Cleared {$deleted} security audit log(s) ({$rangeLabel}).");
+    }
+
     public function update(Request $request)
     {
         $validated = $request->validate([
