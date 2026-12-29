@@ -183,7 +183,12 @@
                     <i class="fas fa-robot text-purple-600 text-[11px]" aria-hidden="true"></i>
                     Bot Defense (reCAPTCHA / Turnstile)
                 </span>
-                <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-sm">Not enforced yet</span>
+                @php $captchaProvider = $settings['captcha_provider'] ?? 'disabled'; @endphp
+                @if($captchaProvider === 'disabled')
+                    <span class="text-[10px] font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-sm">Disabled</span>
+                @else
+                    <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-sm">Active: {{ str_replace('_', ' ', ucfirst($captchaProvider)) }}</span>
+                @endif
             </div>
             <div class="p-3.5 space-y-3 text-xs">
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-3">

@@ -41,6 +41,11 @@ class PublicTrialController extends Controller
             'email' => Str::lower(trim((string) $request->input('email'))),
         ]);
 
+        $captchaCheck = app(\App\Services\Security\CaptchaService::class)->verify($request, 'register');
+        if (!$captchaCheck['ok']) {
+            return back()->withErrors([$captchaCheck['field'] => $captchaCheck['message']])->withInput($request->except(['password', 'password_confirmation']));
+        }
+
         $validated = $request->validate([
             'company_name' => ['required', 'string', 'max:255'],
             'admin_name' => ['required', 'string', 'max:255'],

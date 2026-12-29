@@ -181,6 +181,8 @@
                         </label>
                     </div>
 
+                    <x-security.captcha-widget context="login" />
+
                     <button type="submit" :disabled="submitting"
                             class="owner-login-submit w-full h-[42px] rounded-lg text-white text-sm font-bold flex items-center justify-center gap-2 transition disabled:opacity-70 disabled:cursor-not-allowed">
                         <template x-if="!submitting">

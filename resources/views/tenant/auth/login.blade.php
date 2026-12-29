@@ -148,6 +148,8 @@
                     </label>
                 </div>
 
+                <x-security.captcha-widget context="login" />
+
                 <!-- Submit Button -->
                 <button type="submit" class="w-full py-2 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
                     <i class="fas fa-sign-in-alt text-[11px]"></i>

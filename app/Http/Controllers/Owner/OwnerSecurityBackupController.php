@@ -241,6 +241,21 @@ class OwnerSecurityBackupController extends Controller
             return back()->withErrors($ipErrors)->withInput($request->except(['recaptcha_secret_key', 'backup_s3_secret']));
         }
 
+        // Require site/secret keys when enabling external captcha providers
+        if (in_array($validated['captcha_provider'], ['cloudflare_turnstile', 'recaptcha_v3'], true)) {
+            $captchaErrors = [];
+            if (blank($validated['recaptcha_site_key'] ?? null)) {
+                $captchaErrors['recaptcha_site_key'] = 'Site key is required for the selected captcha provider.';
+            }
+            $existingSecret = (string) Setting::get('recaptcha_secret_key', '', null);
+            if (blank($validated['recaptcha_secret_key'] ?? null) && blank($existingSecret)) {
+                $captchaErrors['recaptcha_secret_key'] = 'Secret key is required for the selected captcha provider.';
+            }
+            if ($captchaErrors !== []) {
+                return back()->withErrors($captchaErrors)->withInput($request->except(['recaptcha_secret_key', 'backup_s3_secret']));
+            }
+        }
+
         $validated['owner_ip_whitelist'] = implode("\n", $whitelist);
         $validated['banned_ip_list'] = implode("\n", $banned);
 

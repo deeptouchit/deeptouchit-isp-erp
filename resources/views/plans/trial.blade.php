@@ -116,6 +116,8 @@
                         </div>
                     </div>
 
+                    <x-security.captcha-widget context="register" />
+
                     <button type="submit" :disabled="submitting" class="public-btn-primary w-full h-11 text-sm disabled:opacity-70">
                         <span x-show="!submitting">OTP পাঠিয়ে ভেরিফাই করুন <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></span>
                         <span x-show="submitting" x-cloak><i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> OTP পাঠানো হচ্ছে...</span>

@@ -297,6 +297,10 @@
                 @enderror
             </div>
 
+            <div style="margin-bottom:14px;">
+                <x-security.captcha-widget context="password_reset" />
+            </div>
+
             <button type="submit" id="forgotSubmitBtn" class="cpa-submit">
                 <span class="cpa-spinner" aria-hidden="true"></span>
                 <span id="forgotSubmitText">{{ __('রিসেট লিংক পাঠান') }}</span>

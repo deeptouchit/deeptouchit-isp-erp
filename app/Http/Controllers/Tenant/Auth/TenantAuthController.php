@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantActivityLog;
+use App\Services\Security\CaptchaService;
 use App\Services\Security\SecurityLogService;
 use App\Services\Security\SecurityPolicyService;
 use Illuminate\Http\Request;
@@ -17,7 +18,8 @@ class TenantAuthController extends Controller
 {
     public function __construct(
         protected SecurityPolicyService $securityPolicy,
-        protected SecurityLogService $securityLogService
+        protected SecurityLogService $securityLogService,
+        protected CaptchaService $captcha
     ) {}
     /**
      * Display the Single Unified Portal Login Form.
@@ -63,6 +65,11 @@ class TenantAuthController extends Controller
             'email' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
+
+        $captchaCheck = $this->captcha->verify($request, 'login');
+        if (!$captchaCheck['ok']) {
+            throw ValidationException::withMessages([$captchaCheck['field'] => $captchaCheck['message']]);
+        }
 
         $this->ensureIsNotRateLimited($request);
 

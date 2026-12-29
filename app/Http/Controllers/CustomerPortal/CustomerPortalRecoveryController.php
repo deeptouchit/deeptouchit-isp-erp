@@ -23,6 +23,11 @@ class CustomerPortalRecoveryController extends Controller
     public function send(Request $request, Tenant $tenant)
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:190']]);
+
+        $captchaCheck = app(\App\Services\Security\CaptchaService::class)->verify($request, 'password_reset');
+        if (!$captchaCheck['ok']) {
+            return back()->withErrors([$captchaCheck['field'] => $captchaCheck['message']])->onlyInput('email');
+        }
         app(CustomerPortalAuditService::class)->record($tenant, 'CUSTOMER_PORTAL_RECOVERY_REQUESTED');
         $email = mb_strtolower(trim($data['email']));
         $accounts = TenantCustomerAccount::where('tenant_id', $tenant->id)->where('status', 'active')
