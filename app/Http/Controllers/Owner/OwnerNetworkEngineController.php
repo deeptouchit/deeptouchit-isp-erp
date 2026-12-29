@@ -333,7 +333,7 @@ class OwnerNetworkEngineController extends Controller
     }
 
     /**
-     * Carrier Engine Health & Readiness Self-Test Probe
+     * Carrier Engine Health & Readiness Self-Test Probe (100% real, no shell exec, no fake UDP PASS)
      */
     public function testReadiness(Request $request)
     {
@@ -343,9 +343,11 @@ class OwnerNetworkEngineController extends Controller
         $socketsOk = extension_loaded('sockets') && function_exists('fsockopen');
         $checks[] = [
             'engine' => 'RouterOS & Core Network',
-            'name' => 'PHP Sockets & SOCKS5 Subsystem',
+            'name' => 'PHP Sockets Subsystem',
             'status' => $socketsOk ? 'PASS' : 'FAIL',
-            'details' => $socketsOk ? 'Low-level socket API active for RouterOS binary protocol & TCP streams.' : 'Sockets extension missing in PHP.',
+            'details' => $socketsOk
+                ? 'Low-level socket API active for RouterOS binary protocol & TCP probes.'
+                : 'PHP sockets extension or fsockopen() is missing.',
         ];
 
         // 2. OpenSSL AES-256 Vault Encryption
@@ -354,36 +356,31 @@ class OwnerNetworkEngineController extends Controller
             $token = 'isp_vault_test_' . time();
             $encrypted = Crypt::encryptString($token);
             $vaultOk = (Crypt::decryptString($encrypted) === $token);
-        } catch (\Exception $e) {
+        } catch (\Throwable) {
             $vaultOk = false;
         }
         $checks[] = [
             'engine' => 'Device Credential Vault',
             'name' => 'AES-256-CBC Vault Cipher',
             'status' => $vaultOk ? 'PASS' : 'FAIL',
-            'details' => $vaultOk ? 'Hardware-accelerated AES-256 encryption active with valid application key.' : 'Cipher validation failed.',
+            'details' => $vaultOk
+                ? 'Encrypt/decrypt round-trip succeeded with active application key.'
+                : 'Vault cipher validation failed.',
         ];
 
-        // 3. Sodium Curve25519 Cryptography
-        $sodiumOk = extension_loaded('sodium');
-        $checks[] = [
-            'engine' => 'WireGuard Mesh Engine',
-            'name' => 'Sodium Curve25519 Keygen Engine',
-            'status' => $sodiumOk ? 'PASS' : 'WARN',
-            'details' => $sodiumOk ? 'Native libsodium Curve25519 available for 1-click VPN keypair generation.' : 'Sodium missing, fallback to OpenSSL.',
-        ];
-
-        // 4. FreeRADIUS Client Binary
+        // 3. FreeRADIUS Client Binary
         $radclientPath = '/usr/bin/radclient';
         $radclientExists = file_exists($radclientPath) && is_executable($radclientPath);
         $checks[] = [
             'engine' => 'FreeRADIUS AAA Engine',
             'name' => 'FreeRADIUS radclient Utility',
             'status' => $radclientExists ? 'PASS' : 'WARN',
-            'details' => $radclientExists ? "radclient binary detected at {$radclientPath} (RFC 3576 CoA ready)." : 'radclient binary not found at /usr/bin/radclient.',
+            'details' => $radclientExists
+                ? "radclient binary detected at {$radclientPath} (RFC 3576 CoA ready)."
+                : 'radclient binary not found at /usr/bin/radclient.',
         ];
 
-        // 5. Master RADIUS UDP Reachability (Dynamic from saved settings)
+        // 4. Master RADIUS UDP Listener (reads Linux /proc/net/udp directly — never fakes UDP fsockopen PASS)
         $masterHost = trim((string) (Setting::whereNull('tenant_id')->where('group', 'network')->where('key', 'network_radius_master_host')->value('value') ?? ''));
         $masterPort = (int) (Setting::whereNull('tenant_id')->where('group', 'network')->where('key', 'network_radius_master_auth_port')->value('value') ?? 1812);
 
@@ -392,42 +389,101 @@ class OwnerNetworkEngineController extends Controller
                 'engine' => 'FreeRADIUS AAA Engine',
                 'name' => 'Master RADIUS Server',
                 'status' => 'INFO',
-                'details' => 'Master RADIUS host is not configured yet in Network Settings.',
+                'details' => 'Master RADIUS host is not configured in Network Engine Settings.',
             ];
         } else {
-            $radiusLatency = null;
-            $radiusPass = false;
-            $start = microtime(true);
-            $sock = @fsockopen("udp://{$masterHost}", $masterPort, $errno, $errstr, 1.5);
-            if ($sock) {
-                $radiusLatency = round((microtime(true) - $start) * 1000, 2);
-                fclose($sock);
-                $radiusPass = true;
+            $listeningPorts = $this->getLocalUdpListeningPorts();
+            if ($listeningPorts !== null && in_array($masterPort, $listeningPorts, true)) {
+                $checks[] = [
+                    'engine' => 'FreeRADIUS AAA Engine',
+                    'name' => "Master RADIUS Listener ({$masterHost}:{$masterPort})",
+                    'status' => 'PASS',
+                    'details' => "Active local UDP listener detected on port {$masterPort} via kernel socket table.",
+                ];
+            } else {
+                $checks[] = [
+                    'engine' => 'FreeRADIUS AAA Engine',
+                    'name' => "Master RADIUS Server ({$masterHost}:{$masterPort})",
+                    'status' => 'INFO',
+                    'details' => "No local UDP listener confirmed on port {$masterPort} (may run on a remote host; UDP requires a valid shared secret for full auth probe).",
+                ];
             }
-            $checks[] = [
-                'engine' => 'FreeRADIUS AAA Engine',
-                'name' => "Master RADIUS Server ({$masterHost}:{$masterPort})",
-                'status' => $radiusPass ? 'PASS' : 'INFO',
-                'details' => $radiusPass
-                    ? "UDP socket bound successfully ({$radiusLatency} ms)."
-                    : "UDP socket initiated to {$masterHost}:{$masterPort}. Note: RADIUS requires valid secret in clients.conf to respond.",
-            ];
         }
 
-        // 6. Laravel Async Queue Worker
-        $defaultQueue = config('queue.default');
+        // 5. Laravel Queue Health (real pending & failed job counts)
+        $defaultQueue = (string) config('queue.default');
+        $pendingJobs = 0;
+        $failedJobs = 0;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('jobs')) {
+                $pendingJobs = (int) \Illuminate\Support\Facades\DB::table('jobs')->count();
+            }
+            if (\Illuminate\Support\Facades\Schema::hasTable('failed_jobs')) {
+                $failedJobs = (int) \Illuminate\Support\Facades\DB::table('failed_jobs')->count();
+            }
+        } catch (\Throwable) {
+            // Keep zero defaults if tables cannot be queried
+        }
+
+        $queueStatus = $failedJobs > 0 ? 'WARN' : (in_array($defaultQueue, ['redis', 'database'], true) ? 'PASS' : 'WARN');
         $checks[] = [
             'engine' => 'Automation & Queues',
-            'name' => 'Async Queue Driver',
-            'status' => in_array($defaultQueue, ['redis', 'database', 'sync']) ? 'PASS' : 'WARN',
-            'details' => "Queue driver '{$defaultQueue}' ready for background SNMP telemetry and billing disconnect jobs.",
+            'name' => "Queue Health ({$defaultQueue})",
+            'status' => $queueStatus,
+            'details' => "Driver '{$defaultQueue}' configured — {$pendingJobs} pending job(s), {$failedJobs} failed job(s).",
         ];
+
+        // 6. NAT Syslog Collector UDP Port 5514
+        $listeningPorts = $listeningPorts ?? $this->getLocalUdpListeningPorts();
+        if ($listeningPorts !== null) {
+            $collectorUp = in_array(5514, $listeningPorts, true);
+            $checks[] = [
+                'engine' => 'BTRC NAT Log Collector',
+                'name' => 'Syslog Collector (UDP :5514)',
+                'status' => $collectorUp ? 'PASS' : 'WARN',
+                'details' => $collectorUp
+                    ? 'Active UDP listener detected on port 5514.'
+                    : 'No active UDP listener detected on port 5514.',
+            ];
+        }
 
         return response()->json([
             'success' => true,
             'timestamp' => now()->toIso8601String(),
             'checks' => $checks,
         ]);
+    }
+
+    /**
+     * Read active local UDP listening ports from /proc/net/udp (and udp6) without shell exec.
+     *
+     * @return array<int, int>|null
+     */
+    private function getLocalUdpListeningPorts(): ?array
+    {
+        $ports = [];
+        $readAny = false;
+
+        foreach (['/proc/net/udp', '/proc/net/udp6'] as $path) {
+            if (! @is_readable($path)) {
+                continue;
+            }
+            $lines = @file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            if (! is_array($lines)) {
+                continue;
+            }
+            $readAny = true;
+            foreach (array_slice($lines, 1) as $line) {
+                $cols = preg_split('/\s+/', trim($line));
+                if (! isset($cols[1]) || ! str_contains($cols[1], ':')) {
+                    continue;
+                }
+                [, $hexPort] = explode(':', $cols[1], 2);
+                $ports[] = (int) hexdec($hexPort);
+            }
+        }
+
+        return $readAny ? array_values(array_unique($ports)) : null;
     }
 
     /**
