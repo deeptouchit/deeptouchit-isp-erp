@@ -27,59 +27,15 @@ class OwnerSecurityBackupController extends Controller
     {
         $settings = Setting::whereNull('tenant_id')->pluck('value', 'key')->toArray();
 
-        // Ensure backup directories exist
-        $backupDir = storage_path('app/backups');
-        if (!File::exists($backupDir)) {
-            File::makeDirectory($backupDir, 0700, true, true);
-        }
-
-        // List existing backup files
-        $backupFiles = [];
-        $files = File::files($backupDir);
-        foreach ($files as $file) {
-            $filename = $file->getFilename();
-            $backupFiles[] = [
-                'filename' => $filename,
-                'size' => $this->formatSizeUnits($file->getSize()),
-                'bytes' => $file->getSize(),
-                'created_at' => date('d M Y, h:i A', $file->getMTime()),
-                'type' => str_contains($filename, 'full') ? 'Full System' : 'Database SQL',
-                'sha256' => substr(hash_file('sha256', $file->getPathname()), 0, 16) . '...',
-            ];
-        }
-
-        // Sort latest backups first
-        usort($backupFiles, function ($a, $b) {
-            return strcmp($b['filename'], $a['filename']);
-        });
-
-        // Pull Real Security Audit Logs with Filtering
-        $severityFilter = $request->get('severity');
-        $eventFilter = $request->get('event_type');
-
-        $query = SecurityAuditLog::latest();
-        if ($severityFilter) {
-            $query->where('severity', $severityFilter);
-        }
-        if ($eventFilter) {
-            $query->where('event_type', 'like', "%{$eventFilter}%");
-        }
-
-        $auditLogs = $query->paginate(15);
-
-        // Calculate Security Posture Stats
+        // Lightweight KPI counts only (backup archives & audit stream live on their dedicated pages)
         $totalLogsCount = SecurityAuditLog::count();
         $warningCount = SecurityAuditLog::where('severity', 'warning')->count();
         $criticalCount = SecurityAuditLog::whereIn('severity', ['critical', 'alert'])->count();
         $blockedCount = SecurityAuditLog::where('status', 'blocked')->count();
-
-        // Offsite status
         $offsiteEnabled = ($settings['offsite_backup_enabled'] ?? '0') === '1';
 
         return view('owner.security-backup.index', compact(
             'settings',
-            'backupFiles',
-            'auditLogs',
             'totalLogsCount',
             'warningCount',
             'criticalCount',
@@ -129,6 +85,17 @@ class OwnerSecurityBackupController extends Controller
         $backupFiles = [];
 
         if (File::isDirectory($backupDir)) {
+            $checksums = SecurityAuditLog::query()
+                ->where('event_type', 'backup_created')
+                ->latest('id')
+                ->limit(200)
+                ->get(['details'])
+                ->mapWithKeys(function (SecurityAuditLog $log): array {
+                    $file = data_get($log->details, 'filename');
+                    $hash = data_get($log->details, 'checksum') ?: data_get($log->details, 'sha256');
+                    return ($file && $hash) ? [(string) $file => substr((string) $hash, 0, 16) . '...'] : [];
+                });
+
             foreach (File::files($backupDir) as $file) {
                 $filename = $file->getFilename();
                 if (!preg_match(self::ARCHIVE_PATTERN, $filename)) {
@@ -139,7 +106,7 @@ class OwnerSecurityBackupController extends Controller
                     'size' => $this->formatSizeUnits($file->getSize()),
                     'created_at' => date('d M Y, h:i A', $file->getMTime()),
                     'type' => str_contains($filename, 'full') ? 'Full System' : 'Database SQL',
-                    'sha256' => substr(hash_file('sha256', $file->getPathname()), 0, 16) . '...',
+                    'sha256' => $checksums[$filename] ?? '—',
                 ];
             }
         }

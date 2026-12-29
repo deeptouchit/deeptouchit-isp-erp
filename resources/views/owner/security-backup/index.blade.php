@@ -3,488 +3,248 @@
 @section('page-title', 'Security Settings')
 
 @section('content')
-<div class="space-y-4">
-
-    <!-- Global KPI Cards -->
-    <div class="owner-kpi-grid">
-        <x-owner.kpi-card title="SSL / HTTPS" value="Active & Encrypted" icon="fa-lock" theme="emerald" />
-        <x-owner.kpi-card title="Rate Limiter" :value="($settings['max_login_attempts'] ?? '5') . ' Attempts / 15m'" icon="fa-fire" theme="blue" />
-        <x-owner.kpi-card title="2FA Authentication" :value="($settings['enforce_2fa_admins'] ?? '0') == '1' ? 'Enforced' : 'Optional'" icon="fa-key" theme="cyan" />
+<div class="space-y-2.5">
+    {{-- Compact Header Card (AGENTS.md §3) --}}
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-xs p-[5px] sm:px-3.5 sm:py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center shrink-0">
+                <i class="fas fa-shield-halved text-xs" aria-hidden="true"></i>
+            </span>
+            <h1 class="text-sm font-bold text-slate-800 whitespace-nowrap truncate">{{ __('Security Settings') }}</h1>
+        </div>
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <a href="{{ route('owner.security.audit-logs') }}" class="h-[32px] px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+                <i class="fas fa-list-check text-[10px]" aria-hidden="true"></i>
+                <span>{{ __('Audit Logs') }}</span>
+            </a>
+            <a href="{{ route('owner.backup.index') }}" class="h-[32px] px-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+                <i class="fas fa-database text-[10px]" aria-hidden="true"></i>
+                <span>{{ __('Backups') }}</span>
+            </a>
+        </div>
     </div>
 
-    <!-- TAB 1, 2, 3, 4: Security Settings Form -->
-    <form action="{{ route('owner.security-backup.update') }}" method="POST" class="space-y-4">
+    {{-- Global KPI Cards (6 Dynamic Metrics, AGENTS.md §4) --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <x-owner.kpi-card title="SSL / HTTPS" :value="request()->isSecure() ? 'Encrypted' : 'HTTP'" icon="fa-lock" :theme="request()->isSecure() ? 'emerald' : 'amber'" value-class="!font-sans !text-[11px] !font-semibold" />
+        <x-owner.kpi-card title="Rate Limiter" :value="($settings['max_login_attempts'] ?? '5') . ' / ' . ($settings['lockout_duration_minutes'] ?? '15') . 'm'" icon="fa-fire" theme="blue" />
+        <x-owner.kpi-card title="2FA Policy" :value="($settings['enforce_2fa_admins'] ?? '0') === '1' ? 'Enforced' : 'Optional'" icon="fa-key" theme="cyan" value-class="!font-sans !text-[11px] !font-semibold" />
+        <x-owner.kpi-card title="Audit Events" :value="number_format($totalLogsCount)" icon="fa-shield-halved" theme="slate" />
+        <x-owner.kpi-card title="Warnings" :value="number_format($warningCount)" icon="fa-triangle-exclamation" theme="amber" />
+        <x-owner.kpi-card title="Blocked" :value="number_format($blockedCount)" icon="fa-ban" theme="rose" />
+    </div>
+
+    <form action="{{ route('owner.security-backup.update') }}" method="POST" novalidate class="space-y-2.5">
         @csrf
 
-        <!-- TAB 1: Firewall & Access Policy -->
-        <div id="firewall-policy" class="space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                
-                <!-- Brute Force & Rate Limit Card -->
-                <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-                    <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
-                        <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                            <i class="fas fa-ban text-rose-600"></i>
-                            Brute-Force Attack Protection
-                        </span>
-                        <span class="text-[10px] text-slate-400">Rate Limiting</span>
-                    </div>
-
-                    <div class="p-4 space-y-3.5 text-xs">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Max Failed Login Attempts</label>
-                                <input type="number" name="max_login_attempts" value="{{ $settings['max_login_attempts'] ?? '5' }}" placeholder="5" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                                <p class="text-[9.5px] text-slate-400 mt-1">Locks account after consecutive failed attempts</p>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Lockout Duration (Minutes)</label>
-                                <input type="number" name="lockout_duration_minutes" value="{{ $settings['lockout_duration_minutes'] ?? '15' }}" placeholder="15" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                                <p class="text-[9.5px] text-slate-400 mt-1">Duration of temporary login restriction</p>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Session Inactivity Timeout</label>
-                                <select name="session_lifetime_minutes" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500">
-                                    <option value="15" {{ ($settings['session_lifetime_minutes'] ?? '') == '15' ? 'selected' : '' }}>15 Minutes Inactive</option>
-                                    <option value="30" {{ ($settings['session_lifetime_minutes'] ?? '') == '30' ? 'selected' : '' }}>30 Minutes Inactive</option>
-                                    <option value="60" {{ ($settings['session_lifetime_minutes'] ?? '') == '60' ? 'selected' : '' }}>60 Minutes (1 Hour)</option>
-                                    <option value="120" {{ ($settings['session_lifetime_minutes'] ?? '120') == '120' ? 'selected' : '' }}>120 Minutes (Default - 2 Hours)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Concurrent Session Guard</label>
-                                <select name="single_session_enforce" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500">
-                                    <option value="1" {{ ($settings['single_session_enforce'] ?? '0') == '1' ? 'selected' : '' }}>Single Session Only (Strict)</option>
-                                    <option value="0" {{ ($settings['single_session_enforce'] ?? '0') == '0' ? 'selected' : '' }}>Multiple Concurrent Sessions Allowed</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- IP Whitelist & Blacklist Card -->
-                <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-                    <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
-                        <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                            <i class="fas fa-network-wired text-blue-600"></i>
-                            Owner Console IP Whitelist & Blacklist
-                        </span>
-                        <span class="text-[10px] text-slate-400">IP Firewall</span>
-                    </div>
-
-                    <div class="p-4 space-y-3.5 text-xs">
-                        <div>
-                            <div class="flex items-center justify-between mb-1">
-                                <label class="text-[11px] font-semibold text-slate-700">Allowed Owner IP Addresses (Whitelist)</label>
-                                <span class="text-[9.5px] text-blue-600 font-mono">Your Current IP: {{ request()->ip() }}</span>
-                            </div>
-                            <textarea name="owner_ip_whitelist" rows="2" placeholder="e.g. 103.145.23.1&#10;192.168.1.0/24&#10;(Leave blank to allow all IP addresses)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono text-[11px]">{{ $settings['owner_ip_whitelist'] ?? '' }}</textarea>
-                            <p class="text-[9.5px] text-slate-400 mt-1">If populated, owner console is strictly accessible only from these IP ranges.</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Blocked Attacker IP Addresses (Blacklist)</label>
-                            <textarea name="banned_ip_list" rows="2" placeholder="One IP per line (e.g. 185.220.101.42)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-rose-500 font-mono text-[11px] text-rose-700">{{ $settings['banned_ip_list'] ?? '' }}</textarea>
-                            <p class="text-[9.5px] text-slate-400 mt-1">Requests originating from these IPs are immediately rejected with 403 Forbidden.</p>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- TAB 2: 2FA & Password Policy -->
-        <div id="two-factor-policy" class="space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                
-                <!-- 2FA Settings -->
-                <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-                    <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
-                        <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                            <i class="fas fa-key text-indigo-600"></i>
-                            Two-Factor Authentication (2FA)
-                        </span>
-                        <span class="text-[10px] text-slate-400">Authenticator App / SMS</span>
-                    </div>
-
-                    <div class="p-4 space-y-3.5 text-xs">
-                        <div class="p-3 bg-indigo-50/60 rounded-lg border border-indigo-200 space-y-2">
-                            <label class="flex items-start gap-2.5 cursor-pointer">
-                                <input type="checkbox" name="enforce_2fa_admins" value="1" {{ ($settings['enforce_2fa_admins'] ?? '0') == '1' ? 'checked' : '' }} class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 mt-0.5">
-                                <div>
-                                    <span class="font-bold text-slate-800 text-xs">Enforce 2FA for Owner & Admin Accounts</span>
-                                    <p class="text-[10.5px] text-slate-600 mt-0.5">Requires Google Authenticator TOTP token verification on every login.</p>
-                                </div>
-                            </label>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Primary 2FA Method</label>
-                            <select name="primary_2fa_method" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500">
-                                <option value="totp" {{ ($settings['primary_2fa_method'] ?? 'totp') === 'totp' ? 'selected' : '' }}>Google Authenticator / TOTP App (Recommended)</option>
-                                <option value="sms" {{ ($settings['primary_2fa_method'] ?? '') === 'sms' ? 'selected' : '' }}>SMS OTP (Requires active SMS Gateway)</option>
-                                <option value="email" {{ ($settings['primary_2fa_method'] ?? '') === 'email' ? 'selected' : '' }}>Email Verification Code (Requires SMTP)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Trusted Device Duration (Days)</label>
-                            <input type="number" name="trusted_device_days" value="{{ $settings['trusted_device_days'] ?? '30' }}" placeholder="30" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                            <p class="text-[9.5px] text-slate-400 mt-1">Remember this device duration before asking for 2FA token again.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Password Policy -->
-                <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-                    <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
-                        <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                            <i class="fas fa-lock text-emerald-600"></i>
-                            Password Complexity & Expiry Policy
-                        </span>
-                        <span class="text-[10px] text-slate-400">Password Rules</span>
-                    </div>
-
-                    <div class="p-4 space-y-3 text-xs">
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Minimum Password Length</label>
-                            <select name="min_password_length" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                                <option value="8" {{ ($settings['min_password_length'] ?? '8') == '8' ? 'selected' : '' }}>8 Characters (Standard)</option>
-                                <option value="10" {{ ($settings['min_password_length'] ?? '') == '10' ? 'selected' : '' }}>10 Characters (Strong)</option>
-                                <option value="12" {{ ($settings['min_password_length'] ?? '') == '12' ? 'selected' : '' }}>12 Characters (Enterprise High Security)</option>
-                            </select>
-                        </div>
-
-                        <div class="space-y-2 pt-1 border-t border-slate-100">
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="require_mixed_case" value="1" {{ ($settings['require_mixed_case'] ?? '1') == '1' ? 'checked' : '' }} class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                                <span class="text-[11px] text-slate-700 font-medium">Require uppercase and lowercase letters</span>
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="require_numbers_symbols" value="1" {{ ($settings['require_numbers_symbols'] ?? '1') == '1' ? 'checked' : '' }} class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                                <span class="text-[11px] text-slate-700 font-medium">Require numbers and special symbols (@#$%)</span>
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" name="force_password_expiry" value="1" {{ ($settings['force_password_expiry'] ?? '0') == '1' ? 'checked' : '' }} class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                                <span class="text-[11px] text-slate-700 font-medium">Prompt users to change passwords every 90 days</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- TAB 3: Bot Defense & reCAPTCHA / Cloudflare Turnstile -->
-        <div id="bot-defense-policy" class="space-y-4">
-            <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-                <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
+        {{-- Row 1: Firewall & IP Access Policy --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+            <div class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
+                <div class="px-3.5 py-2 flex items-center justify-between bg-slate-50/70 border-b border-slate-200">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <i class="fas fa-robot text-purple-600"></i>
-                        Bot Defense (Google reCAPTCHA v3 & Cloudflare Turnstile)
+                        <i class="fas fa-ban text-rose-600 text-[11px]" aria-hidden="true"></i>
+                        Brute-Force Protection
                     </span>
-                    <span class="text-[10px] text-slate-400">Spam & Bot Shield</span>
+                    <span class="text-[10px] text-slate-400">Rate Limiting</span>
                 </div>
-
-                <div class="p-4 space-y-4 text-xs">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-3.5 space-y-3 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Captcha Provider</label>
-                            <select name="captcha_provider" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500">
-                                <option value="disabled" {{ ($settings['captcha_provider'] ?? 'disabled') === 'disabled' ? 'selected' : '' }}>Disabled</option>
-                                <option value="recaptcha_v3" {{ ($settings['captcha_provider'] ?? '') === 'recaptcha_v3' ? 'selected' : '' }}>Google reCAPTCHA v3 (Invisible)</option>
-                                <option value="cloudflare_turnstile" {{ ($settings['captcha_provider'] ?? '') === 'cloudflare_turnstile' ? 'selected' : '' }}>Cloudflare Turnstile (Privacy-Focused)</option>
-                                <option value="internal_math" {{ ($settings['captcha_provider'] ?? '') === 'internal_math' ? 'selected' : '' }}>Internal Math Challenge (5 + 3 = ?)</option>
-                            </select>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Max Failed Attempts <span class="text-rose-500">*</span></label>
+                            <input type="number" name="max_login_attempts" value="{{ old('max_login_attempts', $settings['max_login_attempts'] ?? '5') }}" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('max_login_attempts') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500 font-mono">
+                            @error('max_login_attempts')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Minimum Passing Score</label>
-                            <select name="recaptcha_min_score" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                                <option value="0.5" {{ ($settings['recaptcha_min_score'] ?? '0.5') == '0.5' ? 'selected' : '' }}>0.5 (Standard - Recommended)</option>
-                                <option value="0.7" {{ ($settings['recaptcha_min_score'] ?? '') == '0.7' ? 'selected' : '' }}>0.7 (Strict - High Bot Traffic)</option>
-                                <option value="0.3" {{ ($settings['recaptcha_min_score'] ?? '') == '0.3' ? 'selected' : '' }}>0.3 (Relaxed)</option>
-                            </select>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Lockout Duration (Min) <span class="text-rose-500">*</span></label>
+                            <input type="number" name="lockout_duration_minutes" value="{{ old('lockout_duration_minutes', $settings['lockout_duration_minutes'] ?? '15') }}" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('lockout_duration_minutes') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500 font-mono">
+                            @error('lockout_duration_minutes')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                     </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Site Key (Public Key)</label>
-                            <input type="text" name="recaptcha_site_key" value="{{ $settings['recaptcha_site_key'] ?? '' }}" placeholder="6LeIxAcTAAAAAJcZVRqyy..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Session Timeout <span class="text-rose-500">*</span></label>
+                            <select name="session_lifetime_minutes" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('session_lifetime_minutes') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500">
+                                <option value="15" @selected((string) old('session_lifetime_minutes', $settings['session_lifetime_minutes'] ?? '120') === '15')>15 Minutes</option>
+                                <option value="30" @selected((string) old('session_lifetime_minutes', $settings['session_lifetime_minutes'] ?? '120') === '30')>30 Minutes</option>
+                                <option value="60" @selected((string) old('session_lifetime_minutes', $settings['session_lifetime_minutes'] ?? '120') === '60')>60 Minutes</option>
+                                <option value="120" @selected((string) old('session_lifetime_minutes', $settings['session_lifetime_minutes'] ?? '120') === '120')>120 Minutes</option>
+                            </select>
+                            @error('session_lifetime_minutes')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Secret Key (Private Key)</label>
-                            <input type="password" name="recaptcha_secret_key" value="{{ $settings['recaptcha_secret_key'] ?? '' }}" placeholder="••••••••••••••••••••••••••••••" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Concurrent Session <span class="text-rose-500">*</span></label>
+                            <select name="single_session_enforce" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('single_session_enforce') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500">
+                                <option value="1" @selected((string) old('single_session_enforce', $settings['single_session_enforce'] ?? '0') === '1')>Single Session Only</option>
+                                <option value="0" @selected((string) old('single_session_enforce', $settings['single_session_enforce'] ?? '0') === '0')>Multiple Sessions Allowed</option>
+                            </select>
+                            @error('single_session_enforce')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                     </div>
+                </div>
+            </div>
 
-                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
-                        <span class="font-bold text-slate-700 text-[11px] block">Protected Endpoints:</span>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-600">
-                            <label class="flex items-center gap-1.5 cursor-pointer">
-                                <input type="checkbox" name="captcha_on_login" value="1" {{ ($settings['captcha_on_login'] ?? '1') == '1' ? 'checked' : '' }} class="rounded text-blue-600">
-                                <span>Owner & Admin Login</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 cursor-pointer">
-                                <input type="checkbox" name="captcha_on_register" value="1" {{ ($settings['captcha_on_register'] ?? '1') == '1' ? 'checked' : '' }} class="rounded text-blue-600">
-                                <span>New Tenant Sign-Up</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 cursor-pointer">
-                                <input type="checkbox" name="captcha_on_password_reset" value="1" {{ ($settings['captcha_on_password_reset'] ?? '1') == '1' ? 'checked' : '' }} class="rounded text-blue-600">
-                                <span>Password Reset Forms</span>
-                            </label>
-                        </div>
+            <div class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
+                <div class="px-3.5 py-2 flex items-center justify-between bg-slate-50/70 border-b border-slate-200">
+                    <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fas fa-network-wired text-cyan-600 text-[11px]" aria-hidden="true"></i>
+                        IP Whitelist &amp; Blacklist
+                    </span>
+                    <span class="text-[10px] text-cyan-700 font-mono">IP: {{ request()->ip() }}</span>
+                </div>
+                <div class="p-3.5 space-y-3 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Allowed Owner IPs (Whitelist)</label>
+                        <textarea name="owner_ip_whitelist" rows="2" placeholder="One IP/CIDR per line (leave blank to allow all)" class="w-full px-2.5 py-1.5 rounded-md border @error('owner_ip_whitelist') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-[11px] focus:ring-1 focus:ring-cyan-500 font-mono">{{ old('owner_ip_whitelist', $settings['owner_ip_whitelist'] ?? '') }}</textarea>
+                        @error('owner_ip_whitelist')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Blocked IPs (Blacklist)</label>
+                        <textarea name="banned_ip_list" rows="2" placeholder="One IP per line" class="w-full px-2.5 py-1.5 rounded-md border @error('banned_ip_list') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-[11px] focus:ring-1 focus:ring-rose-500 font-mono text-rose-700">{{ old('banned_ip_list', $settings['banned_ip_list'] ?? '') }}</textarea>
+                        @error('banned_ip_list')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- Backup policy is managed on the dedicated /owner/backup page. --}}
-        {{--
-        <!-- Legacy TAB 4: Cloud Backup & S3 -->
-        <div id="cloud-backup-policy" class="space-y-4">
-            <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-                <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
+        {{-- Row 2: 2FA & Password Policy --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+            <div class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
+                <div class="px-3.5 py-2 flex items-center justify-between bg-slate-50/70 border-b border-slate-200">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <i class="fas fa-cloud-arrow-up text-emerald-600"></i>
-                        Automated Database Backup & Cloud S3 Storage Driver
+                        <i class="fas fa-key text-indigo-600 text-[11px]" aria-hidden="true"></i>
+                        Two-Factor Authentication (2FA)
                     </span>
-                    <span class="text-[10px] text-slate-400">Cron & Cloud Engine</span>
+                    <span class="text-[10px] text-slate-400">TOTP / SMS / Email</span>
                 </div>
-
-                <div class="p-4 space-y-4 text-xs">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="p-3.5 space-y-3 text-xs">
+                    <label class="flex items-start gap-2.5 p-2.5 bg-indigo-50/60 rounded-md border border-indigo-200 cursor-pointer">
+                        <input type="checkbox" name="enforce_2fa_admins" value="1" @checked(old('enforce_2fa_admins', $settings['enforce_2fa_admins'] ?? '0') == '1') class="rounded-sm border-slate-300 text-indigo-600 focus:ring-indigo-500 mt-0.5">
+                        <span class="font-semibold text-slate-800 text-[11px]">Enforce 2FA for Owner &amp; Admin Accounts</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Backup Frequency</label>
-                            <select name="backup_frequency" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500">
-                                <option value="daily" {{ ($settings['backup_frequency'] ?? 'daily') === 'daily' ? 'selected' : '' }}>Daily at 12:00 AM (Recommended)</option>
-                                <option value="twice_daily" {{ ($settings['backup_frequency'] ?? '') === 'twice_daily' ? 'selected' : '' }}>Twice Daily (Every 12 Hours)</option>
-                                <option value="weekly" {{ ($settings['backup_frequency'] ?? '') === 'weekly' ? 'selected' : '' }}>Weekly Snapshot</option>
-                                <option value="disabled" {{ ($settings['backup_frequency'] ?? '') === 'disabled' ? 'selected' : '' }}>Disable Automated Backups</option>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Primary 2FA Method <span class="text-rose-500">*</span></label>
+                            <select name="primary_2fa_method" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('primary_2fa_method') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500">
+                                <option value="totp" @selected(old('primary_2fa_method', $settings['primary_2fa_method'] ?? 'totp') === 'totp')>Authenticator App (TOTP)</option>
+                                <option value="sms" @selected(old('primary_2fa_method', $settings['primary_2fa_method'] ?? 'totp') === 'sms')>SMS OTP</option>
+                                <option value="email" @selected(old('primary_2fa_method', $settings['primary_2fa_method'] ?? 'totp') === 'email')>Email Code</option>
                             </select>
+                            @error('primary_2fa_method')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Storage Driver</label>
-                            <select name="backup_storage_disk" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500">
-                                <option value="local" {{ ($settings['backup_storage_disk'] ?? 'local') === 'local' ? 'selected' : '' }}>Local Encrypted Disk (/storage/app/backups)</option>
-                                <option value="s3" {{ ($settings['backup_storage_disk'] ?? '') === 's3' ? 'selected' : '' }}>Amazon AWS S3 Bucket</option>
-                                <option value="wasabi" {{ ($settings['backup_storage_disk'] ?? '') === 'wasabi' ? 'selected' : '' }}>Wasabi Cloud Storage</option>
-                                <option value="digitalocean" {{ ($settings['backup_storage_disk'] ?? '') === 'digitalocean' ? 'selected' : '' }}>DigitalOcean Spaces</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Retention Policy (Days)</label>
-                            <input type="number" name="backup_retention_days" value="{{ $settings['backup_retention_days'] ?? '30' }}" placeholder="30" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                            <p class="text-[9.5px] text-slate-400 mt-1">Older archives are automatically purged</p>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Trusted Device (Days) <span class="text-rose-500">*</span></label>
+                            <input type="number" name="trusted_device_days" value="{{ old('trusted_device_days', $settings['trusted_device_days'] ?? '30') }}" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('trusted_device_days') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500 font-mono">
+                            @error('trusted_device_days')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                     </div>
+                </div>
+            </div>
 
-                    <!-- Cloud S3 Credentials -->
-                    <div class="p-3.5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3">
-                        <span class="font-bold text-slate-800 text-[11.5px] flex items-center gap-1.5">
-                            <i class="fas fa-server text-blue-600"></i>
-                            Cloud S3 Bucket Credentials (If S3/Wasabi selected)
-                        </span>
-
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Bucket Name</label>
-                                <input type="text" name="backup_s3_bucket" value="{{ $settings['backup_s3_bucket'] ?? '' }}" placeholder="somitysoft-saas-backups" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Region / Location</label>
-                                <input type="text" name="backup_s3_region" value="{{ $settings['backup_s3_region'] ?? 'ap-southeast-1' }}" placeholder="ap-southeast-1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Custom Endpoint (Wasabi / DO Spaces)</label>
-                                <input type="text" name="backup_s3_endpoint" value="{{ $settings['backup_s3_endpoint'] ?? '' }}" placeholder="https://s3.ap-southeast-1.wasabisys.com" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">AWS / S3 Access Key ID</label>
-                                <input type="text" name="backup_s3_key" value="{{ $settings['backup_s3_key'] ?? '' }}" placeholder="AKIAIOSFODNN7EXAMPLE" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">AWS / S3 Secret Access Key</label>
-                                <input type="password" name="backup_s3_secret" value="{{ $settings['backup_s3_secret'] ?? '' }}" placeholder="••••••••••••••••••••••••••••••••••••" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-blue-500 font-mono">
-                            </div>
-                        </div>
+            <div class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
+                <div class="px-3.5 py-2 flex items-center justify-between bg-slate-50/70 border-b border-slate-200">
+                    <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fas fa-lock text-emerald-600 text-[11px]" aria-hidden="true"></i>
+                        Password Policy
+                    </span>
+                    <span class="text-[10px] text-slate-400">Complexity Rules</span>
+                </div>
+                <div class="p-3.5 space-y-3 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Minimum Password Length <span class="text-rose-500">*</span></label>
+                        <select name="min_password_length" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('min_password_length') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500 font-mono">
+                            <option value="8" @selected((string) old('min_password_length', $settings['min_password_length'] ?? '8') === '8')>8 Characters</option>
+                            <option value="10" @selected((string) old('min_password_length', $settings['min_password_length'] ?? '8') === '10')>10 Characters</option>
+                            <option value="12" @selected((string) old('min_password_length', $settings['min_password_length'] ?? '8') === '12')>12 Characters</option>
+                        </select>
+                        @error('min_password_length')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
-
-                    <div class="flex items-center gap-2 pt-1 border-t border-slate-100">
-                        <input type="checkbox" name="backup_encryption_aes" id="backup_encryption_aes" value="1" {{ ($settings['backup_encryption_aes'] ?? '1') == '1' ? 'checked' : '' }} class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                        <label for="backup_encryption_aes" class="text-[11px] font-semibold text-slate-700 cursor-pointer">
-                            Enforce AES-256 encryption on database dumps before uploading to cloud storage
+                    <div class="space-y-2 pt-2 border-t border-slate-100">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="require_mixed_case" value="1" @checked(old('require_mixed_case', $settings['require_mixed_case'] ?? '1') == '1') class="rounded-sm border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                            <span class="text-[11px] text-slate-700 font-medium">Require uppercase and lowercase letters</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="require_numbers_symbols" value="1" @checked(old('require_numbers_symbols', $settings['require_numbers_symbols'] ?? '1') == '1') class="rounded-sm border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                            <span class="text-[11px] text-slate-700 font-medium">Require numbers and special symbols</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="force_password_expiry" value="1" @checked(old('force_password_expiry', $settings['force_password_expiry'] ?? '0') == '1') class="rounded-sm border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                            <span class="text-[11px] text-slate-700 font-medium">Prompt users to change password every 90 days</span>
                         </label>
                     </div>
                 </div>
             </div>
         </div>
-        --}}
 
-        <!-- Global Save Button for Security Policies -->
-        <div class="flex items-center justify-between bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs">
+        {{-- Row 3: Bot Defense --}}
+        <div class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="px-3.5 py-2 flex items-center justify-between bg-slate-50/70 border-b border-slate-200">
+                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <i class="fas fa-robot text-purple-600 text-[11px]" aria-hidden="true"></i>
+                    Bot Defense (reCAPTCHA / Turnstile)
+                </span>
+                <span class="text-[10px] text-slate-400">Spam Shield</span>
+            </div>
+            <div class="p-3.5 space-y-3 text-xs">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Captcha Provider <span class="text-rose-500">*</span></label>
+                        <select name="captcha_provider" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('captcha_provider') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500">
+                            <option value="disabled" @selected(old('captcha_provider', $settings['captcha_provider'] ?? 'disabled') === 'disabled')>Disabled</option>
+                            <option value="recaptcha_v3" @selected(old('captcha_provider', $settings['captcha_provider'] ?? 'disabled') === 'recaptcha_v3')>Google reCAPTCHA v3</option>
+                            <option value="cloudflare_turnstile" @selected(old('captcha_provider', $settings['captcha_provider'] ?? 'disabled') === 'cloudflare_turnstile')>Cloudflare Turnstile</option>
+                            <option value="internal_math" @selected(old('captcha_provider', $settings['captcha_provider'] ?? 'disabled') === 'internal_math')>Internal Math Challenge</option>
+                        </select>
+                        @error('captcha_provider')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Minimum Score <span class="text-rose-500">*</span></label>
+                        <select name="recaptcha_min_score" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('recaptcha_min_score') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500 font-mono">
+                            <option value="0.3" @selected((string) old('recaptcha_min_score', $settings['recaptcha_min_score'] ?? '0.5') === '0.3')>0.3 (Relaxed)</option>
+                            <option value="0.5" @selected((string) old('recaptcha_min_score', $settings['recaptcha_min_score'] ?? '0.5') === '0.5')>0.5 (Standard)</option>
+                            <option value="0.7" @selected((string) old('recaptcha_min_score', $settings['recaptcha_min_score'] ?? '0.5') === '0.7')>0.7 (Strict)</option>
+                        </select>
+                        @error('recaptcha_min_score')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Site Key (Public)</label>
+                        <input type="text" name="recaptcha_site_key" value="{{ old('recaptcha_site_key', $settings['recaptcha_site_key'] ?? '') }}" placeholder="Public site key" class="w-full h-[34px] px-2.5 rounded-md border @error('recaptcha_site_key') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500 font-mono">
+                        @error('recaptcha_site_key')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Secret Key (Private)</label>
+                        <input type="password" name="recaptcha_secret_key" value="" autocomplete="new-password" placeholder="Leave blank to keep saved" class="w-full h-[34px] px-2.5 rounded-md border @error('recaptcha_secret_key') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white text-xs focus:ring-1 focus:ring-cyan-500 font-mono">
+                        @error('recaptcha_secret_key')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" name="captcha_on_login" value="1" @checked(old('captcha_on_login', $settings['captcha_on_login'] ?? '1') == '1') class="rounded-sm text-cyan-600">
+                        <span>Owner &amp; Admin Login</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" name="captcha_on_register" value="1" @checked(old('captcha_on_register', $settings['captcha_on_register'] ?? '1') == '1') class="rounded-sm text-cyan-600">
+                        <span>New Tenant Sign-Up</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" name="captcha_on_password_reset" value="1" @checked(old('captcha_on_password_reset', $settings['captcha_on_password_reset'] ?? '1') == '1') class="rounded-sm text-cyan-600">
+                        <span>Password Reset Forms</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        {{-- Unified Footer Save Bar --}}
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white px-3.5 py-2.5 rounded-md border border-slate-200/90 shadow-xs">
             <span class="text-[11px] text-slate-500">
-                <i class="fas fa-shield-halved text-blue-500 mr-1"></i>
-                Security policy updates apply in real time across the entire SaaS infrastructure.
+                <i class="fas fa-circle-info text-cyan-600 mr-1" aria-hidden="true"></i>
+                Leave secret keys blank to keep existing saved credentials.
             </span>
-            <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5">
-                <i class="fas fa-save text-[11px]"></i>
-                <span>Save Security Configuration</span>
+            <button type="submit" class="h-[34px] px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md text-xs font-semibold shadow-xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fas fa-save text-[11px]" aria-hidden="true"></i>
+                <span>Save Security Settings</span>
             </button>
         </div>
     </form>
-
-    {{-- Audit logs are rendered exclusively on /owner/security/audit-logs. --}}
-    {{--
-    <!-- Legacy Security Audit Logs & Real-Time Incident Stream -->
-    <div id="security-audit-log" class="space-y-4">
-        <!-- Security Telemetry Badges -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-bold">
-                    <i class="fas fa-shield-halved"></i>
-                </div>
-                <div>
-                    <div class="text-[10px] text-slate-400 font-semibold uppercase">Total Audit Events</div>
-                    <div class="text-sm font-bold text-slate-800">{{ number_format($totalLogsCount) }}</div>
-                </div>
-            </div>
-
-            <div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
-                    <i class="fas fa-triangle-exclamation"></i>
-                </div>
-                <div>
-                    <div class="text-[10px] text-slate-400 font-semibold uppercase">Security Warnings</div>
-                    <div class="text-sm font-bold text-amber-700">{{ number_format($warningCount) }}</div>
-                </div>
-            </div>
-
-            <div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
-                    <i class="fas fa-radiation"></i>
-                </div>
-                <div>
-                    <div class="text-[10px] text-slate-400 font-semibold uppercase">Critical Threats</div>
-                    <div class="text-sm font-bold text-rose-700">{{ number_format($criticalCount) }}</div>
-                </div>
-            </div>
-
-            <div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm font-bold">
-                    <i class="fas fa-ban"></i>
-                </div>
-                <div>
-                    <div class="text-[10px] text-slate-400 font-semibold uppercase">Blocked Requests</div>
-                    <div class="text-sm font-bold text-purple-700">{{ number_format($blockedCount) }}</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-200/80 shadow-xs divide-y divide-slate-100">
-            <div class="p-3.5 flex items-center justify-between bg-slate-50/50 rounded-t-xl">
-                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <i class="fas fa-list-check text-indigo-600"></i>
-                    Live Security Telemetry & Audit Stream
-                </span>
-                <span class="text-[10px] text-slate-400">Tamper-evident system log feed</span>
-            </div>
-
-            <x-owner.table-shell
-                :has-rows="$auditLogs->isNotEmpty()"
-                empty-title="No security audit logs found"
-                empty-message="Security events will appear here as the platform operates."
-                empty-icon="fa-shield-halved"
-            >
-                    <x-slot:head>
-                        <tr class="border-b border-slate-100 bg-slate-50/40 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                            <th class="py-2.5 px-4">Severity</th>
-                            <th class="py-2.5 px-4">Event & Description</th>
-                            <th class="py-2.5 px-4">Actor / Tenant</th>
-                            <th class="py-2.5 px-4">IP / User Agent</th>
-                            <th class="py-2.5 px-4">Status</th>
-                            <th class="py-2.5 px-4 text-right">Timestamp</th>
-                        </tr>
-                    </x-slot:head>
-                    <x-slot:body>
-                        @foreach($auditLogs as $log)
-                            <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-2.5 px-4">
-                                    @if($log->severity === 'critical' || $log->severity === 'alert')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-bold bg-rose-100 text-rose-800 border border-rose-200 uppercase">
-                                            {{ $log->severity }}
-                                        </span>
-                                    @elseif($log->severity === 'warning')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-bold bg-amber-100 text-amber-800 border border-amber-200 uppercase">
-                                            Warning
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 uppercase">
-                                            {{ $log->severity ?: 'INFO' }}
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="py-2.5 px-4 font-semibold text-slate-800">
-                                    <div class="text-xs font-semibold text-slate-800 font-mono">{{ $log->event_type }}</div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5">{{ $log->description }}</div>
-                                </td>
-                                <td class="py-2.5 px-4 font-mono text-[11px] text-slate-600">
-                                    @if($log->tenant)
-                                        <span class="font-medium text-slate-800">{{ $log->tenant->name }}</span>
-                                        <div class="text-[10px] text-slate-400">Tenant #{{ $log->tenant_id }}</div>
-                                    @elseif($log->user)
-                                        <span class="font-medium text-slate-800">{{ $log->user->name }}</span>
-                                        <div class="text-[10px] text-slate-400">{{ $log->user->email }}</div>
-                                    @else
-                                        <span class="text-slate-400">System (Daemon)</span>
-                                    @endif
-                                </td>
-                                <td class="py-2.5 px-4 font-mono text-[11px] text-slate-700">
-                                    <div>{{ $log->ip_address ?: '127.0.0.1' }}</div>
-                                    <div class="text-[10px] text-slate-400 truncate max-w-[140px]" title="{{ $log->user_agent }}">{{ $log->user_agent ?: 'Console/Worker' }}</div>
-                                </td>
-                                <td class="py-2.5 px-4">
-                                    @if($log->status === 'success')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            Success
-                                        </span>
-                                    @elseif($log->status === 'blocked')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                            Blocked (403)
-                                        </span>
-                                    @elseif($log->status === 'failed')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                            Failed
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                            {{ ucfirst($log->status ?: 'info') }}
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="py-2.5 px-4 text-right text-[11px] text-slate-400 whitespace-nowrap">
-                                    {{ $log->created_at->diffForHumans() }}
-                                    <div class="text-[10px] text-slate-400">{{ $log->created_at->format('d M, H:i:s') }}</div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-slot:body>
-
-            <x-slot:pagination>
-                @if($auditLogs->hasPages())
-                    {{ $auditLogs->links() }}
-                @endif
-            </x-slot:pagination>
-            </x-owner.table-shell>
-        </div>
-    </div>
-    --}}
-
 </div>
 @endsection
