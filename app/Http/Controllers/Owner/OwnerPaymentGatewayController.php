@@ -133,6 +133,12 @@ class OwnerPaymentGatewayController extends Controller
             'aamarpay_mode' => ['nullable', Rule::in(['sandbox', 'live'])],
             'shurjopay_mode' => ['nullable', Rule::in(['sandbox', 'live'])],
             'stripe_mode' => ['nullable', Rule::in(['test', 'live'])],
+            'bkash_fee_percent' => ['nullable', 'numeric', 'between:0,100'],
+            'nagad_fee_percent' => ['nullable', 'numeric', 'between:0,100'],
+            'ssl_fee_percent' => ['nullable', 'numeric', 'between:0,100'],
+            'aamarpay_fee_percent' => ['nullable', 'numeric', 'between:0,100'],
+            'shurjopay_fee_percent' => ['nullable', 'numeric', 'between:0,100'],
+            'stripe_fee_percent' => ['nullable', 'numeric', 'between:0,100'],
             'currency_code' => ['nullable', 'string', 'size:3'],
             'currency_symbol' => ['nullable', 'string', 'max:8'],
             'pgw_grace_period_days' => ['nullable', 'integer', 'between:0,365'],
@@ -167,6 +173,22 @@ class OwnerPaymentGatewayController extends Controller
             Setting::set($key, (string)$value, 'payment_gateways', null);
         }
 
+        // Keep payment_gateways table active flags synced with settings statuses
+        $statusToSlug = [
+            'bkash_status' => 'bkash',
+            'nagad_status' => 'nagad',
+            'ssl_status' => 'sslcommerz',
+            'aamarpay_status' => 'aamarpay',
+            'shurjopay_status' => 'shurjopay',
+            'stripe_status' => 'stripe',
+            'bank_status' => 'bank_qr',
+        ];
+        foreach ($statusToSlug as $statusKey => $slug) {
+            if (array_key_exists($statusKey, $inputs)) {
+                PaymentGateway::where('slug', $slug)->update(['is_active' => $inputs[$statusKey] === '1']);
+            }
+        }
+
         app(TenantAuditService::class)->log(
             null,
             'owner_payment_gateways_updated',
@@ -189,10 +211,10 @@ class OwnerPaymentGatewayController extends Controller
     {
         $data = $request->validate([
             'gateway' => ['nullable', 'string', 'max:40'],
-            'slug' => ['nullable', 'string', 'max:40'],
+            'slug' => ['required_without:gateway', 'nullable', 'string', 'max:40', 'regex:/^[a-zA-Z0-9_-]+$/'],
             'name' => ['required', 'string', 'max:100'],
-            'category' => ['nullable', 'string', 'max:60'],
-            'mode' => ['nullable', Rule::in(['sandbox', 'test', 'live', 'manual'])],
+            'category' => ['required', 'string', 'max:60'],
+            'mode' => ['required', Rule::in(['sandbox', 'test', 'live', 'manual'])],
             'fee' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'merchant_no' => ['nullable', 'string', 'max:80'],
             'instructions' => ['nullable', 'string', 'max:500'],
@@ -208,7 +230,8 @@ class OwnerPaymentGatewayController extends Controller
         $rawSlug = $data['slug'] ?: ($data['gateway'] ?: \Illuminate\Support\Str::slug($data['name'], '_'));
         $key = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '_', $rawSlug));
         $prefix = $key === 'sslcommerz' ? 'ssl' : ($key === 'bank_qr' ? 'bank' : $key);
-        $isActive = $request->boolean('is_active', true);
+        $isActive = $request->boolean('is_active');
+        $isNew = ! PaymentGateway::where('slug', $key)->exists();
 
         $credentialKeys = ['app_key', 'app_secret', 'username', 'password', 'merchant_id', 'public_key', 'private_key', 'store_id', 'store_password', 'signature_key', 'prefix', 'publishable_key', 'secret_key', 'webhook_secret', 'account_name', 'account_number', 'instructions'];
         $credentialRules = array_fill_keys($credentialKeys, ['nullable', 'string', 'max:10000']);
@@ -242,6 +265,13 @@ class OwnerPaymentGatewayController extends Controller
             Setting::set($prefix . '_mode', $data['mode'] ?? 'sandbox', 'payment_gateways', null);
             Setting::set($prefix . '_fee_percent', (string) ($data['fee'] ?? 0), 'payment_gateways', null);
         }
+
+        app(TenantAuditService::class)->log(
+            null,
+            $isNew ? 'owner_payment_gateway_created' : 'owner_payment_gateway_updated',
+            $gateway->name . ' payment gateway ' . ($isNew ? 'created' : 'updated') . '.',
+            ['gateway' => $key, 'mode' => $gateway->mode, 'is_active' => $isActive]
+        );
 
         return back()->with('success', $gateway->name . ' payment gateway saved successfully.');
     }

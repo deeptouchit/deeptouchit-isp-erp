@@ -5,12 +5,48 @@
 @section('content')
 <div class="space-y-4" x-data="{ 
     activeTab: 'gateways',
-    showGatewayCreate: false,
+    showGatewayCreate: {{ $errors->any() ? 'true' : 'false' }},
     editGateway: null,
     showGatewayDetails: null,
-    gatewayForm: { gateway: '', name: '', mode: 'sandbox', fee: '', api_url: '', webhook_url: '' },
+    gatewayForm: {
+        gateway: @js(old('gateway', '')),
+        key: @js(old('slug', '')),
+        name: @js(old('name', '')),
+        category: @js(old('category', '')),
+        mode: @js(old('mode', '')),
+        merchant_no: @js(old('merchant_no', '')),
+        fee: @js(old('fee', '')),
+        instructions: @js(old('instructions', '')),
+        is_active: {{ old('is_active', false) ? 'true' : 'false' }},
+        api_url: @js(old('api_url', '')),
+        webhook_url: @js(old('webhook_url', ''))
+    },
     syncGatewayForm(value) {
-        this.gatewayForm = value ? { gateway: value.key || '', name: value.name || '', mode: value.mode || 'sandbox', fee: value.fee ?? '', api_url: value.api_url || '', webhook_url: value.webhook_url || '' } : { gateway: '', name: '', mode: 'sandbox', fee: '', api_url: '', webhook_url: '' };
+        this.gatewayForm = value ? {
+            gateway: value.key || '',
+            key: value.key || '',
+            name: value.name || '',
+            category: value.category || '',
+            mode: value.mode || '',
+            merchant_no: value.merchant_no || '',
+            fee: value.fee ?? '',
+            instructions: value.instructions || '',
+            is_active: Boolean(value.is_active),
+            api_url: value.api_url || '',
+            webhook_url: value.webhook_url || ''
+        } : {
+            gateway: '',
+            key: '',
+            name: '',
+            category: '',
+            mode: '',
+            merchant_no: '',
+            fee: '',
+            instructions: '',
+            is_active: false,
+            api_url: '',
+            webhook_url: ''
+        };
     },
     showBkashSecret: false,
     showBkashPass: false,
@@ -84,7 +120,7 @@
 
 
     <!-- Payment Gateway Registry -->
-    <section class="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+    <section class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
         <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
             <div class="flex items-center gap-2"><i class="fas fa-table-list text-blue-600"></i><h3 class="text-xs font-bold text-slate-800">Payment Gateway Registry</h3></div>
             <span class="text-[10px] text-slate-500">{{ $gatewayCount }} gateways</span>
@@ -165,7 +201,7 @@
     <!-- Test Result Notification if present -->
     @if(session('test_result'))
         @php $tr = session('test_result'); @endphp
-        <div class="p-4 bg-slate-900 border border-slate-800 text-slate-100 rounded-xl text-xs space-y-2 shadow-lg">
+        <div class="p-4 bg-slate-900 border border-slate-800 text-slate-100 rounded-lg text-xs space-y-2 shadow-lg">
             <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                 <div class="flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full {{ $tr['success'] ? 'bg-emerald-400 animate-ping' : 'bg-rose-500' }}"></span>
@@ -380,7 +416,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Store ID *</label>
-                        <input type="text" name="ssl_store_id" value="{{ $settings['ssl_store_id'] ?? '' }}" placeholder="somitysoftlive001" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        <input type="text" name="ssl_store_id" value="{{ $settings['ssl_store_id'] ?? '' }}" placeholder="merchant_store_id" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
                     </div>
                     <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Store Password / Secret Key *</label>
@@ -584,7 +620,7 @@
                     </div>
                     <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Account Title / Beneficiary *</label>
-                        <input type="text" name="bank_account_name" value="{{ $settings['bank_account_name'] ?? 'SomitySoft Technologies Ltd' }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50">
+                        <input type="text" name="bank_account_name" value="{{ old('bank_account_name', $settings['bank_account_name'] ?? '') }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50">
                     </div>
                     <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Account Number *</label>
@@ -620,19 +656,19 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">bKash Personal / Agent No</label>
-                        <input type="text" name="mfs_bkash_personal" value="{{ $settings['mfs_bkash_personal'] ?? '01700-000000 (Personal)' }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        <input type="text" name="mfs_bkash_personal" value="{{ old('mfs_bkash_personal', $settings['mfs_bkash_personal'] ?? '') }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
                     </div>
                     <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Nagad Personal / Agent No</label>
-                        <input type="text" name="mfs_nagad_personal" value="{{ $settings['mfs_nagad_personal'] ?? '01800-000000 (Personal)' }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        <input type="text" name="mfs_nagad_personal" value="{{ old('mfs_nagad_personal', $settings['mfs_nagad_personal'] ?? '') }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
                     </div>
                     <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Rocket Personal No</label>
-                        <input type="text" name="mfs_rocket_personal" value="{{ $settings['mfs_rocket_personal'] ?? '01900-000000-8' }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        <input type="text" name="mfs_rocket_personal" value="{{ old('mfs_rocket_personal', $settings['mfs_rocket_personal'] ?? '') }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
                     </div>
                     <div>
                         <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">Upay Personal No</label>
-                        <input type="text" name="mfs_upay_personal" value="{{ $settings['mfs_upay_personal'] ?? '01700-000000' }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
+                        <input type="text" name="mfs_upay_personal" value="{{ old('mfs_upay_personal', $settings['mfs_upay_personal'] ?? '') }}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-mono">
                     </div>
                 </div>
             </div>
@@ -1034,64 +1070,74 @@ if (isset($response['GatewayPageURL'])) {
                 <button type="button" @click="showGatewayCreate=false; editGateway=null" class="w-7 h-7 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer transition">&times;</button>
             </div>
 
-            <form method="POST" action="{{ route('owner.payment-gateways.registry.store') }}" enctype="multipart/form-data" class="p-4 space-y-3.5 text-xs">
+            <form id="gatewayRegistryForm" method="POST" action="{{ route('owner.payment-gateways.registry.store') }}" enctype="multipart/form-data" novalidate class="p-4 space-y-3.5 text-xs">
                 @csrf
-                <input type="hidden" name="gateway" :value="editGateway ? editGateway.key : ''">
+                <input type="hidden" name="gateway" :value="editGateway ? editGateway.key : gatewayForm.gateway">
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Gateway Name *</label>
-                        <input name="name" x-model="gatewayForm.name" required placeholder="e.g. Rocket, Upay, Card" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Gateway Name <span class="text-rose-500">*</span></label>
+                        <input name="name" x-model="gatewayForm.name" aria-required="true" placeholder="e.g. Rocket, Upay, Card" class="w-full h-[34px] px-3 rounded-md border @error('name') border-rose-500 @else border-slate-200 @enderror bg-slate-50 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        @error('name')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Gateway Slug *</label>
-                        <input name="slug" x-model="gatewayForm.key" :readonly="!!editGateway" placeholder="e.g. rocket, upay, card" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Gateway Slug <span class="text-rose-500">*</span></label>
+                        <input name="slug" x-model="gatewayForm.key" :readonly="!!editGateway" aria-required="true" placeholder="e.g. rocket, upay, card" class="w-full h-[34px] px-3 rounded-md border @error('slug') border-rose-500 @else border-slate-200 @enderror bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        @error('slug')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Category *</label>
-                        <select name="category" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Category <span class="text-rose-500">*</span></label>
+                        <select name="category" x-model="gatewayForm.category" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('category') border-rose-500 @else border-slate-200 @enderror bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                            <option value="">-- Select Category --</option>
                             <option value="MFS (Mobile Banking)">MFS (Mobile Banking)</option>
                             <option value="Online Gateway">Online Gateway</option>
                             <option value="Card / Bank">Card / Bank</option>
                             <option value="Manual / Cash">Manual / Cash</option>
                         </select>
+                        @error('category')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Environment Mode *</label>
-                        <select name="mode" x-model="gatewayForm.mode" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Environment Mode <span class="text-rose-500">*</span></label>
+                        <select name="mode" x-model="gatewayForm.mode" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('mode') border-rose-500 @else border-slate-200 @enderror bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                            <option value="">-- Select Mode --</option>
                             <option value="sandbox">Sandbox</option>
                             <option value="live">Live (Production)</option>
                             <option value="test">Test</option>
                             <option value="manual">Manual</option>
                         </select>
+                        @error('mode')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
 
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Merchant / Account No</label>
-                        <input name="merchant_no" placeholder="01XXXXXXXXX" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        <input name="merchant_no" x-model="gatewayForm.merchant_no" placeholder="01XXXXXXXXX" class="w-full h-[34px] px-3 rounded-md border @error('merchant_no') border-rose-500 @else border-slate-200 @enderror bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        @error('merchant_no')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
 
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">Gateway Fee (%)</label>
-                        <input type="number" name="fee" x-model="gatewayForm.fee" step="0.01" min="0" max="100" placeholder="1.50" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        <input type="number" name="fee" x-model="gatewayForm.fee" step="0.01" min="0" max="100" placeholder="1.50" class="w-full h-[34px] px-3 rounded-md border @error('fee') border-rose-500 @else border-slate-200 @enderror bg-slate-50 text-xs font-mono focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                        @error('fee')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">Gateway Logo (PNG / JPG / WEBP)</label>
-                    <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="w-full p-1.5 rounded-md border border-slate-200 bg-slate-50 text-xs file:mr-3 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-cyan-50 file:text-cyan-700 file:font-semibold file:text-xs">
+                    <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="w-full p-1.5 rounded-md border @error('logo') border-rose-500 @else border-slate-200 @enderror bg-slate-50 text-xs file:mr-3 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-cyan-50 file:text-cyan-700 file:font-semibold file:text-xs">
+                    @error('logo')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                 </div>
 
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">Instructions</label>
-                    <input name="instructions" placeholder="Optional checkout instructions" class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                    <input name="instructions" x-model="gatewayForm.instructions" placeholder="Optional checkout instructions" class="w-full h-[34px] px-3 rounded-md border @error('instructions') border-rose-500 @else border-slate-200 @enderror bg-slate-50 text-xs focus:bg-white focus:border-blue-500 focus:outline-hidden">
+                    @error('instructions')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                 </div>
 
                 <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
-                    <input type="checkbox" name="is_active" value="1" checked class="rounded border-slate-300 text-cyan-600">
+                    <input type="checkbox" name="is_active" value="1" x-model="gatewayForm.is_active" class="rounded border-slate-300 text-cyan-600">
                     <span>Enable immediately</span>
                 </label>
 
@@ -1258,6 +1304,27 @@ if (isset($response['GatewayPageURL'])) {
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') window.closeGatewayActionDrawer();
     });
+
+    const registryForm = document.getElementById('gatewayRegistryForm');
+    if (registryForm) {
+        const firstErrorEl = registryForm.querySelector('[data-field-error]');
+        if (firstErrorEl) {
+            const invalidField = firstErrorEl.parentElement.querySelector('input, select, textarea');
+            if (invalidField && typeof invalidField.focus === 'function') {
+                setTimeout(() => invalidField.focus(), 50);
+            }
+        }
+        registryForm.querySelectorAll('input, select, textarea').forEach((field) => {
+            const clearErr = () => {
+                field.classList.remove('border-rose-500');
+                field.classList.add('border-slate-200');
+                const err = field.parentElement.querySelector('[data-field-error]');
+                if (err) err.remove();
+            };
+            field.addEventListener('input', clearErr);
+            field.addEventListener('change', clearErr);
+        });
+    }
 })();
 </script>
 @endpush
