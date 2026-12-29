@@ -126,6 +126,28 @@ class OwnerBackupService
             $offsiteSucceeded = Setting::get('offsite_backup_enabled', '0') !== '1'
                 || $this->offsiteBackupService->uploadToOffsite($filePath)['success'];
 
+            // Companion data backups (Storage files & encrypted .env)
+            $extraArchives = [];
+            if ($type === 'database' && Setting::get('backup_include_storage', '1') === '1') {
+                $storageArchive = $this->createStorageArchive($backupDir, $timestamp, $suffix, $encrypt);
+                if ($storageArchive !== null) {
+                    $extraArchives[] = $storageArchive;
+                    if (! $storageArchive['offsite_succeeded']) {
+                        $offsiteSucceeded = false;
+                    }
+                }
+            }
+
+            if ($type === 'database' && $encrypt && Setting::get('backup_include_env', '1') === '1') {
+                $envArchive = $this->createEnvArchive($backupDir, $timestamp, $suffix);
+                if ($envArchive !== null) {
+                    $extraArchives[] = $envArchive;
+                    if (! $envArchive['offsite_succeeded']) {
+                        $offsiteSucceeded = false;
+                    }
+                }
+            }
+
             return [
                 'filename' => $filename,
                 'bytes' => $fileSize,
@@ -133,6 +155,7 @@ class OwnerBackupService
                 'compressed' => $useGzip,
                 'encrypted' => $encrypt,
                 'include_heavy_logs' => $includeHeavyLogs,
+                'extra_archives' => $extraArchives,
                 'offsite_succeeded' => $offsiteSucceeded,
             ];
         } finally {
@@ -161,7 +184,7 @@ class OwnerBackupService
                 $name === $keepFilename
                 || $file->isLink()
                 || $file->getMTime() >= $cutoff
-                || ! preg_match('/\A(?:isp|somitysoft)_(?:database|full)_backup_\d{4}_\d{2}_\d{2}_\d{6}_[a-f0-9]{8}\.sql(?:\.gz)?(?:\.enc)?\z/', $name)
+                || ! preg_match('/\A(?:isp|somitysoft)_(?:database|full|storage|env)_backup_\d{4}_\d{2}_\d{2}_\d{6}_[a-f0-9]{8}\.(?:sql(?:\.gz)?|tar\.gz|env)(?:\.enc)?\z/', $name)
             ) {
                 continue;
             }
@@ -173,6 +196,185 @@ class OwnerBackupService
         }
 
         return $deleted;
+    }
+
+    /**
+     * Archive storage/app/public and storage/app/private (logos, avatars, documents)
+     * as a compressed (and optionally AES-256 encrypted) tar.gz archive.
+     */
+    private function createStorageArchive(string $backupDir, string $timestamp, string $suffix, bool $encrypt): ?array
+    {
+        if (! $this->binaryExists('tar')) {
+            return null;
+        }
+
+        $targets = [];
+        foreach (['public', 'private'] as $subdir) {
+            if (File::isDirectory(storage_path("app/{$subdir}"))) {
+                $targets[] = "app/{$subdir}";
+            }
+        }
+
+        if ($targets === []) {
+            return null;
+        }
+
+        $ext = '.tar.gz' . ($encrypt ? '.enc' : '');
+        $filename = "isp_storage_backup_{$timestamp}_{$suffix}{$ext}";
+        $filePath = $backupDir . '/' . $filename;
+        $tempTar = tempnam($backupDir, '.isp-tar-');
+        $staged = null;
+
+        if ($tempTar === false) {
+            return null;
+        }
+
+        try {
+            $command = array_merge(['tar', '-czf', $tempTar, '-C', storage_path()], $targets);
+            $process = new Process($command);
+            $process->setTimeout(600);
+            $process->run();
+
+            if (! $process->isSuccessful() || ! File::exists($tempTar) || File::size($tempTar) < 20) {
+                throw new RuntimeException('Storage archive tar failed: ' . trim(substr($process->getErrorOutput(), 0, 300)));
+            }
+
+            $plainSize = File::size($tempTar);
+            $staged = tempnam($backupDir, '.owner-storage-');
+            if ($staged === false) {
+                throw new RuntimeException('Could not stage storage archive.');
+            }
+
+            if ($encrypt) {
+                $source = fopen($tempTar, 'rb');
+                $target = fopen($staged, 'wb');
+                if ($source === false || $target === false) {
+                    if (is_resource($source)) {
+                        fclose($source);
+                    }
+                    if (is_resource($target)) {
+                        fclose($target);
+                    }
+                    throw new RuntimeException('Could not open storage encryption streams.');
+                }
+                try {
+                    $this->cipher->encrypt($source, $target);
+                    $complete = fflush($target);
+                } finally {
+                    fclose($source);
+                    fclose($target);
+                }
+            } else {
+                $complete = File::copy($tempTar, $staged);
+            }
+
+            if (! $complete || ! rename($staged, $filePath)) {
+                throw new RuntimeException('Could not publish storage backup archive.');
+            }
+            @chmod($filePath, 0640);
+            $staged = null;
+
+            $fileSize = File::size($filePath);
+            $checksum = hash_file('sha256', $filePath);
+
+            $this->securityLogService->logBackupEvent($filename, 'created', [
+                'size' => $fileSize,
+                'plain_size' => $plainSize,
+                'type' => 'storage',
+                'encrypted' => $encrypt,
+                'targets' => $targets,
+                'sha256' => $checksum,
+            ]);
+
+            $offsiteSucceeded = Setting::get('offsite_backup_enabled', '0') !== '1'
+                || $this->offsiteBackupService->uploadToOffsite($filePath)['success'];
+
+            return [
+                'filename' => $filename,
+                'bytes' => $fileSize,
+                'checksum' => $checksum,
+                'type' => 'storage',
+                'offsite_succeeded' => $offsiteSucceeded,
+            ];
+        } finally {
+            if (File::exists($tempTar)) {
+                File::delete($tempTar);
+            }
+            if (is_string($staged) && File::exists($staged)) {
+                File::delete($staged);
+            }
+        }
+    }
+
+    /**
+     * Save an encrypted snapshot of .env (ONLY when encryption is active).
+     */
+    private function createEnvArchive(string $backupDir, string $timestamp, string $suffix): ?array
+    {
+        $envPath = base_path('.env');
+        if (! File::exists($envPath) || ! is_readable($envPath)) {
+            return null;
+        }
+
+        $filename = "isp_env_backup_{$timestamp}_{$suffix}.env.enc";
+        $filePath = $backupDir . '/' . $filename;
+        $staged = tempnam($backupDir, '.owner-env-');
+
+        if ($staged === false) {
+            return null;
+        }
+
+        try {
+            $source = fopen($envPath, 'rb');
+            $target = fopen($staged, 'wb');
+            if ($source === false || $target === false) {
+                if (is_resource($source)) {
+                    fclose($source);
+                }
+                if (is_resource($target)) {
+                    fclose($target);
+                }
+                throw new RuntimeException('Could not open .env encryption streams.');
+            }
+            try {
+                $this->cipher->encrypt($source, $target);
+                $complete = fflush($target);
+            } finally {
+                fclose($source);
+                fclose($target);
+            }
+
+            if (! $complete || ! rename($staged, $filePath)) {
+                throw new RuntimeException('Could not publish encrypted .env backup.');
+            }
+            @chmod($filePath, 0600);
+            $staged = null;
+
+            $fileSize = File::size($filePath);
+            $checksum = hash_file('sha256', $filePath);
+
+            $this->securityLogService->logBackupEvent($filename, 'created', [
+                'size' => $fileSize,
+                'type' => 'env',
+                'encrypted' => true,
+                'sha256' => $checksum,
+            ]);
+
+            $offsiteSucceeded = Setting::get('offsite_backup_enabled', '0') !== '1'
+                || $this->offsiteBackupService->uploadToOffsite($filePath)['success'];
+
+            return [
+                'filename' => $filename,
+                'bytes' => $fileSize,
+                'checksum' => $checksum,
+                'type' => 'env',
+                'offsite_succeeded' => $offsiteSucceeded,
+            ];
+        } finally {
+            if (is_string($staged) && File::exists($staged)) {
+                File::delete($staged);
+            }
+        }
     }
 
     private function dumpMysqlStreaming(string $outputGzPath, bool $includeHeavyLogs): void

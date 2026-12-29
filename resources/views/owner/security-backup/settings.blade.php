@@ -113,8 +113,52 @@
                     </a>
                 </div>
 
-                {{-- Checkboxes --}}
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                {{-- What to Back Up --}}
+                <div class="space-y-1.5">
+                    <p class="text-[11px] font-semibold text-slate-700">{{ __('What to Back Up') }}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <label class="flex items-start gap-2.5 p-3 rounded-md border border-emerald-200 bg-emerald-50/50">
+                            <input type="checkbox" checked disabled class="mt-0.5 h-3.5 w-3.5 rounded-sm border-emerald-300 text-emerald-600">
+                            <span>
+                                <span class="block text-xs font-semibold text-slate-800">{{ __('Database') }}</span>
+                                <span class="block text-[11px] text-slate-500 mt-0.5">{{ __('Always included') }}</span>
+                            </span>
+                        </label>
+
+                        <label class="flex items-start gap-2.5 p-3 rounded-md border border-slate-200 hover:border-cyan-300 bg-white transition cursor-pointer">
+                            <input type="checkbox" name="backup_include_storage" value="1"
+                                   @checked(old('backup_include_storage', $includeStorage ? '1' : '0') == '1')
+                                   class="mt-0.5 h-3.5 w-3.5 rounded-sm border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                            <span>
+                                <span class="block text-xs font-semibold text-slate-800">{{ __('Uploaded Files') }}</span>
+                                <span class="block text-[11px] text-slate-500 mt-0.5">{{ __('Logos, photos & documents') }}</span>
+                            </span>
+                        </label>
+
+                        <label class="flex items-start gap-2.5 p-3 rounded-md border border-slate-200 hover:border-cyan-300 bg-white transition cursor-pointer">
+                            <input type="checkbox" name="backup_include_env" value="1"
+                                   @checked(old('backup_include_env', $includeEnv ? '1' : '0') == '1')
+                                   class="mt-0.5 h-3.5 w-3.5 rounded-sm border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                            <span>
+                                <span class="block text-xs font-semibold text-slate-800">{{ __('Server Config (.env)') }}</span>
+                                <span class="block text-[11px] text-slate-500 mt-0.5">{{ __('Saved locked only') }}</span>
+                            </span>
+                        </label>
+
+                        <label class="flex items-start gap-2.5 p-3 rounded-md border border-slate-200 hover:border-cyan-300 bg-white transition cursor-pointer">
+                            <input type="checkbox" name="backup_include_heavy_logs" value="1"
+                                   @checked(old('backup_include_heavy_logs', $includeHeavyLogs ? '1' : '0') == '1')
+                                   class="mt-0.5 h-3.5 w-3.5 rounded-sm border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                            <span>
+                                <span class="block text-xs font-semibold text-slate-800">{{ __('Big History Logs') }}</span>
+                                <span class="block text-[11px] text-slate-500 mt-0.5">{{ __('Makes file much larger') }}</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                {{-- Safety & Copy Options --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
                     <label class="flex items-start gap-2.5 p-3 rounded-md border border-slate-200 hover:border-cyan-300 bg-white transition cursor-pointer">
                         <input type="checkbox" name="backup_encryption_aes" value="1"
                                @checked(old('backup_encryption_aes', $isEncrypted ? '1' : '0') == '1')
@@ -122,16 +166,6 @@
                         <span>
                             <span class="block text-xs font-semibold text-slate-800">{{ __('Lock backup files') }}</span>
                             <span class="block text-[11px] text-slate-500 mt-0.5">{{ __('Keeps data encrypted and safe') }}</span>
-                        </span>
-                    </label>
-
-                    <label class="flex items-start gap-2.5 p-3 rounded-md border border-slate-200 hover:border-cyan-300 bg-white transition cursor-pointer">
-                        <input type="checkbox" name="backup_include_heavy_logs" value="1"
-                               @checked(old('backup_include_heavy_logs', $includeHeavyLogs ? '1' : '0') == '1')
-                               class="mt-0.5 h-3.5 w-3.5 rounded-sm border-slate-300 text-cyan-600 focus:ring-cyan-500">
-                        <span>
-                            <span class="block text-xs font-semibold text-slate-800">{{ __('Include big history logs') }}</span>
-                            <span class="block text-[11px] text-slate-500 mt-0.5">{{ __('Makes backup file much larger') }}</span>
                         </span>
                     </label>
 

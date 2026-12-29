@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\File;
 
 class OwnerSecurityBackupController extends Controller
 {
-    private const ARCHIVE_PATTERN = '/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql(?:\.gz)?(?:\.enc)?\z/D';
+    private const ARCHIVE_PATTERN = '/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.(?:sql(?:\.gz)?|tar\.gz|env)(?:\.enc)?\z/D';
 
     public function __construct(
         protected SecurityLogService $securityLogService,
@@ -93,6 +93,8 @@ class OwnerSecurityBackupController extends Controller
             'settings' => $settings,
             'offsiteEnabled' => ($settings['offsite_backup_enabled'] ?? '0') === '1',
             'includeHeavyLogs' => ($settings['backup_include_heavy_logs'] ?? '0') === '1',
+            'includeStorage' => ($settings['backup_include_storage'] ?? '1') === '1',
+            'includeEnv' => ($settings['backup_include_env'] ?? '1') === '1',
             'hasS3Secret' => $hasS3Secret,
             'archiveCount' => $archiveCount,
             'totalArchiveSize' => $this->formatSizeUnits($totalArchiveBytes),
@@ -118,6 +120,8 @@ class OwnerSecurityBackupController extends Controller
         $validated['offsite_backup_enabled'] = $request->boolean('offsite_backup_enabled') ? '1' : '0';
         $validated['backup_encryption_aes'] = $request->boolean('backup_encryption_aes') ? '1' : '0';
         $validated['backup_include_heavy_logs'] = $request->boolean('backup_include_heavy_logs') ? '1' : '0';
+        $validated['backup_include_storage'] = $request->boolean('backup_include_storage') ? '1' : '0';
+        $validated['backup_include_env'] = $request->boolean('backup_include_env') ? '1' : '0';
 
         // Keep saved encrypted secret when left blank
         if (blank($validated['backup_s3_secret'] ?? null)) {
@@ -143,7 +147,7 @@ class OwnerSecurityBackupController extends Controller
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'type' => ['nullable', 'in:full,database'],
+            'type' => ['nullable', 'in:full,database,storage,env'],
             'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
         ]);
 
@@ -167,11 +171,17 @@ class OwnerSecurityBackupController extends Controller
                 if (!preg_match(self::ARCHIVE_PATTERN, $filename)) {
                     continue;
                 }
+                $archiveType = match (true) {
+                    str_contains($filename, '_storage_') => 'Storage Files',
+                    str_contains($filename, '_env_') => 'Config (.env)',
+                    str_contains($filename, 'full') => 'Full System',
+                    default => 'Database SQL',
+                };
                 $backupFiles[] = [
                     'filename' => $filename,
                     'size' => $this->formatSizeUnits($file->getSize()),
                     'created_at' => date('d M Y, h:i A', $file->getMTime()),
-                    'type' => str_contains($filename, 'full') ? 'Full System' : 'Database SQL',
+                    'type' => $archiveType,
                     'sha256' => $checksums[$filename] ?? '—',
                 ];
             }
@@ -185,6 +195,8 @@ class OwnerSecurityBackupController extends Controller
             $matchesSearch = $search === '' || str_contains(strtolower($backup['filename']), strtolower($search));
             $matchesType = $type === ''
                 || ($type === 'full' && $backup['type'] === 'Full System')
+                || ($type === 'storage' && $backup['type'] === 'Storage Files')
+                || ($type === 'env' && $backup['type'] === 'Config (.env)')
                 || ($type === 'database' && $backup['type'] === 'Database SQL');
 
             return $matchesSearch && $matchesType;
