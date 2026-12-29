@@ -31,30 +31,27 @@
     </div>
 
     {{-- Filter Toolbar (AGENTS.md §5) --}}
+    @php
+        $ticketMoreCount = (request()->filled('tenant_id') ? 1 : 0) + (request()->filled('department') ? 1 : 0);
+    @endphp
     <x-owner.filter-toolbar
         action="{{ route('owner.tickets.index') }}"
         reset-url="{{ route('owner.tickets.index') }}"
         form-id="owner-tickets-filter"
-        :show-more-open="request()->filled('department')"
-        :active-more-count="request()->filled('department') ? 1 : 0"
+        :show-more-open="$ticketMoreCount > 0"
+        :active-more-count="$ticketMoreCount"
         :search-value="request('search', '')"
     >
         <x-slot:primary>
-            <div class="relative flex-1 min-w-[200px]">
-                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'"></i>
+            <div class="relative flex-1 min-w-[160px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'" aria-hidden="true"></i>
                 <label for="tickets-search" class="sr-only">Search tickets</label>
                 <input id="tickets-search" type="text" name="search" x-model="searchQuery" value="{{ request('search') }}"
                        placeholder="Ticket ID, subject, tenant..."
-                       class="w-full h-[34px] pl-8 pr-7 text-xs rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
-                <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" aria-label="Clear search" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fas fa-times text-[10px]"></i></button>
+                       class="w-full h-[34px] pl-8 pr-7 text-xs rounded-sm border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
+                <button type="button" x-show="searchQuery" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" aria-label="Clear search" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fas fa-times text-[10px]" aria-hidden="true"></i></button>
             </div>
-            <select name="tenant_id" aria-label="ISP tenant" class="h-[34px] w-full md:w-40 text-xs rounded-md border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
-                <option value="">All ISP Tenants</option>
-                @foreach($tenants as $t)
-                    <option value="{{ $t->id }}" @selected((string) request('tenant_id') === (string) $t->id)>{{ $t->company_name }}</option>
-                @endforeach
-            </select>
-            <select name="status" aria-label="Ticket status" class="h-[34px] w-full md:w-40 text-xs rounded-md border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+            <select name="status" aria-label="Ticket status" class="h-[34px] w-full md:w-36 text-xs rounded-sm border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
                 <option value="">All Statuses</option>
                 <option value="open" @selected(request('status') === 'open')>All Active</option>
                 <option value="pending_reply" @selected(request('status') === 'pending_reply')>Pending Reply</option>
@@ -63,21 +60,27 @@
                 <option value="resolved" @selected(request('status') === 'resolved')>Resolved</option>
                 <option value="closed" @selected(request('status') === 'closed')>Closed</option>
             </select>
-            <select name="priority" aria-label="Ticket priority" class="h-[34px] w-full md:w-32 text-xs rounded-md border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+            <select name="priority" aria-label="Ticket priority" class="h-[34px] w-full md:w-32 text-xs rounded-sm border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
                 <option value="">All Priorities</option>
                 <option value="urgent" @selected(request('priority') === 'urgent')>Urgent</option>
                 <option value="high" @selected(request('priority') === 'high')>High</option>
                 <option value="medium" @selected(request('priority') === 'medium')>Medium</option>
                 <option value="low" @selected(request('priority') === 'low')>Low</option>
             </select>
-            <select name="per_page" aria-label="Tickets per page" class="h-[34px] w-full md:w-28 text-xs rounded-md border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+            <select name="per_page" aria-label="Tickets per page" class="h-[34px] w-full md:w-28 text-xs rounded-sm border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
                 @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
                     <option value="{{ $size }}" @selected((int) request('per_page', 15) === $size)>{{ $size }} / page</option>
                 @endforeach
             </select>
         </x-slot:primary>
         <x-slot:secondary>
-            <select name="department" aria-label="Ticket department" class="h-[34px] text-xs rounded-md border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+            <select name="tenant_id" aria-label="ISP tenant" class="h-[34px] w-full md:w-48 text-xs rounded-sm border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
+                <option value="">All ISP Tenants</option>
+                @foreach($tenants as $t)
+                    <option value="{{ $t->id }}" @selected((string) request('tenant_id') === (string) $t->id)>{{ $t->company_name }}</option>
+                @endforeach
+            </select>
+            <select name="department" aria-label="Ticket department" class="h-[34px] w-full md:w-44 text-xs rounded-sm border border-slate-200 bg-slate-50 px-2.5 focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
                 <option value="">All Departments</option>
                 @foreach($departments as $department)
                     <option value="{{ $department }}" @selected(request('department') === $department)>{{ $department }}</option>
