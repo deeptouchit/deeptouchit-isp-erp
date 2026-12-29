@@ -567,17 +567,24 @@ class OltApiService
     }
 
     /**
-     * Generic HSGQ API request
+     * Generic HSGQ API request with fail-fast connect timeout and short
+     * circuit-breaker cooldown to avoid hammering stalled embedded OLT servers.
      */
     public function getHsgqEndpoint(string $ip, int $port, string $username, string $password, string $endpoint): ?array
     {
+        $cooldownKey = "hsgq_unreachable_{$ip}_{$port}";
+        if (Cache::get($cooldownKey)) {
+            return null;
+        }
+
         $token = $this->getToken($ip, $port, $username, $password);
         if (!$token) return null;
 
         $url = "http://{$ip}:{$port}/{$endpoint}";
         for ($attempt = 1; $attempt <= 2; $attempt++) {
             try {
-                $response = Http::timeout(15)
+                $response = Http::connectTimeout(5)
+                    ->timeout(15)
                     ->withHeaders([
                         'X-Token' => $token,
                         'Accept' => 'application/json',
@@ -588,7 +595,8 @@ class OltApiService
                 if ($response->status() === 401 || $response->status() === 403 || (is_array($json) && isset($json['message']) && str_contains(strtolower($json['message']), 'token'))) {
                     $token = $this->getToken($ip, $port, $username, $password, true);
                     if ($token) {
-                        $response = Http::timeout(15)
+                        $response = Http::connectTimeout(5)
+                            ->timeout(15)
                             ->withHeaders([
                                 'X-Token' => $token,
                                 'Accept' => 'application/json',
@@ -598,10 +606,23 @@ class OltApiService
                 }
 
                 if ($response->successful()) {
+                    Cache::forget($cooldownKey);
                     return $response->json();
                 }
             } catch (Exception $e) {
-                Log::warning("HSGQ getEndpoint ({$endpoint}) attempt {$attempt} error: " . $e->getMessage());
+                $msg = $e->getMessage();
+                $isConnectFailure = str_contains($msg, 'cURL error 28')
+                    || str_contains($msg, 'cURL error 7')
+                    || str_contains($msg, 'Connection timed out')
+                    || str_contains($msg, 'Failed to connect');
+
+                if ($isConnectFailure && $attempt === 2) {
+                    Cache::put($cooldownKey, true, now()->addSeconds(30));
+                    Log::warning("HSGQ {$ip}:{$port} unreachable on ({$endpoint}); pausing calls for 30s: {$msg}");
+                    return null;
+                }
+
+                Log::warning("HSGQ getEndpoint ({$endpoint}) attempt {$attempt} error: {$msg}");
                 if ($attempt < 2) {
                     usleep(500000); // 500ms before retry
                 }
