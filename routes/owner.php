@@ -13,6 +13,7 @@ use App\Http\Controllers\Owner\OwnerPaymentController;
 use App\Http\Controllers\Owner\OwnerPaymentGatewayController;
 use App\Http\Controllers\Owner\OwnerPlanController;
 use App\Http\Controllers\Owner\OwnerPrintTemplateController;
+use App\Http\Controllers\Owner\OwnerProfileController;
 use App\Http\Controllers\Owner\OwnerRevenueReportController;
 use App\Http\Controllers\Owner\OwnerSecurityBackupController;
 use App\Http\Controllers\Owner\OwnerSettingController;
@@ -56,6 +57,16 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/dashboard', [OwnerDashboardController::class, 'index'])
             ->middleware('owner.capability:dashboard.view')
             ->name('dashboard');
+
+        // 1b. Owner Account Profile & Password
+        Route::get('/profile', [OwnerProfileController::class, 'edit'])
+            ->name('profile.edit');
+        Route::put('/profile', [OwnerProfileController::class, 'update'])
+            ->middleware('throttle:15,1')
+            ->name('profile.update');
+        Route::put('/profile/password', [OwnerProfileController::class, 'updatePassword'])
+            ->middleware('throttle:10,1')
+            ->name('profile.password');
 
         // 2. SaaS Subscription Plans
         Route::get('/plans', [OwnerPlanController::class, 'index'])->middleware('owner.capability:plans.view')

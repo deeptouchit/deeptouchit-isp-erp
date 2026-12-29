@@ -14,15 +14,34 @@
 
     {{-- Favicon --}}
     @php
-        $activeFaviconTenant = $tenant ?? (auth()->user()?->tenant ?: \App\Models\Tenant::first());
+        $isOwnerContext = request()->routeIs('owner.*');
+        $ownerGlobalFavicon = null;
+        if ($isOwnerContext) {
+            $ownerGlobalFavicon = $globalSettings['app_favicon'] ?? \App\Models\Setting::get('app_favicon', null, null);
+        }
+        $activeFaviconTenant = $isOwnerContext ? null : ($tenant ?? (auth()->user()?->tenant ?: \App\Models\Tenant::first()));
+        $faviconUrl = null;
+        if ($activeFaviconTenant && !empty($activeFaviconTenant->favicon)) {
+            $faviconUrl = asset('storage/' . $activeFaviconTenant->favicon);
+        } elseif (!empty($ownerGlobalFavicon)) {
+            $faviconUrl = $ownerGlobalFavicon;
+        } elseif (!empty($globalSettings['app_favicon'])) {
+            $faviconUrl = $globalSettings['app_favicon'];
+        } else {
+            $faviconUrl = asset('favicon.ico');
+        }
+        $faviconPath = strtolower((string) parse_url($faviconUrl, PHP_URL_PATH));
+        $faviconMime = match (true) {
+            str_ends_with($faviconPath, '.png') => 'image/png',
+            str_ends_with($faviconPath, '.svg') => 'image/svg+xml',
+            str_ends_with($faviconPath, '.webp') => 'image/webp',
+            str_ends_with($faviconPath, '.jpg'), str_ends_with($faviconPath, '.jpeg') => 'image/jpeg',
+            default => 'image/x-icon',
+        };
     @endphp
-    @if($activeFaviconTenant && !empty($activeFaviconTenant->favicon))
-        <link rel="icon" href="{{ asset('storage/' . $activeFaviconTenant->favicon) }}">
-    @elseif(!empty($globalSettings['app_favicon']))
-        <link rel="icon" type="image/x-icon" href="{{ $globalSettings['app_favicon'] }}">
-    @else
-        <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    @endif
+    <link rel="icon" type="{{ $faviconMime }}" href="{{ $faviconUrl }}">
+    <link rel="shortcut icon" type="{{ $faviconMime }}" href="{{ $faviconUrl }}">
+    <link rel="apple-touch-icon" href="{{ $faviconUrl }}">
 
     {{-- 2. Typography & Web Fonts --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">

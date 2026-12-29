@@ -197,8 +197,12 @@
                     @click="userMenuOpen = !userMenuOpen"
                     class="h-8 pl-1 pr-2 rounded-md border border-transparent hover:border-slate-200 hover:bg-slate-50 inline-flex items-center gap-2 transition focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
                     aria-label="Account Menu">
-                <span class="w-6 h-6 rounded-md bg-slate-900 text-white inline-flex items-center justify-center font-semibold text-[10.5px] flex-shrink-0">
-                    {{ $ownerInitial }}
+                <span class="w-6 h-6 rounded-md bg-slate-900 text-white inline-flex items-center justify-center font-semibold text-[10.5px] flex-shrink-0 overflow-hidden">
+                    @if(!empty($ownerUser?->avatar_url))
+                        <img src="{{ $ownerUser->avatar_url }}" alt="{{ $ownerUser->name }}" class="w-full h-full object-cover">
+                    @else
+                        {{ $ownerInitial }}
+                    @endif
                 </span>
                 <span class="hidden sm:flex flex-col text-left leading-none">
                     <span class="text-[11px] font-semibold text-slate-800 truncate max-w-[115px]">{{ $ownerUser->name ?? 'Platform Owner' }}</span>
@@ -225,6 +229,11 @@
                 </div>
 
                 <div class="p-1 space-y-0.5 text-xs">
+                    <a href="{{ route('owner.profile.edit') }}"
+                       class="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-slate-700 hover:bg-slate-50 hover:text-cyan-700 font-medium transition">
+                        <i class="fas fa-user-gear text-slate-400 text-[11px] w-4 text-center"></i>
+                        <span>My Profile</span>
+                    </a>
                     <a href="{{ route('owner.settings.index') }}"
                        class="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-slate-700 hover:bg-slate-50 hover:text-cyan-700 font-medium transition">
                         <i class="fas fa-sliders text-slate-400 text-[11px] w-4 text-center"></i>
