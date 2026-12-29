@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use App\Services\Security\SecurityLogService;
 use App\Services\Security\SecurityPolicyService;
 use Illuminate\Http\Request;
@@ -21,9 +22,9 @@ class OwnerProfileController extends Controller
     public function edit(Request $request)
     {
         $user = $request->user();
-        $minLength = max(8, (int) $this->securityPolicyService->getSetting('min_password_length', '8'));
-        $requireMixedCase = $this->securityPolicyService->getSetting('require_mixed_case', '0') === '1';
-        $requireNumbersSymbols = $this->securityPolicyService->getSetting('require_numbers_symbols', '0') === '1';
+        $minLength = $this->securityPolicyService->minPasswordLength();
+        $requireMixedCase = Setting::get('require_mixed_case', '0', null) === '1';
+        $requireNumbersSymbols = Setting::get('require_numbers_symbols', '0', null) === '1';
 
         return view('owner.profile.index', compact(
             'user',
