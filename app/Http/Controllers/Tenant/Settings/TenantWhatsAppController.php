@@ -32,30 +32,6 @@ class TenantWhatsAppController extends Controller
             'error' => __('WhatsApp gateway service is not configured yet.'),
         ];
 
-        $perPage = (int) $request->input('per_page', 20);
-        if (! in_array($perPage, [10, 20, 50, 100], true)) {
-            $perPage = 20;
-        }
-
-        $logsQuery = WhatsAppLog::with('customer:id,customer_id,name')
-            ->where('tenant_id', $tenant->id)
-            ->latest('id');
-
-        if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
-            $logsQuery->where(function ($q) use ($search) {
-                $q->where('phone', 'like', "%{$search}%")
-                    ->orWhere('event_type', 'like', "%{$search}%")
-                    ->orWhere('message', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('status') && in_array($request->input('status'), ['sent', 'failed', 'skipped', 'queued'], true)) {
-            $logsQuery->where('status', $request->input('status'));
-        }
-
-        $logs = $logsQuery->paginate($perPage)->withQueryString();
-
         return view('tenant.settings.whatsapp', compact(
             'tenant',
             'planAllowed',
@@ -63,9 +39,7 @@ class TenantWhatsAppController extends Controller
             'effectiveLimit',
             'sentToday',
             'gatewayConfigured',
-            'liveStatus',
-            'logs',
-            'perPage'
+            'liveStatus'
         ));
     }
 

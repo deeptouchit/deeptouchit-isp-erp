@@ -50,6 +50,7 @@ use App\Http\Controllers\Tenant\Settings\TenantPaymentGatewayController;
 use App\Http\Controllers\Tenant\Settings\TenantPortalSettingController;
 use App\Http\Controllers\Tenant\Settings\TenantProfileController;
 use App\Http\Controllers\Tenant\Settings\TenantRbacController;
+use App\Http\Controllers\Tenant\Settings\TenantMessageLogController;
 use App\Http\Controllers\Tenant\Settings\TenantSmsGatewayController;
 use App\Http\Controllers\Tenant\Settings\TenantWhatsAppController;
 use App\Http\Controllers\Tenant\Settings\TenantUserController;
@@ -938,8 +939,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             });
         });
 
-        // 2b. Self-Hosted WhatsApp Gateway (Baileys)
+        // 2b. Self-Hosted WhatsApp Gateway (Baileys) & Message Logs
         Route::middleware('permission:settings.sms_gateway')->group(function () {
+            Route::get('/sms-logs', [TenantMessageLogController::class, 'smsLogs'])->name('sms-logs');
+            Route::get('/whatsapp-logs', [TenantMessageLogController::class, 'whatsappLogs'])->name('whatsapp-logs');
             Route::controller(TenantWhatsAppController::class)->prefix('whatsapp')->name('whatsapp.')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/status', 'status')->name('status');

@@ -8612,5 +8612,14 @@
     "No WhatsApp logs found.": "No WhatsApp logs found.",
     "WhatsApp is connected": "WhatsApp is connected",
     "QR Ready": "QR Ready",
-    "Send Test": "Send Test"
+    "Send Test": "Send Test",
+    "SMS Logs": "SMS Logs",
+    "WhatsApp Logs": "WhatsApp Logs",
+    "Total SMS": "Total SMS",
+    "Total Parts": "Total Parts",
+    "Skipped": "Skipped",
+    "All Events": "All Events",
+    "Sender ID": "Sender ID",
+    "No SMS logs found.": "No SMS logs found.",
+    "Search phone, type or message...": "Search phone, type or message..."
 }

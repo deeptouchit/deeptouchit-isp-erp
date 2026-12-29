@@ -30,7 +30,11 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('WhatsApp Gateway') }}</h1>
         </div>
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5">
+            <a href="{{ route('tenant.settings.whatsapp-logs') }}" class="h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-clock-rotate-left text-[11px]"></i>
+                <span>{{ __('Logs') }}</span>
+            </a>
             <a href="{{ route('tenant.settings.sms-gateway') }}" class="h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-comment-sms text-[11px]"></i>
                 <span>{{ __('SMS Templates') }}</span>
@@ -192,77 +196,6 @@
                 </button>
             </form>
         </div>
-    </div>
-
-    {{-- 4. Filter Toolbar --}}
-    <form method="GET" action="{{ route('tenant.settings.whatsapp.index') }}" class="bg-white rounded-md border border-slate-200 shadow-xs p-2.5 flex flex-col sm:flex-row sm:items-center gap-2">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search phone, event or message...') }}" class="flex-1 h-[34px] px-2.5 text-xs rounded-md border border-slate-300 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500">
-        <div class="grid grid-cols-2 sm:flex items-center gap-2">
-            <select name="status" class="h-[34px] px-2.5 text-xs rounded-md border border-slate-300 bg-white">
-                <option value="">{{ __('All Statuses') }}</option>
-                @foreach(['sent', 'failed', 'skipped', 'queued'] as $st)
-                    <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
-                @endforeach
-            </select>
-            <select name="per_page" class="h-[34px] px-2.5 text-xs rounded-md border border-slate-300 bg-white">
-                @foreach([10, 20, 50, 100] as $pp)
-                    <option value="{{ $pp }}" {{ (int)$perPage === $pp ? 'selected' : '' }}>{{ $pp }} / {{ __('page') }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="flex items-center gap-2">
-            <button type="submit" class="h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold whitespace-nowrap">{{ __('Filter') }}</button>
-            <a href="{{ route('tenant.settings.whatsapp.index') }}" class="h-[34px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap">{{ __('Reset') }}</a>
-        </div>
-    </form>
-
-    {{-- 5. WhatsApp Logs Table --}}
-    <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-        <div class="m-[3px] overflow-x-auto">
-            <table class="saas-table">
-                <thead>
-                    <tr>
-                        <th class="text-center font-semibold">{{ __('Time') }}</th>
-                        <th class="text-center font-semibold">{{ __('Phone') }}</th>
-                        <th class="text-center font-semibold">{{ __('Event') }}</th>
-                        <th class="text-center font-semibold">{{ __('Message') }}</th>
-                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
-                        <th class="text-center font-semibold">{{ __('Error') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($logs as $log)
-                        <tr>
-                            <td class="text-center font-mono whitespace-nowrap">{{ ($log->sent_at ?? $log->created_at)?->format('d M Y, h:i A') }}</td>
-                            <td class="text-center font-mono whitespace-nowrap">{{ $log->phone }}</td>
-                            <td class="text-center whitespace-nowrap">{{ $log->event_type }}</td>
-                            <td class="text-left whitespace-nowrap max-w-[300px] truncate" title="{{ $log->message }}">{{ \Illuminate\Support\Str::limit($log->message, 60) }}</td>
-                            <td class="text-center whitespace-nowrap">
-                                @php
-                                    $badge = match($log->status) {
-                                        'sent' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                                        'failed' => 'bg-rose-50 text-rose-700 border-rose-200',
-                                        'skipped' => 'bg-amber-50 text-amber-700 border-amber-200',
-                                        default => 'bg-slate-100 text-slate-700 border-slate-200',
-                                    };
-                                @endphp
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badge }}">{{ ucfirst($log->status) }}</span>
-                            </td>
-                            <td class="text-left whitespace-nowrap max-w-[220px] truncate text-rose-600" title="{{ $log->error_message }}">{{ $log->error_message ?: '—' }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="text-center py-6 text-xs text-slate-400">{{ __('No WhatsApp logs found.') }}</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if($logs->hasPages())
-            <div class="px-3 py-2 border-t border-slate-100">
-                {{ $logs->links() }}
-            </div>
-        @endif
     </div>
 </div>
 @endsection

@@ -8628,5 +8628,14 @@
     "No WhatsApp logs found.": "কোনো হোয়াটসঅ্যাপ লগ পাওয়া যায়নি।",
     "WhatsApp is connected": "হোয়াটসঅ্যাপ সংযুক্ত আছে",
     "QR Ready": "QR প্রস্তুত",
-    "Send Test": "টেস্ট পাঠান"
+    "Send Test": "টেস্ট পাঠান",
+    "SMS Logs": "এসএমএস লগ",
+    "WhatsApp Logs": "হোয়াটসঅ্যাপ লগ",
+    "Total SMS": "মোট এসএমএস",
+    "Total Parts": "মোট পার্টস",
+    "Skipped": "স্কিপড",
+    "All Events": "সব ইভেন্ট",
+    "Sender ID": "সেন্ডার আইডি",
+    "No SMS logs found.": "কোনো এসএমএস লগ পাওয়া যায়নি।",
+    "Search phone, type or message...": "নম্বর, ধরন বা মেসেজ খুঁজুন..."
 }
