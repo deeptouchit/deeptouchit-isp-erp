@@ -608,32 +608,91 @@ class TenantBtrcReportController extends Controller
         $dateTo = trim((string) $request->input('date_to', ''));
 
         if ($dateFrom !== '' && $dateTo !== '') {
-            $from = Carbon::parse($dateFrom, 'Asia/Dhaka')->startOfDay()->utc();
-            $to = Carbon::parse($dateTo, 'Asia/Dhaka')->endOfDay()->utc();
+            try {
+                $from = Carbon::parse($dateFrom, 'Asia/Dhaka')->startOfDay()->utc();
+                $to = Carbon::parse($dateTo, 'Asia/Dhaka')->endOfDay()->utc();
+            } catch (\Throwable) {
+                return back()->with('error', __('Invalid date format. Please choose valid From and To dates.'));
+            }
+
             if ($from->gt($to)) {
                 return back()->with('error', __('From date cannot be after To date.'));
             }
 
-            $deleted = IpConnectionLog::where('tenant_id', $tenant->id)
-                ->whereBetween('logged_at', [$from, $to])
-                ->delete();
+            $fromStr = $from->format('Y-m-d H:i:s');
+            $toStr = $to->format('Y-m-d H:i:s');
+            $chunkSize = 2000;
+            $deadline = microtime(true) + 25.0; // Stay safely under PHP/Nginx request timeout
+            $deletedTotal = 0;
+            $hasMore = false;
+
+            try {
+                do {
+                    $deleted = IpConnectionLog::where('tenant_id', $tenant->id)
+                        ->whereBetween('logged_at', [$fromStr, $toStr])
+                        ->orderBy('logged_at')
+                        ->limit($chunkSize)
+                        ->delete();
+
+                    $deletedTotal += $deleted;
+
+                    if ($deleted === $chunkSize) {
+                        if (microtime(true) >= $deadline) {
+                            $hasMore = true;
+                            break;
+                        }
+                        usleep(15000); // Yield briefly so live syslog inserts do not stall
+                    }
+                } while ($deleted === $chunkSize);
+            } catch (\Illuminate\Database\QueryException $e) {
+                $errorCode = (int) ($e->errorInfo[1] ?? 0);
+                if (in_array($errorCode, [1205, 1213], true)) {
+                    $msg = $deletedTotal > 0
+                        ? __(':count NAT log entries were deleted, but the database became busy. Please try again to remove the remaining logs.', ['count' => number_format($deletedTotal)])
+                        : __('Database is currently busy processing live logs. Please try again in a moment.');
+
+                    return back()->with('warning', $msg);
+                }
+
+                throw $e;
+            }
+
+            if ($hasMore) {
+                return back()->with('warning', __(':count NAT log entries deleted for :from to :to. More matching logs remain — click Delete again to continue.', [
+                    'count' => number_format($deletedTotal),
+                    'from' => $dateFrom,
+                    'to' => $dateTo,
+                ]));
+            }
 
             return back()->with('success', __(':count NAT log entries deleted for :from to :to.', [
-                'count' => $deleted,
+                'count' => number_format($deletedTotal),
                 'from' => $dateFrom,
                 'to' => $dateTo,
             ]));
         }
 
-        $ids = array_values(array_filter(array_map('intval', (array) $request->input('ids', []))));
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('ids', [])))));
         if ($ids === []) {
             return back()->with('error', __('Please select logs or choose a date range to delete.'));
         }
 
-        $deleted = IpConnectionLog::where('tenant_id', $tenant->id)
-            ->whereIn('id', $ids)
-            ->delete();
+        $deletedTotal = 0;
+        try {
+            foreach (array_chunk($ids, 500) as $idChunk) {
+                $deletedTotal += IpConnectionLog::where('tenant_id', $tenant->id)
+                    ->whereIn('id', $idChunk)
+                    ->delete();
+            }
+        } catch (\Illuminate\Database\QueryException $e) {
+            $errorCode = (int) ($e->errorInfo[1] ?? 0);
+            if (in_array($errorCode, [1205, 1213], true)) {
+                return back()->with('warning', __('Database is currently busy processing live logs. Please try again in a moment.'));
+            }
 
-        return back()->with('success', __(':count NAT log entries deleted.', ['count' => $deleted]));
+            throw $e;
+        }
+
+        return back()->with('success', __(':count NAT log entries deleted.', ['count' => number_format($deletedTotal)]));
     }
 }
