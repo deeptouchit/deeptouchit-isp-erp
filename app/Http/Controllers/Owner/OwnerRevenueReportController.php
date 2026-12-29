@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
-use App\Models\PaymentTransaction;
 use App\Models\SaasInvoice;
-use App\Models\SaasPlan;
+use App\Models\Setting;
 use App\Models\Tenant;
-use App\Models\TenantWalletTransaction;
+use App\Models\TenantSubscription;
+use App\Services\Audit\TenantAuditService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,119 +21,112 @@ class OwnerRevenueReportController extends Controller
      */
     public function index(Request $request)
     {
-        $preset = $request->get('date_preset', 'this_month');
-        $startDate = $request->get('start_date');
-        $endDate = $request->get('end_date');
-        $tenantId = $request->get('tenant_id');
-        $method = $request->get('payment_method');
-        $status = $request->get('status', 'paid');
+        $preset = (string) $request->input('date_preset', 'this_month');
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+        $tenantId = $request->input('tenant_id');
+        $method = $request->input('payment_method');
+        $search = trim((string) $request->input('search', ''));
+        $allowedStatuses = ['all', 'paid', 'partially_paid', 'unpaid', 'overdue', 'cancelled'];
+        $status = (string) $request->input('status', 'all');
+        if (! in_array($status, $allowedStatuses, true)) {
+            $status = 'all';
+        }
 
         // Parse Date Range
         [$from, $to] = $this->resolveDateRange($preset, $startDate, $endDate);
 
-        // Base Query for Paid Invoices / Income
+        // Period base query BEFORE status filter so Outstanding Due is always accurate
+        $periodBaseQuery = SaasInvoice::query();
+        $this->applyCommonFilters($periodBaseQuery, $search, $tenantId, $method, $from, $to);
+
+        $paidExpr = 'CASE WHEN paid_amount > 0 THEN paid_amount WHEN status = "paid" THEN amount ELSE 0 END';
+        $dueExpr = 'CASE WHEN due_amount > 0 THEN due_amount ELSE GREATEST(amount - COALESCE(paid_amount, 0), 0) END';
+
+        // Summary Calculations for Selected Period (independent of table status filter)
+        $totalCollectedIncome = (float) (clone $periodBaseQuery)
+            ->whereIn('status', ['paid', 'partially_paid'])
+            ->sum(DB::raw($paidExpr));
+
+        $totalDiscountGiven = (float) (clone $periodBaseQuery)->sum('discount');
+
+        $totalOutstandingDue = (float) (clone $periodBaseQuery)
+            ->whereIn('status', ['unpaid', 'overdue', 'partially_paid'])
+            ->sum(DB::raw($dueExpr));
+
+        // Lifetime Metrics
+        $lifetimeIncome = (float) SaasInvoice::query()
+            ->whereIn('status', ['paid', 'partially_paid'])
+            ->sum(DB::raw($paidExpr));
+
+        $lifetimeOutstanding = (float) SaasInvoice::query()
+            ->whereIn('status', ['unpaid', 'overdue', 'partially_paid'])
+            ->sum(DB::raw($dueExpr));
+
+        // Authoritative MRR from active tenant_subscriptions (normalizing yearly cycles to monthly)
+        $currentMrr = (float) TenantSubscription::query()
+            ->where('tenant_subscriptions.status', 'active')
+            ->join('saas_plans', 'tenant_subscriptions.plan_id', '=', 'saas_plans.id')
+            ->sum(DB::raw("CASE WHEN tenant_subscriptions.billing_cycle = 'yearly' THEN COALESCE(saas_plans.yearly_price, saas_plans.monthly_price * 12) / 12 ELSE COALESCE(saas_plans.monthly_price, 0) END"));
+
+        // Filtered Ledger Table Query
         $invoiceQuery = SaasInvoice::with(['tenant', 'plan']);
-
-        if ($from && $to) {
-            $invoiceQuery->whereBetween('created_at', [$from, $to]);
-        }
-
-        if ($request->filled('search')) {
-            $search = trim($request->input('search'));
-            $invoiceQuery->where(function ($query) use ($search) {
-                $query->where('invoice_no', 'like', "%{$search}%")
-                    ->orWhere('trx_id', 'like', "%{$search}%")
-                    ->orWhereHas('tenant', function ($tenant) use ($search) {
-                        $tenant->where('name', 'like', "%{$search}%")
-                            ->orWhere('company_name', 'like', "%{$search}%");
-                    });
-            });
-        }
-
-        if ($tenantId) {
-            $invoiceQuery->where('tenant_id', $tenantId);
-        }
-
-        if ($method) {
-            $invoiceQuery->where('payment_method', $method);
-        }
-
+        $this->applyCommonFilters($invoiceQuery, $search, $tenantId, $method, $from, $to);
         if ($status !== 'all') {
             $invoiceQuery->where('status', $status);
         }
-
-        // Summary Calculations for Selected Period
         $totalInvoicesCount = (clone $invoiceQuery)->count();
-        $totalCollectedIncome = (clone $invoiceQuery)->where('status', 'paid')->sum('amount');
-        if ($totalCollectedIncome == 0) {
-            $totalCollectedIncome = (clone $invoiceQuery)->where('status', 'paid')->sum('paid_amount');
-        }
 
-        $totalDiscountGiven = (clone $invoiceQuery)->sum('discount');
-        $totalOutstandingDue = (clone $invoiceQuery)->whereIn('status', ['unpaid', 'overdue', 'partially_paid'])->sum('amount');
-
-        // Lifetime Metrics
-        $lifetimeIncome = SaasInvoice::where('status', 'paid')->sum('amount');
-        $lifetimeOutstanding = SaasInvoice::whereIn('status', ['unpaid', 'overdue'])->sum('amount');
-        $currentMrr = Tenant::where('status', 'active')
-            ->join('saas_plans', 'tenants.saas_plan_id', '=', 'saas_plans.id')
-            ->sum('saas_plans.monthly_price');
-
-        // Breakdown by Payment Methods
-        $methodBreakdown = (clone $invoiceQuery)
-            ->where('status', 'paid')
-            ->select('payment_method', DB::raw('count(*) as count'), DB::raw('sum(amount) as total'))
+        // Breakdown by Payment Methods (period, filter-aware)
+        $methodBreakdown = (clone $periodBaseQuery)
+            ->whereIn('status', ['paid', 'partially_paid'])
+            ->select(
+                'payment_method',
+                DB::raw('count(*) as count'),
+                DB::raw("SUM({$paidExpr}) as total")
+            )
             ->groupBy('payment_method')
+            ->orderByDesc('total')
             ->get();
 
-        // Breakdown by SaaS Plans
-        $planBreakdown = (clone $invoiceQuery)
-            ->where('status', 'paid')
-            ->select('saas_plan_id', DB::raw('count(*) as count'), DB::raw('sum(amount) as total'))
+        // Breakdown by SaaS Plans (period, filter-aware)
+        $planBreakdown = (clone $periodBaseQuery)
+            ->whereIn('status', ['paid', 'partially_paid'])
+            ->select(
+                'saas_plan_id',
+                DB::raw('count(*) as count'),
+                DB::raw("SUM({$paidExpr}) as total")
+            )
             ->groupBy('saas_plan_id')
             ->with('plan')
+            ->orderByDesc('total')
             ->get();
 
-        // Top Revenue Contributing Tenants
-        $topTenants = (clone $invoiceQuery)
-            ->where('status', 'paid')
-            ->select('tenant_id', DB::raw('count(*) as invoices_count'), DB::raw('sum(amount) as total_paid'))
-            ->groupBy('tenant_id')
-            ->with('tenant')
-            ->orderByDesc('total_paid')
-            ->take(5)
-            ->get();
+        // Filter-aware Single GROUP BY Chart Trend (no N+1)
+        [$chartLabels, $chartData] = $this->buildTrendSeries(
+            $preset,
+            $from,
+            $to,
+            $search,
+            $tenantId,
+            $method,
+            $paidExpr
+        );
 
-        // Daily / Monthly Chart Trend (Past 30 Days or 12 Months)
-        $chartLabels = [];
-        $chartData = [];
-
-        if ($preset === 'this_year' || $preset === 'all_time') {
-            // Group by Month
-            for ($i = 11; $i >= 0; $i--) {
-                $m = now()->subMonths($i);
-                $chartLabels[] = $m->format('M Y');
-                $chartData[] = (float) SaasInvoice::where('status', 'paid')
-                    ->whereBetween('created_at', [$m->copy()->startOfMonth(), $m->copy()->endOfMonth()])
-                    ->sum('amount');
-            }
-        } else {
-            // Group by Last 14 Days
-            for ($i = 13; $i >= 0; $i--) {
-                $d = now()->subDays($i);
-                $chartLabels[] = $d->format('d M');
-                $chartData[] = (float) SaasInvoice::where('status', 'paid')
-                    ->whereDate('created_at', $d->toDateString())
-                    ->sum('amount');
-            }
-        }
-
-        // Paginated Transactions / Invoices List
+        // Paginated Invoices List
         $allowedPerPage = [15, 20, 30, 50, 100, 250, 500];
         $requestedPerPage = (int) $request->input('per_page', 20);
         $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 20;
         $invoices = $invoiceQuery->latest('created_at')->paginate($perPage)->withQueryString();
-        $tenantsList = Tenant::select('id', 'name')->orderBy('name')->get();
+
+        $tenantsList = Tenant::query()
+            ->select('id', 'name', 'company_name')
+            ->orderByRaw('COALESCE(NULLIF(company_name, ""), name)')
+            ->get();
+
+        $generalSettings = Setting::getGroup('general');
+        $currencyCode = (string) ($generalSettings['currency_code'] ?? config('app.currency', 'BDT'));
+        $currencySymbol = (string) ($generalSettings['currency_symbol'] ?? $currencyCode);
 
         return view('owner.reports.revenue', compact(
             'invoices',
@@ -152,70 +146,213 @@ class OwnerRevenueReportController extends Controller
             'currentMrr',
             'methodBreakdown',
             'planBreakdown',
-            'topTenants',
             'chartLabels',
-            'chartData'
+            'chartData',
+            'currencyCode',
+            'currencySymbol'
         ));
     }
 
     /**
-     * Export the filtered income report to CSV.
+     * Export the filtered income report to CSV safely with chunking & formula-injection protection.
      */
-    public function exportCsv(Request $request)
+    public function exportCsv(Request $request): StreamedResponse
     {
-        $preset = $request->get('date_preset', 'this_month');
-        $startDate = $request->get('start_date');
-        $endDate = $request->get('end_date');
-        $tenantId = $request->get('tenant_id');
-        $method = $request->get('payment_method');
-        $status = $request->get('status', 'paid');
+        $preset = (string) $request->input('date_preset', 'this_month');
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+        $tenantId = $request->input('tenant_id');
+        $method = $request->input('payment_method');
+        $search = trim((string) $request->input('search', ''));
+        $allowedStatuses = ['all', 'paid', 'partially_paid', 'unpaid', 'overdue', 'cancelled'];
+        $status = (string) $request->input('status', 'all');
+        if (! in_array($status, $allowedStatuses, true)) {
+            $status = 'all';
+        }
 
         [$from, $to] = $this->resolveDateRange($preset, $startDate, $endDate);
 
         $query = SaasInvoice::with(['tenant', 'plan']);
-
-        if ($from && $to) {
-            $query->whereBetween('created_at', [$from, $to]);
-        }
-        if ($tenantId) {
-            $query->where('tenant_id', $tenantId);
-        }
-        if ($method) {
-            $query->where('payment_method', $method);
-        }
+        $this->applyCommonFilters($query, $search, $tenantId, $method, $from, $to);
         if ($status !== 'all') {
             $query->where('status', $status);
         }
 
-        $records = $query->latest('created_at')->get();
-        $filename = 'owner_income_report_' . now()->format('Y_m_d_His') . '.csv';
+        $currencyCode = (string) (Setting::getGroup('general')['currency_code'] ?? 'BDT');
+        $filename = 'owner_revenue_report_' . now()->format('Y_m_d_His') . '.csv';
 
-        return new StreamedResponse(function () use ($records) {
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_revenue_report_exported',
+            'Owner exported revenue report CSV.',
+            ['preset' => $preset, 'status' => $status, 'tenant_id' => $tenantId, 'method' => $method]
+        );
+
+        $sanitize = static function (mixed $value): string {
+            $str = (string) ($value ?? '');
+            return preg_match('/^[=+\-@\t\r]/', $str) ? "'" . $str : $str;
+        };
+
+        return new StreamedResponse(function () use ($query, $currencyCode, $sanitize) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Invoice #', 'Date', 'ISP Tenant', 'Plan', 'Payment Method', 'Trx ID', 'Gross Amount (BDT)', 'Discount', 'Status']);
+            fputcsv($handle, [
+                'Invoice #',
+                'Date',
+                'ISP Tenant',
+                'Plan',
+                'Payment Method',
+                'Trx ID',
+                "Amount ({$currencyCode})",
+                "Paid ({$currencyCode})",
+                "Discount ({$currencyCode})",
+                'Status',
+            ]);
 
-            foreach ($records as $row) {
-                fputcsv($handle, [
-                    $row->invoice_no ?? '#INV-' . $row->id,
-                    $row->created_at->format('Y-m-d H:i:s'),
-                    $row->tenant->name ?? 'N/A',
-                    $row->plan->name ?? 'Standard',
-                    ucfirst($row->payment_method ?? 'Manual'),
-                    $row->trx_id ?? 'N/A',
-                    number_format($row->amount, 2, '.', ''),
-                    number_format($row->discount, 2, '.', ''),
-                    ucfirst($row->status)
-                ]);
-            }
+            $query->latest('created_at')->chunk(200, function ($rows) use ($handle, $sanitize) {
+                foreach ($rows as $row) {
+                    $paid = (float) ($row->paid_amount > 0 ? $row->paid_amount : ($row->status === 'paid' ? $row->amount : 0));
+                    fputcsv($handle, [
+                        $sanitize($row->invoice_no ?? '#INV-' . $row->id),
+                        $row->created_at?->format('Y-m-d H:i:s') ?? '',
+                        $sanitize($row->tenant?->company_name ?: $row->tenant?->name ?: 'N/A'),
+                        $sanitize($row->plan?->name ?? 'Standard'),
+                        $sanitize(ucfirst((string) ($row->payment_method ?: 'Manual'))),
+                        $sanitize($row->trx_id ?: 'N/A'),
+                        number_format((float) $row->amount, 2, '.', ''),
+                        number_format($paid, 2, '.', ''),
+                        number_format((float) $row->discount, 2, '.', ''),
+                        ucfirst(str_replace('_', ' ', (string) $row->status)),
+                    ]);
+                }
+            });
+
             fclose($handle);
         }, 200, [
-            'Content-Type' => 'text/csv',
+            'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ]);
     }
 
     /**
-     * Helper to resolve start and end dates.
+     * Apply shared search, tenant, method, and date-range filters.
+     */
+    private function applyCommonFilters(
+        Builder $query,
+        string $search,
+        mixed $tenantId,
+        mixed $method,
+        ?Carbon $from,
+        ?Carbon $to
+    ): void {
+        if ($from && $to) {
+            $query->whereBetween('created_at', [$from, $to]);
+        }
+
+        if ($search !== '') {
+            $query->where(function (Builder $q) use ($search) {
+                $q->where('invoice_no', 'like', "%{$search}%")
+                    ->orWhere('trx_id', 'like', "%{$search}%")
+                    ->orWhereHas('tenant', function (Builder $tenant) use ($search) {
+                        $tenant->where('company_name', 'like', "%{$search}%")
+                            ->orWhere('name', 'like', "%{$search}%")
+                            ->orWhere('domain', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($tenantId) {
+            $query->where('tenant_id', $tenantId);
+        }
+
+        if ($method) {
+            $query->where('payment_method', $method);
+        }
+    }
+
+    /**
+     * Build a filter-aware income trend series with a single GROUP BY query.
+     */
+    private function buildTrendSeries(
+        string $preset,
+        ?Carbon $from,
+        ?Carbon $to,
+        string $search,
+        mixed $tenantId,
+        mixed $method,
+        string $paidExpr
+    ): array {
+        $groupMonthly = in_array($preset, ['this_year', 'all_time'], true)
+            || ($from && $to && $from->diffInDays($to) > 62);
+
+        $dateCol = 'COALESCE(paid_at, created_at)';
+        $trendQuery = SaasInvoice::query()->whereIn('status', ['paid', 'partially_paid']);
+
+        if ($search !== '') {
+            $trendQuery->where(function (Builder $q) use ($search) {
+                $q->where('invoice_no', 'like', "%{$search}%")
+                    ->orWhere('trx_id', 'like', "%{$search}%")
+                    ->orWhereHas('tenant', function (Builder $tenant) use ($search) {
+                        $tenant->where('company_name', 'like', "%{$search}%")
+                            ->orWhere('name', 'like', "%{$search}%")
+                            ->orWhere('domain', 'like', "%{$search}%");
+                    });
+            });
+        }
+        if ($tenantId) {
+            $trendQuery->where('tenant_id', $tenantId);
+        }
+        if ($method) {
+            $trendQuery->where('payment_method', $method);
+        }
+
+        $labels = [];
+        $data = [];
+
+        if ($groupMonthly) {
+            $rangeStart = $from ? $from->copy()->startOfMonth() : now()->subMonths(11)->startOfMonth();
+            $rangeEnd = $to ? $to->copy()->endOfMonth() : now()->endOfMonth();
+
+            $rows = $trendQuery
+                ->whereRaw("{$dateCol} BETWEEN ? AND ?", [$rangeStart, $rangeEnd])
+                ->selectRaw("DATE_FORMAT({$dateCol}, '%Y-%m') as bucket, SUM({$paidExpr}) as total")
+                ->groupBy('bucket')
+                ->pluck('total', 'bucket');
+
+            $cursor = $rangeStart->copy();
+            $guard = 0;
+            while ($cursor->lte($rangeEnd) && $guard < 24) {
+                $key = $cursor->format('Y-m');
+                $labels[] = $cursor->format('M Y');
+                $data[] = round((float) ($rows[$key] ?? 0), 2);
+                $cursor->addMonth();
+                $guard++;
+            }
+        } else {
+            $rangeStart = ($from ?? now()->subDays(13))->copy()->startOfDay();
+            $rangeEnd = ($to ?? now())->copy()->endOfDay();
+
+            $rows = $trendQuery
+                ->whereRaw("{$dateCol} BETWEEN ? AND ?", [$rangeStart, $rangeEnd])
+                ->selectRaw("DATE({$dateCol}) as bucket, SUM({$paidExpr}) as total")
+                ->groupBy('bucket')
+                ->pluck('total', 'bucket');
+
+            $cursor = $rangeStart->copy();
+            $guard = 0;
+            while ($cursor->lte($rangeEnd) && $guard < 63) {
+                $key = $cursor->toDateString();
+                $labels[] = $cursor->format('d M');
+                $data[] = round((float) ($rows[$key] ?? 0), 2);
+                $cursor->addDay();
+                $guard++;
+            }
+        }
+
+        return [$labels, $data];
+    }
+
+    /**
+     * Helper to resolve start and end dates safely.
      */
     private function resolveDateRange(?string $preset, ?string $start, ?string $end): array
     {
@@ -235,8 +372,17 @@ class OwnerRevenueReportController extends Controller
             case 'all_time':
                 return [null, null];
             case 'custom':
-                if ($start && $end) {
-                    return [Carbon::parse($start)->startOfDay(), Carbon::parse($end)->endOfDay()];
+                try {
+                    if ($start && $end) {
+                        $s = Carbon::parse($start)->startOfDay();
+                        $e = Carbon::parse($end)->endOfDay();
+                        if ($s->lte($e)) {
+                            return [$s, $e];
+                        }
+                        return [$e->copy()->startOfDay(), $s->copy()->endOfDay()];
+                    }
+                } catch (\Throwable) {
+                    // Fall through to current month if malformed date
                 }
                 return [now()->startOfMonth(), now()->endOfMonth()];
             default:
