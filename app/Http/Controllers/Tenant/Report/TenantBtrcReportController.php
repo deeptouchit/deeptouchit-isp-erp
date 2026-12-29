@@ -178,8 +178,14 @@ class TenantBtrcReportController extends Controller
                 // Keep empty paginator on timeout/unreachable custom API
             }
         } elseif ($tenant->ip_log_enabled) {
+            $page = max(1, $request->integer('page', 1));
             $natQuery = IpConnectionLog::where('tenant_id', $tenant->id);
+            $hasSpecificFilter = false;
+            $fromUtcFilter = null;
+            $toUtcFilter = null;
+
             if (! empty($search)) {
+                $hasSpecificFilter = true;
                 if (preg_match('/^([0-9.]+):(\d+)$/', $search, $ipPort)) {
                     $sIp = $ipPort[1];
                     $sPort = (int) $ipPort[2];
@@ -201,18 +207,23 @@ class TenantBtrcReportController extends Controller
                 }
             }
             if ($natUsername !== '') {
+                $hasSpecificFilter = true;
                 $natQuery->where('pppoe_username', 'like', "%{$natUsername}%");
             }
             if ($natPrivateIp !== '') {
+                $hasSpecificFilter = true;
                 $natQuery->where('private_ip', 'like', "%{$natPrivateIp}%");
             }
             if ($natPublicIp !== '') {
+                $hasSpecificFilter = true;
                 $natQuery->where('public_ip', 'like', "%{$natPublicIp}%");
             }
             if ($natDstIp !== '') {
+                $hasSpecificFilter = true;
                 $natQuery->where('dst_ip', 'like', "%{$natDstIp}%");
             }
             if ($natPort !== '' && ctype_digit($natPort)) {
+                $hasSpecificFilter = true;
                 $portNum = (int) $natPort;
                 $natQuery->where(function ($q) use ($portNum) {
                     $q->where('private_port', $portNum)
@@ -221,6 +232,7 @@ class TenantBtrcReportController extends Controller
                 });
             }
             if (in_array($protocolFilter, ['TCP', 'UDP'], true)) {
+                $hasSpecificFilter = true;
                 $natQuery->where('protocol', $protocolFilter);
             }
             if ($dateFrom !== '') {
@@ -228,7 +240,8 @@ class TenantBtrcReportController extends Controller
                 if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
                     $parsedFrom->startOfDay();
                 }
-                $natQuery->where('logged_at', '>=', $parsedFrom->utc()->format('Y-m-d H:i:s'));
+                $fromUtcFilter = $parsedFrom->utc()->format('Y-m-d H:i:s');
+                $natQuery->where('logged_at', '>=', $fromUtcFilter);
             }
             if ($dateTo !== '') {
                 $parsedTo = Carbon::parse($dateTo, 'Asia/Dhaka');
@@ -237,9 +250,11 @@ class TenantBtrcReportController extends Controller
                 } elseif (preg_match('/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}$/', $dateTo)) {
                     $parsedTo->endOfMinute();
                 }
-                $natQuery->where('logged_at', '<=', $parsedTo->utc()->format('Y-m-d H:i:s'));
+                $toUtcFilter = $parsedTo->utc()->format('Y-m-d H:i:s');
+                $natQuery->where('logged_at', '<=', $toUtcFilter);
             }
-            $natLogs = $natQuery->orderByDesc('logged_at')->simplePaginate($perPage)->withQueryString()->through(fn (IpConnectionLog $log) => [
+
+            $mapNatLog = fn (IpConnectionLog $log) => [
                 'id' => $log->id,
                 'timestamp' => ($rawLoggedAt = $log->getRawOriginal('logged_at'))
                     ? Carbon::parse($rawLoggedAt, 'UTC')->timezone('Asia/Dhaka')->format('d-m-Y H:i:s')
@@ -256,7 +271,35 @@ class TenantBtrcReportController extends Controller
                 },
                 'protocol' => $log->protocol,
                 'source' => 'live',
-            ]);
+            ];
+
+            if (! $hasSpecificFilter) {
+                $totalForPaginator = ($fromUtcFilter !== null || $toUtcFilter !== null)
+                    ? $this->fastNatCount($tenant->id, $fromUtcFilter, $toUtcFilter)
+                    : $natLogsTotalCount;
+
+                if (DB::getDriverName() === 'mysql') {
+                    $natQuery->from(DB::raw('`ip_connection_logs` FORCE INDEX (`idx_iplog_tenant_time`)'));
+                }
+
+                $items = $natQuery->orderByDesc('logged_at')
+                    ->forPage($page, $perPage)
+                    ->get()
+                    ->map($mapNatLog);
+
+                $natLogs = new \Illuminate\Pagination\LengthAwarePaginator(
+                    $items,
+                    $totalForPaginator,
+                    $perPage,
+                    $page,
+                    ['path' => $request->url(), 'query' => $request->query()]
+                );
+            } else {
+                $natLogs = $natQuery->orderByDesc('logged_at')
+                    ->paginate($perPage)
+                    ->withQueryString()
+                    ->through($mapNatLog);
+            }
 
             if ($natLogs->isEmpty() && $natArchiveSummary['files'] > 0) {
                 $archRes = $archiveService->search($tenant->id, [
@@ -328,9 +371,7 @@ class TenantBtrcReportController extends Controller
         } elseif ($activeTab === 'nat_logs') {
             $todayStartUtc = now('Asia/Dhaka')->startOfDay()->utc()->format('Y-m-d H:i:s');
             $todayEndUtc = now('Asia/Dhaka')->endOfDay()->utc()->format('Y-m-d H:i:s');
-            $todayLogsCount = Cache::remember("btrc_nat_today_{$tenant->id}", 120, fn () => IpConnectionLog::where('tenant_id', $tenant->id)
-                ->whereBetween('logged_at', [$todayStartUtc, $todayEndUtc])
-                ->count());
+            $todayLogsCount = Cache::remember("btrc_nat_today_{$tenant->id}", 60, fn () => $this->fastNatCount($tenant->id, $todayStartUtc, $todayEndUtc));
         } else {
             $todayLogsCount = Cache::get("btrc_nat_today_{$tenant->id}");
         }
@@ -725,27 +766,31 @@ class TenantBtrcReportController extends Controller
     }
 
     /**
-     * Fast cached/approximate NAT log count to avoid full-table COUNT(*) on millions of rows.
+     * Fast cached NAT log count using the optimal (tenant_id, logged_at) index on MySQL.
      */
     protected function estimateNatLogCount(int $tenantId): int
     {
-        return (int) Cache::remember("btrc_nat_total_{$tenantId}", 300, function () use ($tenantId) {
-            $tableRow = DB::selectOne(
-                'SELECT TABLE_ROWS AS approx_rows FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
-                ['ip_connection_logs']
-            );
-            $approxRows = (int) ($tableRow->approx_rows ?? 0);
+        return (int) Cache::remember("btrc_nat_total_{$tenantId}", 60, fn () => $this->fastNatCount($tenantId));
+    }
 
-            if ($approxRows > 100000) {
-                return $approxRows;
-            }
+    /**
+     * Execute COUNT(*) forcing idx_iplog_tenant_time so MySQL never picks a wide composite index.
+     */
+    protected function fastNatCount(int $tenantId, ?string $fromUtc = null, ?string $toUtc = null): int
+    {
+        $query = IpConnectionLog::where('tenant_id', $tenantId);
 
-            $enabledTenants = Tenant::where('ip_log_enabled', true)->count();
-            if ($enabledTenants <= 1 && $approxRows > 0) {
-                return $approxRows;
-            }
+        if (DB::getDriverName() === 'mysql') {
+            $query->from(DB::raw('`ip_connection_logs` FORCE INDEX (`idx_iplog_tenant_time`)'));
+        }
 
-            return (int) IpConnectionLog::where('tenant_id', $tenantId)->count();
-        });
+        if ($fromUtc !== null) {
+            $query->where('logged_at', '>=', $fromUtc);
+        }
+        if ($toUtc !== null) {
+            $query->where('logged_at', '<=', $toUtc);
+        }
+
+        return (int) $query->count();
     }
 }
