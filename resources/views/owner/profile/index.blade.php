@@ -35,44 +35,123 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
         {{-- Left Summary Card --}}
-        <section class="bg-white border border-slate-200/90 rounded-lg shadow-2xs p-4 text-center space-y-3">
-            <div class="mx-auto w-24 h-24 rounded-lg border border-slate-200 bg-slate-900 text-white overflow-hidden flex items-center justify-center shadow-xs">
-                <template x-if="previewUrl">
-                    <img :src="previewUrl" alt="Profile Photo" class="w-full h-full object-cover">
-                </template>
-                <template x-if="!previewUrl">
-                    <span class="text-3xl font-bold">{{ $userInitial }}</span>
-                </template>
-            </div>
+        <section class="bg-white border border-slate-200/90 rounded-lg shadow-2xs p-4 h-full flex flex-col">
+            <div class="text-center space-y-2.5 pb-3.5 border-b border-slate-100">
+                <div class="mx-auto w-24 h-24 rounded-lg border border-slate-200 bg-slate-900 text-white overflow-hidden flex items-center justify-center shadow-xs">
+                    <template x-if="previewUrl">
+                        <img :src="previewUrl" alt="{{ __('Profile Photo') }}" class="w-full h-full object-cover">
+                    </template>
+                    <template x-if="!previewUrl">
+                        <span class="text-3xl font-bold">{{ $userInitial }}</span>
+                    </template>
+                </div>
 
-            <div class="space-y-0.5 min-w-0">
-                <div class="text-sm font-semibold text-slate-800 truncate">{{ $user->name }}</div>
-                <div class="text-[11px] font-mono text-slate-500 truncate">{{ $user->email }}</div>
-                <div class="pt-1.5">
+                <div class="space-y-0.5 min-w-0">
+                    <div class="text-sm font-semibold text-slate-800 truncate">{{ $user->name }}</div>
+                    <div class="text-[11px] font-mono text-slate-500 truncate">{{ $user->email }}</div>
+                </div>
+
+                <div class="flex items-center justify-center flex-wrap gap-1.5 pt-0.5">
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold uppercase">
                         <i class="fas fa-crown text-[9px] text-amber-500"></i>
-                        Platform Owner
+                        {{ __('Platform Owner') }}
+                    </span>
+                    @php
+                        $accountStatus = strtolower((string) ($user->status ?? 'active'));
+                        $statusClasses = match ($accountStatus) {
+                            'active' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                            'suspended', 'banned' => 'bg-rose-50 text-rose-700 border-rose-200',
+                            default => 'bg-slate-100 text-slate-600 border-slate-200',
+                        };
+                    @endphp
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase {{ $statusClasses }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $accountStatus === 'active' ? 'bg-emerald-500' : ($accountStatus === 'inactive' ? 'bg-slate-400' : 'bg-rose-500') }}"></span>
+                        {{ __(ucfirst($accountStatus)) }}
                     </span>
                 </div>
             </div>
 
-            <div class="pt-3 border-t border-slate-100 text-left space-y-1.5 text-[11px]">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-slate-500">Phone</span>
-                    <span class="font-mono text-slate-700">{{ $user->phone ?: '—' }}</span>
+            <div class="py-3.5 space-y-2 text-[11px] flex-1">
+                <div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-50">
+                    <span class="text-slate-500 inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-hashtag text-[9px] text-slate-400 w-3 text-center"></i>
+                        {{ __('Account ID') }}
+                    </span>
+                    <span class="font-mono font-medium text-slate-700 whitespace-nowrap">#{{ $user->id }}</span>
                 </div>
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-slate-500">2FA Status</span>
-                    <span class="font-semibold {{ $user->hasTwoFactorEnabled() ? 'text-emerald-700' : 'text-amber-600' }}">
-                        {{ $user->hasTwoFactorEnabled() ? 'Enabled' : 'Disabled' }}
+                <div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-50">
+                    <span class="text-slate-500 inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-phone text-[9px] text-slate-400 w-3 text-center"></i>
+                        {{ __('Phone') }}
+                    </span>
+                    <span class="font-mono text-slate-700 whitespace-nowrap">{{ $user->phone ?: '—' }}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-50">
+                    <span class="text-slate-500 inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-user-shield text-[9px] text-slate-400 w-3 text-center"></i>
+                        {{ __('Role') }}
+                    </span>
+                    <span class="font-medium text-slate-700 truncate max-w-[55%] text-right">{{ $user->designation ?: ($user->admin_role ?: __('Platform Owner')) }}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-50">
+                    <span class="text-slate-500 inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-envelope-circle-check text-[9px] text-slate-400 w-3 text-center"></i>
+                        {{ __('Email Verified') }}
+                    </span>
+                    <span class="font-semibold whitespace-nowrap {{ $user->email_verified_at ? 'text-emerald-700' : 'text-amber-600' }}">
+                        {{ $user->email_verified_at ? __('Verified') : __('Unverified') }}
                     </span>
                 </div>
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-slate-500">Password Updated</span>
-                    <span class="font-mono text-slate-700">{{ $user->password_changed_at ? $user->password_changed_at->format('d M Y') : '—' }}</span>
+                <div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-50">
+                    <span class="text-slate-500 inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-shield-halved text-[9px] text-slate-400 w-3 text-center"></i>
+                        {{ __('2FA Status') }}
+                    </span>
+                    <span class="font-semibold whitespace-nowrap {{ $user->hasTwoFactorEnabled() ? 'text-emerald-700' : 'text-amber-600' }}">
+                        {{ $user->hasTwoFactorEnabled() ? __('Enabled') : __('Disabled') }}
+                    </span>
                 </div>
+                <div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-50">
+                    <span class="text-slate-500 inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-key text-[9px] text-slate-400 w-3 text-center"></i>
+                        {{ __('Password Updated') }}
+                    </span>
+                    <span class="font-mono text-slate-700 whitespace-nowrap">{{ $user->password_changed_at ? $user->password_changed_at->format('d M Y') : '—' }}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-50">
+                    <span class="text-slate-500 inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-calendar-check text-[9px] text-slate-400 w-3 text-center"></i>
+                        {{ __('Member Since') }}
+                    </span>
+                    <span class="font-mono text-slate-700 whitespace-nowrap">{{ $user->created_at ? $user->created_at->format('d M Y') : '—' }}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-50">
+                    <span class="text-slate-500 inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-clock-rotate-left text-[9px] text-slate-400 w-3 text-center"></i>
+                        {{ __('Last Updated') }}
+                    </span>
+                    <span class="font-mono text-slate-700 whitespace-nowrap">{{ $user->updated_at ? $user->updated_at->diffForHumans() : '—' }}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 py-0.5">
+                    <span class="text-slate-500 inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fas fa-network-wired text-[9px] text-slate-400 w-3 text-center"></i>
+                        {{ __('Current IP') }}
+                    </span>
+                    <span class="font-mono text-slate-700 whitespace-nowrap">{{ request()->ip() ?: '—' }}</span>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-3 border-t border-slate-100 grid grid-cols-2 gap-1.5">
+                <a href="{{ route('owner.security.index') }}" class="h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fas fa-shield-halved text-[10px] text-slate-500"></i>
+                    <span>{{ __('Security') }}</span>
+                </a>
+                <a href="{{ route('owner.activity-logs.index') }}" class="h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fas fa-list-check text-[10px] text-slate-500"></i>
+                    <span>{{ __('Activity Logs') }}</span>
+                </a>
             </div>
         </section>
 
