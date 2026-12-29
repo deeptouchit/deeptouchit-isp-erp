@@ -46,7 +46,7 @@ class RenewalService
                 ];
             }
 
-            $subscription->update([
+            $lockedSubscription->update([
                 ...$previousCycle,
                 'current_period_start' => $newStart->format('Y-m-d'),
                 'current_period_end' => $newEnd->format('Y-m-d'),
@@ -56,14 +56,14 @@ class RenewalService
                 'suspended_at' => null,
             ]);
 
-            // Sync with Tenant root model
-            $subscription->tenant->update([
+            // Sync with Tenant root model safely
+            $lockedSubscription->tenant?->update([
                 'subscription_expires_at' => $newEnd->format('Y-m-d'),
                 'status' => 'active',
             ]);
 
-            Log::info("Tenant #{$subscription->tenant_id} subscription renewed until {$newEnd->format('Y-m-d')}.");
-            return $subscription;
+            Log::info("Tenant #{$lockedSubscription->tenant_id} subscription renewed until {$newEnd->format('Y-m-d')}.");
+            return $lockedSubscription;
         });
     }
 }

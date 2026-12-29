@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\SaasPlan;
 use App\Models\Tenant;
 use App\Models\TenantSubscription;
+use App\Services\Audit\TenantAuditService;
 use App\Services\Billing\RenewalService;
 use App\Services\Billing\SubscriptionService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class OwnerSubscriptionController extends Controller
 {
@@ -18,8 +20,6 @@ class OwnerSubscriptionController extends Controller
      */
     public function index(Request $request)
     {
-        $today = Carbon::today();
-
         // 1. Subscription Metrics
         $totalSubscriptions = TenantSubscription::count();
         $activeCount = TenantSubscription::where('status', 'active')->count();
@@ -59,7 +59,7 @@ class OwnerSubscriptionController extends Controller
             $query->where('billing_cycle', $request->billing_cycle);
         }
 
-        if ($request->filled('auto_renew')) {
+        if ($request->filled('auto_renew') && in_array($request->auto_renew, ['0', '1'], true)) {
             $query->where('auto_renew', $request->auto_renew === '1');
         }
 
@@ -69,6 +69,7 @@ class OwnerSubscriptionController extends Controller
         $subscriptions = $query->latest()->paginate($perPage)->withQueryString();
         $tenants = Tenant::orderBy('name')->get();
         $plans = SaasPlan::where('is_active', true)->orderBy('sort_order')->get();
+        $activeMoreCount = (int) $request->filled('auto_renew');
 
         return view('owner.subscriptions.index', compact(
             'subscriptions',
@@ -80,7 +81,8 @@ class OwnerSubscriptionController extends Controller
             'gracePeriodCount',
             'suspendedCount',
             'expiredCount',
-            'autoRenewCount'
+            'autoRenewCount',
+            'activeMoreCount'
         ));
     }
 
@@ -89,7 +91,7 @@ class OwnerSubscriptionController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'tenant_id' => ['required', 'exists:tenants,id'],
             'plan_id' => ['required', 'exists:saas_plans,id'],
             'billing_cycle' => ['required', 'in:monthly,yearly'],
@@ -97,6 +99,14 @@ class OwnerSubscriptionController extends Controller
             'auto_renew' => ['nullable', 'boolean'],
         ]);
 
+        if ($validator->fails()) {
+            return redirect()->route('owner.subscriptions.index')
+                ->withErrors($validator)
+                ->withInput()
+                ->with('subscription_modal', 'create');
+        }
+
+        $validated = $validator->validated();
         $tenant = Tenant::findOrFail($validated['tenant_id']);
         $plan = SaasPlan::findOrFail($validated['plan_id']);
 
@@ -107,9 +117,14 @@ class OwnerSubscriptionController extends Controller
             (int) $validated['duration_months']
         );
 
-        if ($request->has('auto_renew')) {
-            $sub->update(['auto_renew' => true]);
-        }
+        $sub->update(['auto_renew' => $request->boolean('auto_renew')]);
+
+        app(TenantAuditService::class)->log(
+            $tenant->id,
+            'subscription_created',
+            "Provisioned {$validated['billing_cycle']} subscription ({$plan->name}) for '{$tenant->name}' ({$validated['duration_months']} month(s)).",
+            ['subscription_id' => $sub->id, 'plan_id' => $plan->id, 'duration_months' => (int) $validated['duration_months']]
+        );
 
         return redirect()->route('owner.subscriptions.index')->with('success', "Subscription provisioned for {$tenant->name}.");
     }
@@ -120,8 +135,16 @@ class OwnerSubscriptionController extends Controller
     public function renew(TenantSubscription $subscription)
     {
         $renewed = app(RenewalService::class)->renewSubscription($subscription);
+        $tenantName = $renewed->tenant?->company_name ?: ($renewed->tenant?->name ?: "Tenant #{$renewed->tenant_id}");
 
-        return back()->with('success', "Subscription for {$subscription->tenant->name} renewed until {$renewed->current_period_end->format('d M, Y')}.");
+        app(TenantAuditService::class)->log(
+            $renewed->tenant_id,
+            'subscription_renewed',
+            "Manually renewed subscription #{$renewed->id} for '{$tenantName}' until {$renewed->current_period_end?->format('d M, Y')}.",
+            ['subscription_id' => $renewed->id, 'period_end' => $renewed->current_period_end?->toDateString()]
+        );
+
+        return back()->with('success', "Subscription for {$tenantName} renewed until {$renewed->current_period_end?->format('d M, Y')}.");
     }
 
     /**
@@ -129,32 +152,55 @@ class OwnerSubscriptionController extends Controller
      */
     public function updateStatus(Request $request, TenantSubscription $subscription)
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'status' => ['required', 'in:trial,active,grace_period,past_due,suspended,expired,cancelled'],
             'auto_renew' => ['nullable', 'boolean'],
             'current_period_end' => ['nullable', 'date'],
         ]);
 
+        if ($validator->fails()) {
+            return redirect()->route('owner.subscriptions.index')
+                ->withErrors($validator)
+                ->withInput()
+                ->with('subscription_modal', 'status')
+                ->with('subscription_modal_id', $subscription->id);
+        }
+
+        $validated = $validator->validated();
+        $newStatus = $validated['status'];
+
         $updateData = [
-            'status' => $validated['status'],
-            'auto_renew' => $request->has('auto_renew'),
-            'suspended_at' => $validated['status'] === 'suspended' ? now() : null,
+            'status' => $newStatus,
+            'auto_renew' => $request->boolean('auto_renew'),
+            'suspended_at' => $newStatus === 'suspended' ? now() : null,
+            'cancelled_at' => $newStatus === 'cancelled' ? ($subscription->cancelled_at ?: now()) : null,
         ];
 
-        if (!empty($validated['current_period_end'])) {
+        if ($newStatus === 'active') {
+            $updateData['grace_period_ends_at'] = null;
+        }
+
+        if (! empty($validated['current_period_end'])) {
             $updateData['current_period_end'] = $validated['current_period_end'];
             $updateData['next_billing_date'] = Carbon::parse($validated['current_period_end'])->addDay()->toDateString();
         }
 
         $subscription->update($updateData);
 
-        if ($subscription->tenant) {
-            $subscription->tenant->update([
-                'status' => in_array($validated['status'], ['active', 'trial', 'grace_period']) ? 'active' : 'suspended',
-                'subscription_expires_at' => $subscription->current_period_end ? $subscription->current_period_end->format('Y-m-d') : $subscription->tenant->subscription_expires_at,
-            ]);
-        }
+        $subscription->tenant?->update([
+            'status' => in_array($newStatus, ['active', 'trial', 'grace_period'], true) ? 'active' : 'suspended',
+            'subscription_expires_at' => $subscription->current_period_end
+                ? $subscription->current_period_end->format('Y-m-d')
+                : $subscription->tenant->subscription_expires_at,
+        ]);
 
-        return back()->with('success', "Subscription status updated to " . strtoupper($validated['status']) . ".");
+        app(TenantAuditService::class)->log(
+            $subscription->tenant_id,
+            'subscription_status_updated',
+            "Updated subscription #{$subscription->id} status to " . strtoupper($newStatus) . '.',
+            ['subscription_id' => $subscription->id, 'status' => $newStatus, 'auto_renew' => $updateData['auto_renew']]
+        );
+
+        return back()->with('success', 'Subscription status updated to ' . strtoupper($newStatus) . '.');
     }
 }
