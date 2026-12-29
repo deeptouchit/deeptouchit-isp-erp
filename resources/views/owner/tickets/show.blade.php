@@ -138,7 +138,7 @@
                     </button>
                 </div>
 
-                <form action="{{ route('owner.tickets.reply', $ticket->id) }}" method="POST" enctype="multipart/form-data" class="space-y-3">
+                <form action="{{ route('owner.tickets.reply', $ticket->id) }}" method="POST" enctype="multipart/form-data" novalidate class="space-y-3">
                     @csrf
                     <input type="hidden" name="is_internal_note" :value="isInternalNote ? '1' : '0'">
 
@@ -149,22 +149,24 @@
                     </div>
 
                     <!-- Message Textarea -->
-                    <div>
+                    <div class="space-y-1">
                         <textarea name="message" 
                                   rows="5" 
-                                  required
                                   placeholder="Type your message or internal notes here..." 
-                                  :class="isInternalNote ? 'border-amber-300 focus:ring-amber-500 focus:border-amber-500 bg-amber-50/20' : 'border-slate-200 focus:ring-blue-500 focus:border-blue-500 bg-white'"
-                                  class="w-full rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:ring-1 transition"></textarea>
+                                  :class="isInternalNote ? 'border-amber-300 focus:ring-amber-500 focus:border-amber-500 bg-amber-50/20' : '{{ $errors->has('message') ? 'border-rose-500' : 'border-slate-200' }} focus:ring-blue-500 focus:border-blue-500 bg-white'"
+                                  class="w-full rounded-md border p-3 text-xs text-slate-800 focus:outline-none focus:ring-1 transition">{{ old('message') }}</textarea>
+                        @error('message') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
                     <!-- Attachments Input -->
-                    <div>
-                        <label class="block text-[10.5px] font-bold text-slate-500 mb-1">Upload Attachments (Images, PDF, Logs - Max 10MB each)</label>
+                    <div class="space-y-1">
+                        <label class="block text-[10.5px] font-bold text-slate-500">Upload Attachments (Images, PDF, Logs - Max 10MB each)</label>
                         <input type="file" 
                                name="attachments[]" 
                                multiple
-                               class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer">
+                               class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer">
+                        @error('attachments') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                        @error('attachments.*') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
                     <!-- Submit Actions -->
@@ -238,9 +240,11 @@
                         <i class="fas fa-building text-blue-600"></i>
                         <span>ISP Tenant Profile</span>
                     </h3>
-                    <a href="{{ route('owner.tenants.show', $ticket->tenant_id) }}" class="text-[10px] font-bold text-blue-600 hover:underline">
-                        View Full Profile
-                    </a>
+                    @if($ticket->tenant)
+                        <a href="{{ route('owner.tenants.show', $ticket->tenant) }}" class="text-[10px] font-bold text-blue-600 hover:underline">
+                            View Full Profile
+                        </a>
+                    @endif
                 </div>
 
                 <div class="space-y-2 text-xs">
@@ -266,7 +270,7 @@
                         <span class="text-slate-400 text-[10.5px] block">Current SaaS Plan</span>
                         <div class="flex items-center justify-between mt-0.5">
                             <span class="font-bold text-blue-700">{{ $ticket->tenant?->plan?->name ?? 'Custom Plan' }}</span>
-                            <span class="font-mono text-slate-600 text-[11px]">@currency($ticket->tenant?->plan?->price_monthly ?? 0)/mo</span>
+                            <span class="font-mono text-slate-600 text-[11px]">@currency($ticket->tenant?->plan?->monthly_price ?? 0)/mo</span>
                         </div>
                     </div>
 
@@ -277,26 +281,28 @@
                         <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[10.5px] space-y-1">
                             <div class="flex justify-between">
                                 <span class="text-slate-500">Subscription End:</span>
-                                <span class="font-bold text-slate-700">{{ $activeSub->ends_at ? $activeSub->ends_at->format('d M Y') : 'Lifetime' }}</span>
+                                <span class="font-bold text-slate-700">{{ $activeSub->current_period_end ? $activeSub->current_period_end->format('d M Y') : '—' }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-slate-500">Sub Status:</span>
-                                <span class="font-bold text-emerald-600">{{ ucfirst($activeSub->status) }}</span>
+                                <span class="font-bold text-emerald-600">{{ ucfirst(str_replace('_', ' ', $activeSub->status)) }}</span>
                             </div>
                         </div>
                     @endif
 
                     <!-- Impersonate Action -->
-                    <div class="pt-2">
-                        <form method="POST" action="{{ route('owner.tenants.impersonate', $ticket->tenant_id) }}">
-                            @csrf
-                            <button type="submit"
-                           class="w-full py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
-                            <i class="fas fa-right-to-bracket text-blue-600"></i>
-                            <span>Login As This Tenant (Impersonate)</span>
-                            </button>
-                        </form>
-                    </div>
+                    @if($ticket->tenant)
+                        <div class="pt-2">
+                            <form method="POST" action="{{ route('owner.tenants.impersonate', $ticket->tenant) }}">
+                                @csrf
+                                <button type="submit"
+                                        class="w-full py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <i class="fas fa-right-to-bracket text-blue-600"></i>
+                                    <span>Login As This Tenant (Impersonate)</span>
+                                </button>
+                            </form>
+                        </div>
+                    @endif
                 </div>
             </div>
 

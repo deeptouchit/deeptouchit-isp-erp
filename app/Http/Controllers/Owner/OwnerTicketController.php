@@ -41,7 +41,8 @@ class OwnerTicketController extends Controller
                 $q->where('ticket_number', 'like', "%{$search}%")
                   ->orWhere('subject', 'like', "%{$search}%")
                   ->orWhereHas('tenant', function ($t) use ($search) {
-                      $t->where('company_name', 'like', "%{$search}%")
+                      $t->where('name', 'like', "%{$search}%")
+                        ->orWhere('company_name', 'like', "%{$search}%")
                         ->orWhere('domain', 'like', "%{$search}%");
                   });
             });
@@ -234,14 +235,28 @@ class OwnerTicketController extends Controller
 
     public function destroy(SupportTicket $ticket)
     {
+        $ticketId = $ticket->id;
+        $ticketNumber = $ticket->ticket_number;
+
         app(\App\Services\Audit\TenantAuditService::class)->log(
             $ticket->tenant_id,
             'owner_ticket_deleted',
             'Owner deleted a support ticket.',
-            ['ticket_id' => $ticket->id, 'ticket_number' => $ticket->ticket_number]
+            ['ticket_id' => $ticketId, 'ticket_number' => $ticketNumber]
         );
+
         $ticket->delete();
-        return redirect()->route('owner.tickets.index')->with('success', "Ticket #{$ticket->ticket_number} deleted successfully.");
+
+        try {
+            Storage::disk('local')->deleteDirectory("private-ticket-attachments/{$ticketId}");
+        } catch (\Throwable $e) {
+            Log::warning('Failed to clean up deleted ticket attachment directory.', [
+                'ticket_id' => $ticketId,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return redirect()->route('owner.tickets.index')->with('success', "Ticket #{$ticketNumber} deleted successfully.");
     }
 
     public function downloadAttachment(SupportTicket $ticket, TicketAttachment $attachment)
