@@ -9,7 +9,7 @@ use Carbon\Carbon;
 
 class IpLogParserService
 {
-    private const PATTERN = '/^(?:<\d+>)?(?:(?:\d{1,3}\s+)?(\d{4}-\d{2}-\d{2}[T\s]\S+|[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}|[a-z]{3}\/\d{1,2}(?:\/\d{4})?\s+\d{2}:\d{2}:\d{2})\s+)?(?:firewall,\S+\s+)?([^:\s]+):\s+(?:\S+\s+)?\S+:\s+in:<pppoe-([^>]+)>.*?(?:connection-state:([a-zA-Z0-9,_-]+)\s+)?proto\s+(TCP|UDP|ICMP)\b.*?NAT\s+\(([0-9.]+):(\d+)->([0-9.]+):(\d+)\)->([0-9.]+):(\d+)/i';
+    private const PATTERN = '/^(?:<\d+>)?(?:(?:\d{1,3}\s+)?(\d{4}-\d{2}-\d{2}[T\s]\S+|[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}|[a-z]{3}\/\d{1,2}(?:\/\d{4})?\s+\d{2}:\d{2}:\d{2})\s+)?(?:firewall,\S+\s+|(?![^:\s]+:\s+)\S+\s+)?([^:\s]+):\s+(?:\S+\s+)?\S+:\s+in:<pppoe-([^>]+)>.*?(?:connection-state:([a-zA-Z0-9,_-]+)\s+)?proto\s+(TCP|UDP|ICMP)\b.*?NAT\s+\(([0-9.]+):(\d+)->([0-9.]+):(\d+)\)->([0-9.]+):(\d+)/i';
 
     /**
      * Parse a raw MikroTik NAT/firewall syslog line into structured fields.
