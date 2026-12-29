@@ -162,13 +162,25 @@ class TenantBtrcReportController extends Controller
         } elseif ($tenant->ip_log_enabled) {
             $natQuery = IpConnectionLog::where('tenant_id', $tenant->id);
             if (! empty($search)) {
-                $natQuery->where(function ($q) use ($search) {
-                    $q->where('pppoe_username', 'like', "%{$search}%")
-                        ->orWhere('private_ip', 'like', "%{$search}%")
-                        ->orWhere('public_ip', 'like', "%{$search}%")
-                        ->orWhere('dst_ip', 'like', "%{$search}%")
-                        ->orWhere('dst_port', 'like', "%{$search}%");
-                });
+                if (preg_match('/^([0-9.]+):(\d+)$/', $search, $ipPort)) {
+                    $sIp = $ipPort[1];
+                    $sPort = (int) $ipPort[2];
+                    $natQuery->where(function ($q) use ($sIp, $sPort) {
+                        $q->where(fn ($sub) => $sub->where('private_ip', $sIp)->where('private_port', $sPort))
+                            ->orWhere(fn ($sub) => $sub->where('public_ip', $sIp)->where('public_port', $sPort))
+                            ->orWhere(fn ($sub) => $sub->where('dst_ip', $sIp)->where('dst_port', $sPort));
+                    });
+                } else {
+                    $natQuery->where(function ($q) use ($search) {
+                        $q->where('pppoe_username', 'like', "%{$search}%")
+                            ->orWhere('private_ip', 'like', "%{$search}%")
+                            ->orWhere('public_ip', 'like', "%{$search}%")
+                            ->orWhere('dst_ip', 'like', "%{$search}%")
+                            ->orWhere('dst_port', 'like', "%{$search}%")
+                            ->orWhere('private_port', 'like', "%{$search}%")
+                            ->orWhere('public_port', 'like', "%{$search}%");
+                    });
+                }
             }
             if (in_array($protocolFilter, ['TCP', 'UDP'], true)) {
                 $natQuery->where('protocol', $protocolFilter);

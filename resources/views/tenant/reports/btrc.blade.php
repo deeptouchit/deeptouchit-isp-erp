@@ -208,7 +208,7 @@
                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'nat_logs' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">
                     <i class="fas fa-database text-[10px]"></i>
                     <span>{{ __('NAT IP Translation Stream') }}</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'nat_logs' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ number_format($natLogsTotalCount) }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'nat_logs' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ number_format($activeTab === 'nat_logs' && $natLogs instanceof \Illuminate\Pagination\AbstractPaginator ? $natLogs->total() : $natLogsTotalCount) }}</span>
                 </a>
             </div>
 
