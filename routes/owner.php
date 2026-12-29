@@ -199,13 +199,9 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/transactions', [OwnerTransactionController::class, 'index'])
             ->middleware('owner.capability:transactions.view')->name('transactions.index');
 
-        // 8. Dedicated Tenant Wallets
-        Route::get('/wallets', [OwnerWalletController::class, 'index'])->middleware('owner.capability:wallets.view')
+        // 8. Tenant Wallets (Retired: redirect bookmarks cleanly to Billing & Invoices)
+        Route::get('/wallets', fn() => redirect()->route('owner.billing.index'))
             ->name('wallets.index');
-        Route::post('/wallets/{tenant}/adjust', [OwnerWalletController::class, 'adjust'])->middleware('owner.capability:wallets.manage')
-            ->name('wallets.adjust');
-        Route::post('/billing/wallets/{tenant}/adjust', [OwnerWalletController::class, 'adjust'])->middleware('owner.capability:wallets.manage')
-            ->name('billing.wallets.adjust');
 
         // 9. Dedicated Automation & Cron Control Hub
         Route::get('/automation', [OwnerAutomationController::class, 'index'])->name('automation.index');

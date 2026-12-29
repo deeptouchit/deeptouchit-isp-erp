@@ -83,13 +83,13 @@
             <span>Dashboard</span>
         </a>
 
-        @if($ownerCan('plans.view', 'tenants.view', 'wallets.view', 'users.view'))
+        @if($ownerCan('plans.view', 'tenants.view', 'users.view'))
         <!-- 2. Main Menu: Tenants & Plans (Collapsible Sub-menu) -->
         @php
-            $isTenantsActive = request()->routeIs('owner.tenants*', 'owner.domains*', 'owner.users*', 'owner.plans*', 'owner.wallets*');
+            $isTenantsActive = request()->routeIs('owner.tenants*', 'owner.domains*', 'owner.users*', 'owner.plans*');
         @endphp
         <div x-data="{ open: {{ $isTenantsActive ? 'true' : 'false' }} }" 
-             x-show="!filterQuery || 'tenants users accounts admins staff plans wallets clients pricing password'.includes(filterQuery.toLowerCase())"
+             x-show="!filterQuery || 'tenants users accounts admins staff plans clients pricing password'.includes(filterQuery.toLowerCase())"
              class="space-y-1">
             <button type="button" 
                     @click="open = !open" 
@@ -121,12 +121,6 @@
                    x-show="!filterQuery || 'domains ssl dns custom domain subdomain'.includes(filterQuery.toLowerCase())"
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.domains*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Domains &amp; SSL
-                </a>
-
-                <a href="{{ route('owner.wallets.index') }}" 
-                   x-show="!filterQuery || 'wallets advance credits prepaid balance topup'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.wallets*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    Tenant Wallets
                 </a>
 
                 <a href="{{ route('owner.users.index') }}" 
@@ -183,7 +177,7 @@
         </div>
         @endif
 
-        @if($ownerCan('billing.view', 'subscriptions.view', 'payments.view', 'transactions.view', 'wallets.view'))
+        @if($ownerCan('billing.view', 'subscriptions.view', 'payments.view', 'transactions.view'))
         <!-- 4. Main Menu: Billing & Finance (Collapsible Sub-menu) -->
         @php
             $isBillingActive = request()->routeIs('owner.billing*', 'owner.invoices*', 'owner.subscriptions*', 'owner.payments*', 'owner.transactions*');
