@@ -33,6 +33,22 @@
     }
 }">
 
+    <!-- Compact Page Header Card (Mobile Header Card Rule) -->
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs p-[5px] sm:p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100 inline-flex items-center justify-center flex-shrink-0 text-xs">
+                <i class="fas fa-wallet"></i>
+            </span>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 truncate whitespace-nowrap">{{ __('Tenant Wallets') }}</h1>
+        </div>
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 flex-shrink-0">
+            <a href="{{ route('owner.tenants.index') }}" class="w-full sm:w-auto h-[34px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition border border-slate-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-building text-[10px] text-slate-500"></i>
+                <span>{{ __('ISP Tenants') }}</span>
+            </a>
+        </div>
+    </div>
+
     <!-- Global KPI Cards -->
     <div class="owner-kpi-grid">
         <x-owner.kpi-card title="Total Held Credits" :value="currency($totalBalance)" icon="fa-wallet" theme="emerald" meta="All-time Advance Balances" />

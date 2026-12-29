@@ -7,12 +7,20 @@
      @scroll.window.capture="activeMenu = null" @resize.window="activeMenu = null" @keydown.escape.window="activeMenu = null">
 
 
-    <!-- Page-specific tenant action; page title is provided by the global Owner header. -->
-    <div class="flex justify-end items-center gap-2 flex-wrap">
-            <a href="{{ route('owner.tenants.create') }}" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition flex items-center gap-1.5">
-                <i class="fas fa-plus-circle text-[11px]"></i>
-                <span>Create Tenant</span>
+    <!-- Compact Page Header Card (Mobile Header Card Rule) -->
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs p-[5px] sm:p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center flex-shrink-0 text-xs">
+                <i class="fas fa-building"></i>
+            </span>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 truncate whitespace-nowrap">{{ __('ISP Tenants') }}</h1>
+        </div>
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <a href="{{ route('owner.tenants.create') }}" class="w-full sm:w-auto h-[34px] px-3 sm:px-3.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-plus text-[10px]"></i>
+                <span>{{ __('Create Tenant') }}</span>
             </a>
+        </div>
     </div>
 
     <!-- Global KPI Cards -->

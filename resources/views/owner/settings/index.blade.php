@@ -4,12 +4,20 @@
 
 @section('content')
 <div class="space-y-4">
-    <!-- Page-specific settings status; page title is provided by the global Owner header. -->
-    <div class="flex justify-end items-center gap-2 flex-wrap">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <i class="fas fa-check-circle text-[9px]"></i>
-                Version {{ $settings['app_version'] ?? 'v3.2 Enterprise' }}
+    <!-- Compact Page Header Card (Mobile Header Card Rule) -->
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs p-[5px] sm:p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center flex-shrink-0 text-xs">
+                <i class="fas fa-sliders"></i>
             </span>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 truncate whitespace-nowrap">{{ __('General Settings') }}</h1>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+            <span class="inline-flex items-center justify-center gap-1.5 h-[34px] px-2.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                <i class="fas fa-check-circle text-[9px]"></i>
+                <span>{{ $settings['app_version'] ?? '' }}</span>
+            </span>
+        </div>
     </div>
 
 
