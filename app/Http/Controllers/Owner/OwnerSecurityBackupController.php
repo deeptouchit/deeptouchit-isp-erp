@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\File;
 
 class OwnerSecurityBackupController extends Controller
 {
-    private const ARCHIVE_PATTERN = '/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql(?:\.enc)?\z/D';
+    private const ARCHIVE_PATTERN = '/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.sql(?:\.gz)?(?:\.enc)?\z/D';
 
     public function __construct(
         protected SecurityLogService $securityLogService,
@@ -47,10 +47,60 @@ class OwnerSecurityBackupController extends Controller
     public function backupSettings()
     {
         $settings = Setting::whereNull('tenant_id')->pluck('value', 'key')->toArray();
+        $backupDir = storage_path('app/backups');
+
+        $archiveCount = 0;
+        $totalArchiveBytes = 0;
+        $lastBackupAt = null;
+        $lastBackupSize = null;
+        $lastBackupName = null;
+
+        if (File::isDirectory($backupDir)) {
+            $files = [];
+            foreach (File::files($backupDir) as $file) {
+                $name = $file->getFilename();
+                if (! preg_match(self::ARCHIVE_PATTERN, $name)) {
+                    continue;
+                }
+                $archiveCount++;
+                $totalArchiveBytes += $file->getSize();
+                $files[] = [
+                    'name' => $name,
+                    'size' => $file->getSize(),
+                    'mtime' => $file->getMTime(),
+                ];
+            }
+            if ($files !== []) {
+                usort($files, fn (array $a, array $b) => $b['mtime'] <=> $a['mtime']);
+                $lastBackupName = $files[0]['name'];
+                $lastBackupSize = $this->formatSizeUnits($files[0]['size']);
+                $lastBackupAt = date('d M, h:i A', $files[0]['mtime']);
+            }
+        }
+
+        $diskPath = File::isDirectory($backupDir) ? $backupDir : storage_path('app');
+        $diskFree = @disk_free_space($diskPath);
+        $diskTotal = @disk_total_space($diskPath);
+        $diskFreeLabel = $diskFree !== false ? $this->formatSizeUnits((int) $diskFree) : '—';
+        $diskUsedPct = ($diskFree !== false && $diskTotal !== false && $diskTotal > 0)
+            ? round((($diskTotal - $diskFree) / $diskTotal) * 100)
+            : null;
+
+        $hasS3Secret = ! empty($settings['backup_s3_secret']);
+        unset($settings['backup_s3_secret']);
 
         return view('owner.security-backup.settings', [
             'settings' => $settings,
             'offsiteEnabled' => ($settings['offsite_backup_enabled'] ?? '0') === '1',
+            'includeHeavyLogs' => ($settings['backup_include_heavy_logs'] ?? '0') === '1',
+            'hasS3Secret' => $hasS3Secret,
+            'archiveCount' => $archiveCount,
+            'totalArchiveSize' => $this->formatSizeUnits($totalArchiveBytes),
+            'lastBackupAt' => $lastBackupAt,
+            'lastBackupSize' => $lastBackupSize,
+            'lastBackupName' => $lastBackupName,
+            'diskFreeLabel' => $diskFreeLabel,
+            'diskUsedPct' => $diskUsedPct,
         ]);
     }
 
@@ -58,17 +108,35 @@ class OwnerSecurityBackupController extends Controller
     {
         $validated = $request->validate([
             'backup_frequency' => ['required', 'in:daily,twice_daily,weekly,disabled'],
-            'backup_storage_disk' => ['required', 'in:local,s3,wasabi,digitalocean'],
+            'backup_storage_disk' => ['required', 'in:local,s3,wasabi,digitalocean,r2'],
             'backup_retention_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'backup_s3_bucket' => ['nullable', 'string', 'max:255'],
             'backup_s3_region' => ['nullable', 'string', 'max:100'],
             'backup_s3_endpoint' => ['nullable', 'url', 'max:500'],
+            'backup_s3_key' => ['nullable', 'string', 'max:255'],
+            'backup_s3_secret' => ['nullable', 'string', 'max:500'],
         ]);
+
         $validated['offsite_backup_enabled'] = $request->boolean('offsite_backup_enabled') ? '1' : '0';
         $validated['backup_encryption_aes'] = $request->boolean('backup_encryption_aes') ? '1' : '0';
+        $validated['backup_include_heavy_logs'] = $request->boolean('backup_include_heavy_logs') ? '1' : '0';
+
+        // Keep saved encrypted secret when left blank
+        if (blank($validated['backup_s3_secret'] ?? null)) {
+            unset($validated['backup_s3_secret']);
+        }
+
         foreach ($validated as $key => $value) {
             Setting::set($key, (string) $value, 'backup', null);
         }
+
+        $this->securityLogService->log(
+            eventType: 'backup_settings_updated',
+            description: 'Platform Owner updated backup schedule, compression, and offsite settings.',
+            severity: 'info',
+            details: array_keys($validated),
+            status: 'resolved'
+        );
 
         return back()->with('success', 'Backup settings saved successfully.');
     }

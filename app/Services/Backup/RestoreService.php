@@ -14,11 +14,12 @@ class RestoreService
     ) {}
 
     /**
-     * Perform an isolated, non-destructive sandbox dry-run restore test of a backup SQL file.
+     * Perform an isolated, non-destructive sandbox dry-run restore test of a backup archive
+     * (.sql, .sql.gz, .sql.enc, or .sql.gz.enc).
      */
     public function testRestore(string $filePath, ?string $expectedChecksum = null): array
     {
-        if (!str_ends_with($filePath, '.enc') || !File::exists($filePath)) {
+        if (! str_ends_with($filePath, '.enc') || ! File::exists($filePath)) {
             return $this->inspectSql($filePath, $expectedChecksum);
         }
 
@@ -27,7 +28,7 @@ class RestoreService
         $temporary = null;
         try {
             $checksum = hash_file('sha256', $filePath);
-            if ($checksum === false || ($expectedChecksum !== null && !hash_equals($expectedChecksum, $checksum))) {
+            if ($checksum === false || ($expectedChecksum !== null && ! hash_equals($expectedChecksum, $checksum))) {
                 throw new \RuntimeException('Encrypted archive failed checksum verification.');
             }
             $source = fopen($filePath, 'rb');
@@ -36,7 +37,7 @@ class RestoreService
                 throw new \RuntimeException('Could not prepare SQL validation streams.');
             }
             app(BackupArchiveCipher::class)->decrypt($source, $temporary);
-            if (!fflush($temporary)) {
+            if (! fflush($temporary)) {
                 throw new \RuntimeException('Could not flush SQL validation stream.');
             }
 
@@ -60,7 +61,7 @@ class RestoreService
     {
         $startTime = microtime(true);
 
-        if (!File::exists($filePath)) {
+        if (! File::exists($filePath)) {
             return [
                 'passed' => false,
                 'filename' => basename($filePath),
@@ -72,7 +73,7 @@ class RestoreService
         $filename = $archiveName ?? basename($filePath);
         $fileSize = File::size($filePath);
         $checksum = $archiveChecksum ?? hash_file('sha256', $filePath);
-        if ($checksum === false || ($expectedChecksum !== null && !hash_equals($expectedChecksum, $checksum))) {
+        if ($checksum === false || ($expectedChecksum !== null && ! hash_equals($expectedChecksum, $checksum))) {
             $report = [
                 'passed' => false,
                 'filename' => $filename,
@@ -84,19 +85,20 @@ class RestoreService
             return $report;
         }
 
-        // Sanity Check: empty or corrupt file
-        if ($fileSize < 200) {
+        if ($fileSize < 100) {
             $this->securityLogService->logRestoreTestEvent($filename, false, ['reason' => 'File too small/empty']);
+
             return [
                 'passed' => false,
                 'filename' => $filename,
-                'message' => 'Backup integrity test failed: file is empty or too small (<200 bytes).',
+                'message' => 'Backup integrity test failed: file is empty or too small.',
                 'checksum' => $checksum,
                 'checksum_verified' => $expectedChecksum !== null,
                 'errors' => ['Empty dump payload'],
             ];
         }
 
+        $isGzip = $this->isGzipFile($filePath);
         $tableCreates = 0;
         $insertStatements = 0;
         $totalLines = 0;
@@ -106,36 +108,42 @@ class RestoreService
         $errors = [];
 
         try {
-            $handle = fopen($filePath, 'r');
-            if (!$handle) {
-                throw new \RuntimeException("Unable to open backup file for parsing.");
+            $handle = $isGzip ? gzopen($filePath, 'rb') : fopen($filePath, 'r');
+            if (! $handle) {
+                throw new \RuntimeException('Unable to open backup file for parsing.');
             }
 
-            while (($line = fgets($handle)) !== false) {
+            while (! ($isGzip ? gzeof($handle) : feof($handle))) {
+                $line = $isGzip ? gzgets($handle) : fgets($handle);
+                if ($line === false) {
+                    break;
+                }
                 $totalLines++;
                 $trimmed = trim($line);
 
-                if (str_contains($line, 'SomitySoft SaaS') || str_contains($line, 'Generated:')) {
+                if (str_contains($line, 'MySQL dump') || str_contains($line, 'Generated:') || str_contains($line, 'SomitySoft SaaS')) {
                     $hasHeader = true;
                 }
                 if (str_contains($line, 'Dump completed')) {
                     $hasFooter = true;
                 }
 
-                // Match CREATE TABLE statements
                 if (preg_match('/CREATE TABLE (?:IF NOT EXISTS )?[`"]?([a-zA-Z0-9_]+)[`"]?/i', $trimmed, $matches)) {
                     $tableCreates++;
                     $tablesFound[] = $matches[1];
                 }
 
-                // Match INSERT statements
                 if (stripos($trimmed, 'INSERT INTO') === 0) {
                     $insertStatements++;
                 }
             }
-            fclose($handle);
 
-            // Validation Rules
+            if ($isGzip) {
+                gzclose($handle);
+            } else {
+                fclose($handle);
+            }
+
             if ($tableCreates === 0) {
                 $errors[] = 'No valid CREATE TABLE statements found in SQL dump.';
             }
@@ -146,6 +154,7 @@ class RestoreService
             $report = [
                 'filename' => $filename,
                 'passed' => $passed,
+                'compressed' => $isGzip,
                 'file_size' => $fileSize,
                 'checksum' => $checksum,
                 'total_lines' => $totalLines,
@@ -158,8 +167,8 @@ class RestoreService
                 'tested_at' => now()->toDateTimeString(),
                 'errors' => $errors,
                 'message' => $passed
-                    ? "SQL structure check passed. Found {$tableCreates} tables and {$insertStatements} data chunks in {$duration}ms."
-                    : "Sandbox restore validation FAILED with " . count($errors) . " error(s).",
+                    ? "SQL structure check passed ({$tableCreates} tables, {$insertStatements} data chunks" . ($isGzip ? ', gzip' : '') . ") in {$duration}ms."
+                    : 'Sandbox restore validation FAILED with ' . count($errors) . ' error(s).',
             ];
 
             $this->securityLogService->logRestoreTestEvent($filename, $passed, $report);
@@ -176,5 +185,17 @@ class RestoreService
                 'errors' => [$e->getMessage()],
             ];
         }
+    }
+
+    private function isGzipFile(string $filePath): bool
+    {
+        $fp = @fopen($filePath, 'rb');
+        if (! $fp) {
+            return false;
+        }
+        $magic = fread($fp, 2);
+        fclose($fp);
+
+        return $magic === "\x1f\x8b";
     }
 }

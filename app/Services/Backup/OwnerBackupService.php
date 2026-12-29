@@ -7,9 +7,20 @@ use App\Services\Security\SecurityLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 
 class OwnerBackupService
 {
+    /**
+     * High-volume log/telemetry tables whose data can be excluded from routine
+     * database backups to prevent disk exhaustion and OOM kills. Their table
+     * schema (CREATE TABLE) is ALWAYS preserved.
+     */
+    public const HEAVY_LOG_TABLES = [
+        'radpostauth',
+        'tenant_customer_traffic_samples',
+    ];
+
     public function __construct(
         private SecurityLogService $securityLogService,
         private OffsiteBackupService $offsiteBackupService,
@@ -23,141 +34,91 @@ class OwnerBackupService
         }
 
         $backupDir = storage_path('app/backups');
-
-        if (!File::exists($backupDir)) {
+        if (! File::exists($backupDir)) {
             File::makeDirectory($backupDir, 0700, true, true);
         }
 
         $timestamp = date('Y_m_d_His');
         $encrypt = Setting::get('backup_encryption_aes', '1') === '1';
+        $includeHeavyLogs = Setting::get('backup_include_heavy_logs', '0') === '1';
+        $driver = DB::getDriverName();
+        $useGzip = $driver === 'mysql' && $this->binaryExists('gzip') && $this->binaryExists('mysqldump');
         $suffix = bin2hex(random_bytes(4));
-        $filename = "somitysoft_{$type}_backup_{$timestamp}_{$suffix}.sql".($encrypt ? '.enc' : '');
+
+        $ext = $useGzip ? '.sql.gz' : '.sql';
+        if ($encrypt) {
+            $ext .= '.enc';
+        }
+
+        $filename = "isp_{$type}_backup_{$timestamp}_{$suffix}{$ext}";
         $filePath = $backupDir . '/' . $filename;
-        $handle = null;
+
+        $tempPlainPath = null;
         $staged = null;
 
         try {
-            $handle = tmpfile();
-            if (!$handle) {
-                throw new RuntimeException('Unable to create backup target file on disk.');
+            $tempPlainPath = tempnam(sys_get_temp_dir(), 'isp-dump-');
+            if ($tempPlainPath === false) {
+                throw new RuntimeException('Unable to create temporary dump file.');
             }
 
-            $driver = DB::getDriverName();
-            $dbName = config('database.connections.' . config('database.default') . '.database', 'somitysoft_db');
-
-            // Write Standard Backup Header
-            fwrite($handle, "-- ========================================================\n");
-            fwrite($handle, "-- SomitySoft SaaS Enterprise Automated Database Dump\n");
-            fwrite($handle, "-- Generated: " . date('Y-m-d H:i:s') . "\n");
-            fwrite($handle, "-- Database: {$dbName} (Driver: {$driver})\n");
-            fwrite($handle, "-- ========================================================\n\n");
-
-            if ($driver === 'mysql') {
-                fwrite($handle, "/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;\n");
-                fwrite($handle, "/*!40101 SET NAMES utf8mb4 */;\n");
-                fwrite($handle, "/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;\n");
-                fwrite($handle, "/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;\n\n");
-
-                $tables = DB::select('SHOW TABLES');
-                $dbProp = 'Tables_in_' . $dbName;
-
-                foreach ($tables as $tableRow) {
-                    $tableName = $tableRow->$dbProp ?? array_values((array)$tableRow)[0];
-
-                    fwrite($handle, "-- --------------------------------------------------------\n");
-                    fwrite($handle, "-- Table structure for table `{$tableName}`\n");
-                    fwrite($handle, "-- --------------------------------------------------------\n");
-                    fwrite($handle, "DROP TABLE IF EXISTS `{$tableName}`;\n");
-
-                    $createTableRes = DB::select("SHOW CREATE TABLE `{$tableName}`");
-                    $createSql = $createTableRes[0]->{'Create Table'} ?? null;
-                    if ($createSql) {
-                        fwrite($handle, $createSql . ";\n\n");
-                    }
-
-                    // Table Data
-                    $rows = DB::table($tableName)->get();
-                    if ($rows->count() > 0) {
-                        fwrite($handle, "-- Dumping data for table `{$tableName}`\n");
-                        foreach ($rows->chunk(100) as $chunk) {
-                            foreach ($chunk as $row) {
-                                $rowArray = (array)$row;
-                                $columns = array_keys($rowArray);
-                                $escapedValues = array_map(function ($val) {
-                                    if (is_null($val)) return "NULL";
-                                    return "'" . addslashes((string)$val) . "'";
-                                }, array_values($rowArray));
-
-                                $colNames = implode('`, `', $columns);
-                                $valString = implode(', ', $escapedValues);
-                                fwrite($handle, "INSERT INTO `{$tableName}` (`{$colNames}`) VALUES ({$valString});\n");
-                            }
-                        }
-                        fwrite($handle, "\n");
-                    }
-                }
-
-                fwrite($handle, "/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;\n");
-                fwrite($handle, "/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;\n");
+            if ($useGzip) {
+                $this->dumpMysqlStreaming($tempPlainPath, $includeHeavyLogs);
+            } elseif ($driver === 'mysql') {
+                $this->dumpMysqlPhpFallback($tempPlainPath, $includeHeavyLogs);
             } else {
-                // SQLite Driver fallback for testing
-                $tables = DB::select("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
-                foreach ($tables as $t) {
-                    fwrite($handle, "DROP TABLE IF EXISTS \"{$t->name}\";\n");
-                    fwrite($handle, "{$t->sql};\n\n");
-
-                    $rows = DB::table($t->name)->get();
-                    foreach ($rows as $row) {
-                        $rowArray = (array)$row;
-                        $columns = array_keys($rowArray);
-                        $escapedValues = array_map(function ($val) {
-                            if (is_null($val)) return "NULL";
-                            return "'" . str_replace("'", "''", (string) $val) . "'";
-                        }, array_values($rowArray));
-
-                        $colNames = implode('", "', $columns);
-                        $valString = implode(', ', $escapedValues);
-                        fwrite($handle, "INSERT INTO \"{$t->name}\" (\"{$colNames}\") VALUES ({$valString});\n");
-                    }
-                    fwrite($handle, "\n");
-                }
+                $this->dumpSqlite($tempPlainPath);
             }
 
-            fwrite($handle, "-- Dump completed successfully.\n");
-            $plainSize = ftell($handle);
-            if ($plainSize < 500) {
-                throw new RuntimeException('Backup verification failed: generated file is empty.');
+            $plainSize = filesize($tempPlainPath);
+            if ($plainSize === false || $plainSize < 100) {
+                throw new RuntimeException('Backup verification failed: generated dump file is empty.');
             }
 
-            rewind($handle);
             $staged = tempnam($backupDir, '.owner-snapshot-');
             if ($staged === false || dirname($staged) !== realpath($backupDir)) {
-                throw new \RuntimeException('Could not stage backup in the archive directory.');
+                throw new RuntimeException('Could not stage backup in the archive directory.');
             }
+
             if ($encrypt) {
+                $source = fopen($tempPlainPath, 'rb');
                 $target = fopen($staged, 'wb');
-                if ($target === false) {
-                    throw new \RuntimeException('Could not open staged archive.');
+                if ($source === false || $target === false) {
+                    if (is_resource($source)) {
+                        fclose($source);
+                    }
+                    if (is_resource($target)) {
+                        fclose($target);
+                    }
+                    throw new RuntimeException('Could not open backup encryption streams.');
                 }
                 try {
-                    $this->cipher->encrypt($handle, $target);
+                    $this->cipher->encrypt($source, $target);
                     $complete = fflush($target);
                 } finally {
+                    fclose($source);
                     fclose($target);
                 }
             } else {
-                $complete = file_put_contents($staged, $handle) === $plainSize;
+                $complete = File::copy($tempPlainPath, $staged);
             }
-            if (!$complete || !rename($staged, $filePath)) {
-                throw new \RuntimeException('Could not publish the complete backup archive.');
+
+            if (! $complete || ! rename($staged, $filePath)) {
+                throw new RuntimeException('Could not publish the complete backup archive.');
             }
+            @chmod($filePath, 0640);
             $staged = null;
+
             $fileSize = File::size($filePath);
             $checksum = hash_file('sha256', $filePath);
 
-            // Log security audit event
             $this->securityLogService->logBackupEvent($filename, 'created', [
                 'size' => $fileSize,
+                'plain_size' => $plainSize,
+                'compressed' => $useGzip,
+                'encrypted' => $encrypt,
+                'include_heavy_logs' => $includeHeavyLogs,
+                'engine' => $useGzip ? 'mysqldump+gzip' : $driver,
                 'sha256' => $checksum,
             ]);
 
@@ -165,12 +126,20 @@ class OwnerBackupService
             $offsiteSucceeded = Setting::get('offsite_backup_enabled', '0') !== '1'
                 || $this->offsiteBackupService->uploadToOffsite($filePath)['success'];
 
-            return ['filename' => $filename, 'bytes' => $fileSize, 'checksum' => $checksum, 'offsite_succeeded' => $offsiteSucceeded];
+            return [
+                'filename' => $filename,
+                'bytes' => $fileSize,
+                'checksum' => $checksum,
+                'compressed' => $useGzip,
+                'encrypted' => $encrypt,
+                'include_heavy_logs' => $includeHeavyLogs,
+                'offsite_succeeded' => $offsiteSucceeded,
+            ];
         } finally {
-            if (is_resource($handle)) {
-                fclose($handle);
+            if (is_string($tempPlainPath) && File::exists($tempPlainPath)) {
+                File::delete($tempPlainPath);
             }
-            if (is_string($staged)) {
+            if (is_string($staged) && File::exists($staged)) {
                 File::delete($staged);
             }
         }
@@ -179,13 +148,21 @@ class OwnerBackupService
     public function pruneExpired(string $keepFilename, int $retentionDays): int
     {
         $directory = storage_path('app/backups');
+        if (! File::isDirectory($directory)) {
+            return 0;
+        }
+
         $cutoff = now()->subDays(max(1, $retentionDays))->getTimestamp();
         $deleted = 0;
 
         foreach (File::files($directory) as $file) {
             $name = $file->getFilename();
-            if ($name === $keepFilename || $file->isLink() || $file->getMTime() >= $cutoff
-                || ! preg_match('/\Asomitysoft_(?:database|full)_backup_\d{4}_\d{2}_\d{2}_\d{6}_[a-f0-9]{8}\.sql(?:\.enc)?\z/', $name)) {
+            if (
+                $name === $keepFilename
+                || $file->isLink()
+                || $file->getMTime() >= $cutoff
+                || ! preg_match('/\A(?:isp|somitysoft)_(?:database|full)_backup_\d{4}_\d{2}_\d{2}_\d{6}_[a-f0-9]{8}\.sql(?:\.gz)?(?:\.enc)?\z/', $name)
+            ) {
                 continue;
             }
 
@@ -196,5 +173,213 @@ class OwnerBackupService
         }
 
         return $deleted;
+    }
+
+    private function dumpMysqlStreaming(string $outputGzPath, bool $includeHeavyLogs): void
+    {
+        $connName = config('database.default');
+        $dbConfig = config("database.connections.{$connName}", []);
+        $dbName = (string) ($dbConfig['database'] ?? '');
+        $host = (string) ($dbConfig['host'] ?? '127.0.0.1');
+        $port = (string) ($dbConfig['port'] ?? '3306');
+        $username = (string) ($dbConfig['username'] ?? '');
+        $password = (string) ($dbConfig['password'] ?? '');
+        $socket = (string) ($dbConfig['unix_socket'] ?? '');
+
+        if ($dbName === '' || $username === '') {
+            throw new RuntimeException('Database configuration is incomplete for mysqldump.');
+        }
+
+        $cnfFile = tempnam(sys_get_temp_dir(), 'mycnf-');
+        if ($cnfFile === false) {
+            throw new RuntimeException('Could not create temporary MySQL defaults file.');
+        }
+
+        try {
+            $lines = ['[client]', 'user=' . $this->escapeMysqlOption($username)];
+            if ($password !== '') {
+                $lines[] = 'password=' . $this->escapeMysqlOption($password);
+            }
+            if ($socket !== '') {
+                $lines[] = 'socket=' . $this->escapeMysqlOption($socket);
+            } else {
+                $lines[] = 'host=' . $this->escapeMysqlOption($host);
+                $lines[] = 'port=' . $this->escapeMysqlOption($port);
+            }
+            file_put_contents($cnfFile, implode("\n", $lines) . "\n");
+            @chmod($cnfFile, 0600);
+
+            $baseFlags = [
+                'mysqldump',
+                "--defaults-extra-file={$cnfFile}",
+                '--single-transaction',
+                '--quick',
+                '--skip-lock-tables',
+                '--routines',
+                '--triggers',
+                '--default-character-set=utf8mb4',
+            ];
+
+            $outHandle = gzopen($outputGzPath, 'wb6');
+            if ($outHandle === false) {
+                throw new RuntimeException('Could not open gzip output stream.');
+            }
+
+            try {
+                if (! $includeHeavyLogs) {
+                    // 1. Dump schema ONLY for heavy log tables (keeps DB structure 100% intact)
+                    $existingHeavy = $this->existingHeavyTables();
+                    if ($existingHeavy !== []) {
+                        $schemaCmd = array_merge($baseFlags, ['--no-data', $dbName], $existingHeavy);
+                        $this->streamProcessToGzip($schemaCmd, $outHandle);
+                    }
+
+                    // 2. Dump full schema + data for all other tables
+                    $dataCmd = $baseFlags;
+                    foreach ($existingHeavy as $table) {
+                        $dataCmd[] = "--ignore-table={$dbName}.{$table}";
+                    }
+                    $dataCmd[] = $dbName;
+                    $this->streamProcessToGzip($dataCmd, $outHandle);
+                } else {
+                    $fullCmd = array_merge($baseFlags, [$dbName]);
+                    $this->streamProcessToGzip($fullCmd, $outHandle);
+                }
+            } finally {
+                gzclose($outHandle);
+            }
+        } finally {
+            if (File::exists($cnfFile)) {
+                File::delete($cnfFile);
+            }
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $command
+     * @param  resource  $gzHandle
+     */
+    private function streamProcessToGzip(array $command, $gzHandle): void
+    {
+        $stderr = '';
+        $process = new Process($command);
+        $process->setTimeout(1800);
+
+        $exitCode = $process->run(function (string $type, string $buffer) use ($gzHandle, &$stderr): void {
+            if ($type === Process::OUT) {
+                gzwrite($gzHandle, $buffer);
+            } else {
+                $stderr .= $buffer;
+            }
+        });
+
+        if ($exitCode !== 0) {
+            throw new RuntimeException('mysqldump failed (exit ' . $exitCode . '): ' . trim(substr($stderr, 0, 500)));
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function existingHeavyTables(): array
+    {
+        $existing = [];
+        foreach (self::HEAVY_LOG_TABLES as $table) {
+            try {
+                if (DB::getSchemaBuilder()->hasTable($table)) {
+                    $existing[] = $table;
+                }
+            } catch (\Throwable) {
+                // Ignore probe failure.
+            }
+        }
+
+        return $existing;
+    }
+
+    private function escapeMysqlOption(string $value): string
+    {
+        return '"' . addcslashes($value, "\\\"\n\r") . '"';
+    }
+
+    private function binaryExists(string $binary): bool
+    {
+        $process = new Process(['which', $binary]);
+        $process->run();
+
+        return $process->isSuccessful() && trim($process->getOutput()) !== '';
+    }
+
+    private function dumpMysqlPhpFallback(string $outputPath, bool $includeHeavyLogs): void
+    {
+        $handle = fopen($outputPath, 'wb');
+        if ($handle === false) {
+            throw new RuntimeException('Unable to open fallback dump file.');
+        }
+
+        try {
+            $dbName = (string) config('database.connections.' . config('database.default') . '.database', 'isp_db');
+            fwrite($handle, "-- ISP Database Backup (PHP Fallback)\n-- Generated: " . date('Y-m-d H:i:s') . "\n-- Database: {$dbName}\n\n");
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS=0;\n\n");
+
+            $tables = DB::select('SHOW TABLES');
+            foreach ($tables as $tableRow) {
+                $tableName = array_values((array) $tableRow)[0];
+                fwrite($handle, "DROP TABLE IF EXISTS `{$tableName}`;\n");
+                $createTableRes = DB::select("SHOW CREATE TABLE `{$tableName}`");
+                $createSql = $createTableRes[0]->{'Create Table'} ?? null;
+                if ($createSql) {
+                    fwrite($handle, $createSql . ";\n\n");
+                }
+
+                if (! $includeHeavyLogs && in_array($tableName, self::HEAVY_LOG_TABLES, true)) {
+                    continue;
+                }
+
+                foreach (DB::table($tableName)->cursor() as $row) {
+                    $rowArray = (array) $row;
+                    $columns = implode('`, `', array_keys($rowArray));
+                    $values = implode(', ', array_map(
+                        static fn ($v) => $v === null ? 'NULL' : "'" . addslashes((string) $v) . "'",
+                        array_values($rowArray)
+                    ));
+                    fwrite($handle, "INSERT INTO `{$tableName}` (`{$columns}`) VALUES ({$values});\n");
+                }
+                fwrite($handle, "\n");
+            }
+
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS=1;\n-- Dump completed successfully.\n");
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    private function dumpSqlite(string $outputPath): void
+    {
+        $handle = fopen($outputPath, 'wb');
+        if ($handle === false) {
+            throw new RuntimeException('Unable to open SQLite dump file.');
+        }
+
+        try {
+            fwrite($handle, "-- ISP SQLite Backup\n-- Generated: " . date('Y-m-d H:i:s') . "\n\n");
+            $tables = DB::select("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+            foreach ($tables as $t) {
+                fwrite($handle, "DROP TABLE IF EXISTS \"{$t->name}\";\n{$t->sql};\n\n");
+                foreach (DB::table($t->name)->cursor() as $row) {
+                    $rowArray = (array) $row;
+                    $columns = implode('", "', array_keys($rowArray));
+                    $values = implode(', ', array_map(
+                        static fn ($v) => $v === null ? 'NULL' : "'" . str_replace("'", "''", (string) $v) . "'",
+                        array_values($rowArray)
+                    ));
+                    fwrite($handle, "INSERT INTO \"{$t->name}\" (\"{$columns}\") VALUES ({$values});\n");
+                }
+                fwrite($handle, "\n");
+            }
+            fwrite($handle, "-- Dump completed successfully.\n");
+        } finally {
+            fclose($handle);
+        }
     }
 }

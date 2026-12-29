@@ -16,11 +16,25 @@ class OffsiteBackupService
     ) {}
 
     /**
-     * Upload a local backup file to the configured offsite storage destination.
+     * Resolve the configured offsite storage disk (fixes old key mismatch).
+     */
+    public function configuredDisk(): string
+    {
+        $disk = trim((string) Setting::get('backup_storage_disk', '', null));
+        if ($disk === '') {
+            $disk = trim((string) Setting::get('offsite_backup_disk', 'local', null));
+        }
+
+        return $disk !== '' ? $disk : 'local';
+    }
+
+    /**
+     * Upload a local backup file to a real configured offsite storage destination.
+     * Never silently falls back to copying onto the same server disk.
      */
     public function uploadToOffsite(string $localFilePath): array
     {
-        if (!File::exists($localFilePath)) {
+        if (! File::exists($localFilePath)) {
             return [
                 'success' => false,
                 'message' => 'Local backup file does not exist.',
@@ -31,8 +45,8 @@ class OffsiteBackupService
         $fileSize = File::size($localFilePath);
         $checksum = hash_file('sha256', $localFilePath);
 
-        $offsiteEnabled = Setting::get('offsite_backup_enabled', '0') === '1';
-        $offsiteDisk = Setting::get('offsite_backup_disk', 's3');
+        $offsiteEnabled = Setting::get('offsite_backup_enabled', '0', null) === '1';
+        $offsiteDisk = $this->configuredDisk();
 
         if (! $offsiteEnabled) {
             return [
@@ -41,29 +55,32 @@ class OffsiteBackupService
             ];
         }
 
+        if ($offsiteDisk === 'local') {
+            $msg = 'Offsite backup is enabled, but storage disk is still set to Local. Configure a remote server or S3-compatible disk first.';
+            $this->logFailure($filename, $msg);
+
+            return ['success' => false, 'message' => $msg];
+        }
+
+        if (! config("filesystems.disks.{$offsiteDisk}")) {
+            $msg = "Offsite storage disk '{$offsiteDisk}' is not configured in filesystems.php (or second server is not yet connected).";
+            $this->logFailure($filename, $msg);
+
+            return ['success' => false, 'message' => $msg];
+        }
+
         try {
             $storagePath = 'backups/' . $filename;
-
-            // In production/simulated offsite environment, attempt storage upload if disk configured
-            if (config("filesystems.disks.{$offsiteDisk}")) {
-                $stream = fopen($localFilePath, 'rb');
-                if ($stream === false) {
-                    throw new \RuntimeException('Could not open the backup archive.');
+            $stream = fopen($localFilePath, 'rb');
+            if ($stream === false) {
+                throw new \RuntimeException('Could not open the backup archive for upload.');
+            }
+            try {
+                if (! Storage::disk($offsiteDisk)->put($storagePath, $stream)) {
+                    throw new \RuntimeException('Offsite storage did not accept the backup archive.');
                 }
-                try {
-                    if (! Storage::disk($offsiteDisk)->put($storagePath, $stream)) {
-                        throw new \RuntimeException('Offsite storage did not accept the backup archive.');
-                    }
-                } finally {
-                    fclose($stream);
-                }
-            } else {
-                // Standalone local replication disk for offsite simulation
-                $offsiteLocalDir = storage_path('app/offsite_backups');
-                if (!File::exists($offsiteLocalDir)) {
-                    File::makeDirectory($offsiteLocalDir, 0755, true, true);
-                }
-                File::copy($localFilePath, $offsiteLocalDir . '/' . $filename);
+            } finally {
+                fclose($stream);
             }
 
             $this->securityLogService->log(
@@ -75,7 +92,8 @@ class OffsiteBackupService
                     'size' => $fileSize,
                     'sha256' => $checksum,
                     'disk' => $offsiteDisk,
-                ]
+                ],
+                status: 'resolved'
             );
 
             return [
@@ -84,22 +102,27 @@ class OffsiteBackupService
                 'size' => $fileSize,
                 'checksum' => $checksum,
                 'disk' => $offsiteDisk,
-                'message' => "Offsite upload complete. Verified SHA-256: " . substr($checksum, 0, 12) . "...",
+                'message' => 'Offsite upload complete. Verified SHA-256: ' . substr($checksum, 0, 12) . '...',
             ];
         } catch (Throwable $e) {
             Log::error("Offsite backup upload failed for {$filename}: " . $e->getMessage());
-
-            $this->securityLogService->log(
-                eventType: 'backup_offsite_failed',
-                description: "Offsite backup upload failed for '{$filename}': " . $e->getMessage(),
-                severity: 'warning',
-                details: ['filename' => $filename, 'error' => $e->getMessage()]
-            );
+            $this->logFailure($filename, $e->getMessage());
 
             return [
                 'success' => false,
                 'message' => 'Offsite upload failed: ' . $e->getMessage(),
             ];
         }
+    }
+
+    private function logFailure(string $filename, string $error): void
+    {
+        $this->securityLogService->log(
+            eventType: 'backup_offsite_failed',
+            description: "Offsite backup upload failed for '{$filename}': {$error}",
+            severity: 'warning',
+            details: ['filename' => $filename, 'error' => $error],
+            status: 'alerted'
+        );
     }
 }
