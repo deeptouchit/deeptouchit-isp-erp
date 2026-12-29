@@ -47,6 +47,13 @@ class OwnerActivityLogController extends Controller
             ->orderBy('actor_type')
             ->pluck('actor_type');
 
+        $actorNames = TenantActivityLog::query()
+            ->whereNotNull('actor_name')
+            ->where('actor_name', '!=', '')
+            ->distinct()
+            ->orderBy('actor_name')
+            ->pluck('actor_name');
+
         $tenants = Tenant::query()
             ->select('id', 'name', 'company_name')
             ->orderByRaw('COALESCE(NULLIF(company_name, ""), name)')
@@ -57,6 +64,7 @@ class OwnerActivityLogController extends Controller
             'tenants',
             'eventTypes',
             'actorTypes',
+            'actorNames',
             'totalLogsCount',
             'todayLogsCount',
             'platformLogsCount'
@@ -89,6 +97,11 @@ class OwnerActivityLogController extends Controller
         $actorType = trim((string) $request->input('actor_type', ''));
         if ($actorType !== '') {
             $query->where('actor_type', $actorType);
+        }
+
+        $actorName = trim((string) $request->input('actor_name', ''));
+        if ($actorName !== '') {
+            $query->where('actor_name', $actorName);
         }
 
         $tenantId = trim((string) $request->input('tenant_id', ''));
@@ -129,6 +142,7 @@ class OwnerActivityLogController extends Controller
             [
                 'event_type' => $request->input('event_type'),
                 'actor_type' => $request->input('actor_type'),
+                'actor_name' => $request->input('actor_name'),
                 'tenant_id' => $request->input('tenant_id'),
                 'start_date' => $request->input('start_date'),
                 'end_date' => $request->input('end_date'),

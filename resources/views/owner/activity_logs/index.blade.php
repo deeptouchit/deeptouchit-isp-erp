@@ -20,7 +20,8 @@
 @php
     $canManageLogs = auth()->user()?->owner_capabilities === null
         || in_array('activity-logs.manage', auth()->user()->owner_capabilities, true);
-    $activityMoreCount = (request()->filled('actor_type') ? 1 : 0)
+    $activityMoreCount = (request()->filled('actor_name') ? 1 : 0)
+        + (request()->filled('actor_type') ? 1 : 0)
         + (request()->filled('start_date') ? 1 : 0)
         + (request()->filled('end_date') ? 1 : 0);
 @endphp
@@ -44,7 +45,7 @@
                 <i class="fas fa-arrows-rotate text-[10px]" aria-hidden="true"></i>
                 <span>{{ __('Refresh') }}</span>
             </a>
-            <a href="{{ route('owner.activity-logs.export', request()->only(['search', 'event_type', 'actor_type', 'tenant_id', 'start_date', 'end_date'])) }}"
+            <a href="{{ route('owner.activity-logs.export', request()->only(['search', 'event_type', 'actor_name', 'actor_type', 'tenant_id', 'start_date', 'end_date'])) }}"
                class="h-[32px] px-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
                 <i class="fas fa-file-csv text-[10px]" aria-hidden="true"></i>
                 <span>{{ __('Export CSV') }}</span>
@@ -110,6 +111,12 @@
             </select>
         </x-slot:primary>
         <x-slot:secondary>
+            <select name="actor_name" aria-label="User or actor" class="w-full md:w-48 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
+                <option value="">All Users / Actors</option>
+                @foreach($actorNames as $aName)
+                    <option value="{{ $aName }}" @selected(request('actor_name') === $aName)>{{ $aName }}</option>
+                @endforeach
+            </select>
             <select name="actor_type" aria-label="Actor type" class="w-full md:w-48 h-[34px] px-2 rounded-sm border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden">
                 <option value="">All Actor Types</option>
                 @foreach($actorTypes as $aType)
