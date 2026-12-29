@@ -563,15 +563,15 @@ class OwnerNetworkEngineController extends Controller
                     fputcsv($file, [
                         $row->id,
                         $row->created_at?->format('Y-m-d H:i:s'),
-                        $row->tenant?->company_name ?? 'Global Platform',
-                        strtoupper($row->device_type),
-                        $row->device_name,
-                        $row->action,
-                        strtoupper($row->status),
-                        $row->user?->name ?? 'System Daemon',
-                        $row->ip_address,
-                        $row->command_executed,
-                        $row->response_summary,
+                        $this->sanitizeCsvCell($row->tenant?->company_name ?? 'Global Platform'),
+                        strtoupper((string) $row->device_type),
+                        $this->sanitizeCsvCell($row->device_name),
+                        $this->sanitizeCsvCell($row->action),
+                        strtoupper((string) $row->status),
+                        $this->sanitizeCsvCell($row->user?->name ?? 'System'),
+                        $this->sanitizeCsvCell($row->ip_address),
+                        $this->sanitizeCsvCell($row->command_executed),
+                        $this->sanitizeCsvCell($row->response_summary),
                     ]);
                 }
                 fclose($file);
@@ -584,7 +584,8 @@ class OwnerNetworkEngineController extends Controller
         $successCount = NetworkAuditLog::where('status', 'success')->count();
         $failedCount = NetworkAuditLog::where('status', 'failed')->count();
         $distinctDevicesCount = NetworkAuditLog::whereNotNull('device_name')->distinct('device_name')->count('device_name');
-        
+        $deviceTypesCount = NetworkAuditLog::whereNotNull('device_type')->distinct('device_type')->count('device_type');
+
         $actionTypes = NetworkAuditLog::distinct('action')->pluck('action')->toArray();
         $tenants = Tenant::orderBy('company_name')->get(['id', 'name', 'company_name']);
         $perPage = in_array((int) $request->get('per_page'), [15, 20, 30, 50, 100, 250, 500], true)
@@ -602,9 +603,23 @@ class OwnerNetworkEngineController extends Controller
             'successCount',
             'failedCount',
             'distinctDevicesCount',
+            'deviceTypesCount',
             'actionTypes',
             'activeMoreCount'
         ));
+    }
+
+    /**
+     * Prevent CSV formula injection (=, +, -, @) in exported forensic audit reports.
+     */
+    private function sanitizeCsvCell(mixed $value): string
+    {
+        $str = (string) ($value ?? '');
+        if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $str;
+        }
+
+        return $str;
     }
 
     /**

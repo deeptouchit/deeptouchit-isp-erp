@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Setting;
+use App\Models\TenantOlt;
+use App\Models\TenantRouter;
+use App\Observers\NetworkAuditObserver;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -98,6 +101,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Blade::directive('currency', fn ($expression) => "<?php echo e(currency({$expression})); ?>");
+
+        TenantRouter::observe(NetworkAuditObserver::class);
+        TenantOlt::observe(NetworkAuditObserver::class);
         Blade::directive('date', fn ($expression) => "<?php echo e(platform_date({$expression})); ?>");
         Blade::directive('datetime', fn ($expression) => "<?php echo e(platform_date({$expression}, true)); ?>");
     }
