@@ -15,6 +15,12 @@ class IpLogParserService
     private array $recentMappings = [];
     private int $lastPruneAt = 0;
 
+    /** @var array<string, array{router: ?array, expires_at: int}> */
+    private array $routerCache = [];
+
+    /** @var array<string, array{id: ?int, expires_at: int}> */
+    private array $customerCache = [];
+
     /**
      * Parse a raw MikroTik NAT/firewall syslog line into structured fields.
      */
@@ -97,9 +103,24 @@ class IpLogParserService
      */
     public function ingest(string $rawLine, ?string $sourceIp = null): bool
     {
+        $row = $this->prepareRow($rawLine, $sourceIp);
+        if ($row === null) {
+            return false;
+        }
+
+        $this->flushBatch([$row]);
+
+        return true;
+    }
+
+    /**
+     * Parse, filter, and enrich a syslog line into an insertable DB row using in-memory caches.
+     */
+    public function prepareRow(string $rawLine, ?string $sourceIp = null): ?array
+    {
         $parsed = $this->parse($rawLine);
         if ($parsed === null) {
-            return false;
+            return null;
         }
 
         // Business-grade CGNAT logging: persist only new connection starts
@@ -108,7 +129,7 @@ class IpLogParserService
         if ($connState !== null && $connState !== '') {
             $states = array_map('trim', explode(',', strtolower($connState)));
             if (! in_array('new', $states, true)) {
-                return false;
+                return null;
             }
         }
 
@@ -127,34 +148,21 @@ class IpLogParserService
             }
             $mapKey = "{$parsed['router_prefix']}|{$parsed['pppoe_username']}|{$parsed['private_ip']}:{$parsed['private_port']}|{$parsed['public_ip']}:{$parsed['public_port']}";
             if (isset($this->recentMappings[$mapKey]) && ($nowTs - $this->recentMappings[$mapKey]) < 10) {
-                return false;
+                return null;
             }
             $this->recentMappings[$mapKey] = $nowTs;
         }
 
-        $router = TenantRouter::with('tenant')
-            ->where('is_active', true)
-            ->when($sourceIp, fn ($q) => $q->where('ip_address', $sourceIp))
-            ->first();
-
-        if (! $router && $parsed['router_prefix'] !== '') {
-            $router = TenantRouter::with('tenant')
-                ->where('is_active', true)
-                ->where('name', $parsed['router_prefix'])
-                ->first();
+        $routerInfo = $this->resolveRouter($sourceIp, $parsed['router_prefix']);
+        if ($routerInfo === null) {
+            return null;
         }
 
-        if (! $router || ! $router->tenant || ! $router->tenant->ip_log_enabled) {
-            return false;
-        }
+        $customerId = $this->resolveCustomerId($routerInfo['tenant_id'], $parsed['pppoe_username']);
 
-        $customerId = TenantCustomer::where('tenant_id', $router->tenant_id)
-            ->where('username', $parsed['pppoe_username'])
-            ->value('id');
-
-        IpConnectionLog::insertOrIgnore([
-            'tenant_id' => $router->tenant_id,
-            'router_id' => $router->id,
+        return [
+            'tenant_id' => $routerInfo['tenant_id'],
+            'router_id' => $routerInfo['router_id'],
             'customer_id' => $customerId,
             'pppoe_username' => $parsed['pppoe_username'],
             'protocol' => $parsed['protocol'],
@@ -169,8 +177,88 @@ class IpLogParserService
             'raw_hash' => $parsed['raw_hash'],
             'raw_message' => $parsed['raw_message'],
             'created_at' => now()->utc()->format('Y-m-d H:i:s'),
-        ]);
+        ];
+    }
 
-        return true;
+    /**
+     * Insert a batch of prepared NAT log rows in a single INSERT IGNORE query.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    public function flushBatch(array $rows): int
+    {
+        if ($rows === []) {
+            return 0;
+        }
+
+        return (int) IpConnectionLog::insertOrIgnore($rows);
+    }
+
+    /**
+     * @return array{router_id: int, tenant_id: int}|null
+     */
+    private function resolveRouter(?string $sourceIp, string $routerPrefix): ?array
+    {
+        $now = time();
+        $cacheKey = ($sourceIp ?? '') . '|' . $routerPrefix;
+
+        if (isset($this->routerCache[$cacheKey]) && $this->routerCache[$cacheKey]['expires_at'] > $now) {
+            return $this->routerCache[$cacheKey]['router'];
+        }
+
+        if (count($this->routerCache) > 500) {
+            $this->routerCache = [];
+        }
+
+        $router = TenantRouter::with('tenant')
+            ->where('is_active', true)
+            ->when($sourceIp, fn ($q) => $q->where('ip_address', $sourceIp))
+            ->first();
+
+        if (! $router && $routerPrefix !== '') {
+            $router = TenantRouter::with('tenant')
+                ->where('is_active', true)
+                ->where('name', $routerPrefix)
+                ->first();
+        }
+
+        $resolved = ($router && $router->tenant && $router->tenant->ip_log_enabled)
+            ? ['router_id' => (int) $router->id, 'tenant_id' => (int) $router->tenant_id]
+            : null;
+
+        $this->routerCache[$cacheKey] = [
+            'router' => $resolved,
+            'expires_at' => $now + 60,
+        ];
+
+        return $resolved;
+    }
+
+    private function resolveCustomerId(int $tenantId, string $username): ?int
+    {
+        $now = time();
+        $cacheKey = $tenantId . '|' . $username;
+
+        if (isset($this->customerCache[$cacheKey]) && $this->customerCache[$cacheKey]['expires_at'] > $now) {
+            return $this->customerCache[$cacheKey]['id'];
+        }
+
+        if (count($this->customerCache) > 20000) {
+            $this->customerCache = array_filter(
+                $this->customerCache,
+                fn (array $entry) => $entry['expires_at'] > $now
+            );
+        }
+
+        $customerId = TenantCustomer::where('tenant_id', $tenantId)
+            ->where('username', $username)
+            ->value('id');
+
+        $this->customerCache[$cacheKey] = [
+            'id' => $customerId !== null ? (int) $customerId : null,
+            'expires_at' => $now + 300,
+        ];
+
+        return $this->customerCache[$cacheKey]['id'];
     }
 }

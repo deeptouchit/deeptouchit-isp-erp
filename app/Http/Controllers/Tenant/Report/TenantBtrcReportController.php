@@ -136,9 +136,10 @@ class TenantBtrcReportController extends Controller
         $natPublicIp = trim((string) $request->get('public_ip', ''));
         $natDstIp = trim((string) $request->get('dst_ip', ''));
         $natPort = trim((string) $request->get('port', ''));
-        $natLogsTotalCount = $tenant->ip_log_enabled
-            ? $this->estimateNatLogCount($tenant->id)
-            : 0;
+        $natStats = $tenant->ip_log_enabled
+            ? $this->getNatStatsSnapshot($tenant->id, $activeTab === 'nat_logs')
+            : ['total' => 0, 'today' => 0, 'latest' => null];
+        $natLogsTotalCount = $natStats['total'];
         $natLogSource = 'live';
         $natArchiveTruncated = false;
         $natArchiveSummary = ['files' => 0, 'total_bytes' => 0, 'total_mb' => 0.0, 'oldest_date' => null, 'newest_date' => null];
@@ -363,18 +364,8 @@ class TenantBtrcReportController extends Controller
                     'share_pct' => $totalSubscribersCount > 0 ? round($count / $totalSubscribersCount * 100, 1) : 0, 'color' => 'cyan'];
             })->values()->all();
 
-        $latestLogAt = $tenant->ip_log_enabled
-            ? Cache::remember("btrc_nat_latest_{$tenant->id}", 60, fn () => IpConnectionLog::where('tenant_id', $tenant->id)->max('logged_at'))
-            : null;
-        if (! $tenant->ip_log_enabled) {
-            $todayLogsCount = 0;
-        } elseif ($activeTab === 'nat_logs') {
-            $todayStartUtc = now('Asia/Dhaka')->startOfDay()->utc()->format('Y-m-d H:i:s');
-            $todayEndUtc = now('Asia/Dhaka')->endOfDay()->utc()->format('Y-m-d H:i:s');
-            $todayLogsCount = Cache::remember("btrc_nat_today_{$tenant->id}", 60, fn () => $this->fastNatCount($tenant->id, $todayStartUtc, $todayEndUtc));
-        } else {
-            $todayLogsCount = Cache::get("btrc_nat_today_{$tenant->id}");
-        }
+        $latestLogAt = $natStats['latest'];
+        $todayLogsCount = $natStats['today'];
 
         $logServerHealth = [
             'syslog_status' => $tenant->ip_log_enabled ? __('Active') : __('Disabled'),
@@ -715,9 +706,7 @@ class TenantBtrcReportController extends Controller
             }
 
             if ($deletedTotal > 0) {
-                Cache::forget("btrc_nat_total_{$tenant->id}");
-                Cache::forget("btrc_nat_today_{$tenant->id}");
-                Cache::forget("btrc_nat_latest_{$tenant->id}");
+                Cache::forget("btrc_nat_stats_{$tenant->id}");
             }
 
             if ($hasMore) {
@@ -757,20 +746,44 @@ class TenantBtrcReportController extends Controller
         }
 
         if ($deletedTotal > 0) {
-            Cache::forget("btrc_nat_total_{$tenant->id}");
-            Cache::forget("btrc_nat_today_{$tenant->id}");
-            Cache::forget("btrc_nat_latest_{$tenant->id}");
+            Cache::forget("btrc_nat_stats_{$tenant->id}");
         }
 
         return back()->with('success', __(':count NAT log entries deleted.', ['count' => number_format($deletedTotal)]));
     }
 
     /**
-     * Fast cached NAT log count using the optimal (tenant_id, logged_at) index on MySQL.
+     * Return a single atomic cached snapshot so Total and Today KPI cards never disagree.
+     *
+     * @return array{total: int, today: ?int, latest: ?string}
      */
-    protected function estimateNatLogCount(int $tenantId): int
+    protected function getNatStatsSnapshot(int $tenantId, bool $forceFreshToday = false): array
     {
-        return (int) Cache::remember("btrc_nat_total_{$tenantId}", 60, fn () => $this->fastNatCount($tenantId));
+        $cacheKey = "btrc_nat_stats_{$tenantId}";
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && (! $forceFreshToday || $cached['today'] !== null)) {
+            return $cached;
+        }
+
+        $total = $this->fastNatCount($tenantId);
+        $todayStartUtc = now('Asia/Dhaka')->startOfDay()->utc()->format('Y-m-d H:i:s');
+        $todayEndUtc = now('Asia/Dhaka')->endOfDay()->utc()->format('Y-m-d H:i:s');
+        $today = $this->fastNatCount($tenantId, $todayStartUtc, $todayEndUtc);
+        $latestQuery = IpConnectionLog::where('tenant_id', $tenantId);
+        if (DB::getDriverName() === 'mysql') {
+            $latestQuery->from(DB::raw('`ip_connection_logs` FORCE INDEX (`idx_iplog_tenant_time`)'));
+        }
+        $latest = $latestQuery->max('logged_at');
+
+        $snapshot = [
+            'total' => $total,
+            'today' => $today,
+            'latest' => $latest ? (string) $latest : null,
+        ];
+
+        Cache::put($cacheKey, $snapshot, 30);
+
+        return $snapshot;
     }
 
     /**
