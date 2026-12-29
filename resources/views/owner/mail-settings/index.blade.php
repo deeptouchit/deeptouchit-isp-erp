@@ -4,8 +4,8 @@
 
 @section('content')
 <div class="space-y-3" x-data="{
-    showAddModal: false,
-    showTestModal: false,
+    showAddModal: {{ ($errors->any() && !$errors->has('test_email') && !$errors->has('configs.*')) ? 'true' : 'false' }},
+    showTestModal: {{ $errors->has('test_email') ? 'true' : 'false' }},
     showPassword: false,
     saving: false,
     testing: false
@@ -46,19 +46,8 @@
             <span>{{ session('error') }}</span>
         </div>
     @endif
-    @if($errors->any())
-        <div class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            <div class="font-semibold mb-1">Please correct the following:</div>
-            <ul class="list-disc pl-4 space-y-0.5">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <!-- Global KPI Cards -->
-    <div class="owner-kpi-grid">
+    <!-- Global KPI Cards (AGENTS.md §4) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
         <x-owner.kpi-card title="Total Configs" :value="$mailConfigs->count()" icon="fa-server" theme="blue" />
         <x-owner.kpi-card title="Active Host" :value="optional($mailConfigs->firstWhere('is_active', true))->mail_host ?? ($settings['mail_host'] ?? 'Not set')" icon="fa-circle-check" theme="emerald" />
         <x-owner.kpi-card title="Encryption" :value="strtoupper(optional($mailConfigs->firstWhere('is_active', true))->mail_encryption ?? ($settings['mail_encryption'] ?? '—'))" icon="fa-lock" theme="cyan" />
@@ -71,83 +60,89 @@
     <form id="mailGlobalActivateForm" method="POST" class="hidden">@csrf</form>
     <form id="mailGlobalDeleteForm" method="POST" class="hidden">@csrf @method('DELETE')</form>
 
-    <!-- Single Master Form Wrapping the Entire Table -->
-    <section class="bg-white rounded-md border border-slate-200/90 shadow-xs overflow-hidden">
-        <form id="masterMailConfigForm" method="POST" action="{{ route('owner.mail-settings.configs.bulk-update') }}" @submit="saving = true">
-            @csrf
-            @method('PUT')
-            <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
-                <h2 class="text-xs font-bold text-slate-800">{{ __('Mail Server Configurations') }}</h2>
-                @if($mailConfigs->isNotEmpty())
-                    <button type="submit" :disabled="saving" class="h-[32px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
-                        <i class="fas fa-save text-[11px]"></i>
-                        <span x-show="!saving">{{ __('Save All') }}</span>
-                        <span x-show="saving" x-cloak>{{ __('Saving...') }}</span>
-                    </button>
-                @endif
-            </div>
-            <x-owner.table-shell :has-rows="$mailConfigs->isNotEmpty()" empty-title="No mail configurations found" empty-message="Click Add Mail Config to add your first SMTP server." empty-icon="fa-envelope">
-                <x-slot:head>
-                    <tr>
-                        <th class="text-center w-10 no-sort">#</th>
-                        <th class="text-center">MAIL_MAILER</th>
-                        <th class="text-center">MAIL_HOST</th>
-                        <th class="text-center">MAIL_PORT</th>
-                        <th class="text-center">MAIL_USERNAME</th>
-                        <th class="text-center">MAIL_PASSWORD</th>
-                        <th class="text-center">MAIL_ENCRYPTION</th>
-                        <th class="text-center">MAIL_FROM_ADDRESS</th>
-                        <th class="text-center no-sort">Action</th>
-                    </tr>
-                </x-slot:head>
-                <x-slot:body>
-                    @foreach($mailConfigs as $config)
-                        <tr class="whitespace-nowrap">
-                            <td class="text-center font-mono text-xs text-slate-400">{{ $loop->iteration }}</td>
-                            <td class="text-center">
-                                <input type="text" name="configs[{{ $config->id }}][mail_mailer]" value="{{ $config->mail_mailer }}" required class="w-20 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono text-center uppercase">
-                            </td>
-                            <td class="text-left">
-                                <input type="text" name="configs[{{ $config->id }}][mail_host]" value="{{ $config->mail_host }}" required class="w-44 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
-                            </td>
-                            <td class="text-center">
-                                <input type="number" name="configs[{{ $config->id }}][mail_port]" value="{{ $config->mail_port }}" required class="w-20 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono text-center">
-                            </td>
-                            <td class="text-left">
-                                <input type="text" name="configs[{{ $config->id }}][mail_username]" value="{{ $config->mail_username }}" required class="w-44 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
-                            </td>
+    <!-- Single Master Form Wrapping the Table (AGENTS.md §6) -->
+    <form id="masterMailConfigForm" method="POST" action="{{ route('owner.mail-settings.configs.bulk-update') }}" novalidate @submit="saving = true" class="space-y-2">
+        @csrf
+        @method('PUT')
+        <x-owner.table-shell :has-rows="$mailConfigs->isNotEmpty()" empty-title="No mail configurations found" empty-message="Click Add Mail Config to add your first SMTP server." empty-icon="fa-envelope">
+            <x-slot:head>
+                <tr>
+                    <th class="text-center w-10 no-sort">#</th>
+                    <th class="text-center">MAIL_MAILER</th>
+                    <th class="text-center">MAIL_HOST</th>
+                    <th class="text-center">MAIL_PORT</th>
+                    <th class="text-center">MAIL_USERNAME</th>
+                    <th class="text-center">MAIL_PASSWORD</th>
+                    <th class="text-center">MAIL_ENCRYPTION</th>
+                    <th class="text-center">MAIL_FROM_ADDRESS</th>
+                    <th class="text-center no-sort">Action</th>
+                </tr>
+            </x-slot:head>
+            <x-slot:body>
+                @foreach($mailConfigs as $config)
+                    <tr class="whitespace-nowrap">
+                        <td class="text-center font-mono text-xs text-slate-400">{{ $loop->iteration }}</td>
+                        <td class="text-center">
+                            <select name="configs[{{ $config->id }}][mail_mailer]" class="w-24 h-[30px] px-2 rounded-md border @error("configs.{$config->id}.mail_mailer") border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono uppercase">
+                                <option value="smtp" @selected(old("configs.{$config->id}.mail_mailer", $config->mail_mailer) === 'smtp')>SMTP</option>
+                                <option value="sendmail" @selected(old("configs.{$config->id}.mail_mailer", $config->mail_mailer) === 'sendmail')>SENDMAIL</option>
+                            </select>
+                            @error("configs.{$config->id}.mail_mailer")<p class="mt-0.5 text-[10px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
+                        </td>
+                        <td class="text-left">
+                            <input type="text" name="configs[{{ $config->id }}][mail_host]" value="{{ old("configs.{$config->id}.mail_host", $config->mail_host) }}" class="w-48 h-[30px] px-2 rounded-md border @error("configs.{$config->id}.mail_host") border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                            @error("configs.{$config->id}.mail_host")<p class="mt-0.5 text-[10px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
+                        </td>
+                        <td class="text-center">
+                            <input type="number" name="configs[{{ $config->id }}][mail_port]" value="{{ old("configs.{$config->id}.mail_port", $config->mail_port) }}" class="w-20 h-[30px] px-2 rounded-md border @error("configs.{$config->id}.mail_port") border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono text-center">
+                            @error("configs.{$config->id}.mail_port")<p class="mt-0.5 text-[10px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
+                        </td>
+                        <td class="text-left">
+                            <input type="text" name="configs[{{ $config->id }}][mail_username]" value="{{ old("configs.{$config->id}.mail_username", $config->mail_username) }}" class="w-44 h-[30px] px-2 rounded-md border @error("configs.{$config->id}.mail_username") border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                            @error("configs.{$config->id}.mail_username")<p class="mt-0.5 text-[10px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
+                        </td>
                         <td class="text-center">
                             <div class="relative w-36 mx-auto" x-data="{ showPwd: false }">
-                                <input :type="showPwd ? 'text' : 'password'" name="configs[{{ $config->id }}][mail_password]" value="{{ $config->mail_password ?? '' }}" placeholder="••••••••" class="w-full h-[30px] pl-2 pr-7 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                                <input :type="showPwd ? 'text' : 'password'" name="configs[{{ $config->id }}][mail_password]" value="" autocomplete="new-password" placeholder="Leave blank to keep" class="w-full h-[30px] pl-2 pr-7 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
                                 <button type="button" @click="showPwd = !showPwd" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-[11px]" aria-label="Toggle password visibility">
                                     <i class="fas" :class="showPwd ? 'fa-eye-slash' : 'fa-eye'"></i>
                                 </button>
                             </div>
                         </td>
-                            <td class="text-center">
-                                <select name="configs[{{ $config->id }}][mail_encryption]" class="w-24 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs uppercase">
-                                    <option value="ssl" {{ $config->mail_encryption === 'ssl' ? 'selected' : '' }}>SSL</option>
-                                    <option value="tls" {{ $config->mail_encryption === 'tls' ? 'selected' : '' }}>TLS</option>
-                                    <option value="none" {{ $config->mail_encryption === 'none' ? 'selected' : '' }}>NONE</option>
-                                </select>
-                            </td>
-                            <td class="text-left">
-                                <input type="email" name="configs[{{ $config->id }}][mail_from_address]" value="{{ $config->mail_from_address }}" required class="w-44 h-[30px] px-2 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
-                            </td>
-                            <td class="text-center">
-                                <button type="button"
-                                    onclick="openMailActionDrawer(this, {{ $config->id }}, @js($config->mail_host), {{ $config->is_active ? 'true' : 'false' }}, '{{ route('owner.mail-settings.configs.activate', $config) }}', '{{ route('owner.mail-settings.configs.delete', $config) }}')"
-                                    class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition"
-                                    aria-label="Actions">
-                                    <i class="fas fa-ellipsis-v text-[11px]"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    @endforeach
-                </x-slot:body>
-            </x-owner.table-shell>
-        </form>
-    </section>
+                        <td class="text-center">
+                            <select name="configs[{{ $config->id }}][mail_encryption]" class="w-24 h-[30px] px-2 rounded-md border @error("configs.{$config->id}.mail_encryption") border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs uppercase">
+                                <option value="ssl" @selected(old("configs.{$config->id}.mail_encryption", $config->mail_encryption) === 'ssl')>SSL</option>
+                                <option value="tls" @selected(old("configs.{$config->id}.mail_encryption", $config->mail_encryption) === 'tls')>TLS</option>
+                                <option value="none" @selected(old("configs.{$config->id}.mail_encryption", $config->mail_encryption) === 'none')>NONE</option>
+                            </select>
+                            @error("configs.{$config->id}.mail_encryption")<p class="mt-0.5 text-[10px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
+                        </td>
+                        <td class="text-left">
+                            <input type="email" name="configs[{{ $config->id }}][mail_from_address]" value="{{ old("configs.{$config->id}.mail_from_address", $config->mail_from_address) }}" class="w-44 h-[30px] px-2 rounded-md border @error("configs.{$config->id}.mail_from_address") border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                            @error("configs.{$config->id}.mail_from_address")<p class="mt-0.5 text-[10px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
+                        </td>
+                        <td class="text-center">
+                            <button type="button"
+                                onclick="openMailActionDrawer(this, {{ $config->id }}, @js($config->mail_host), {{ $config->is_active ? 'true' : 'false' }}, '{{ route('owner.mail-settings.configs.activate', $config) }}', '{{ route('owner.mail-settings.configs.delete', $config) }}')"
+                                class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition cursor-pointer"
+                                aria-label="Actions">
+                                <i class="fas fa-ellipsis-v text-[11px]"></i>
+                            </button>
+                        </td>
+                    </tr>
+                @endforeach
+            </x-slot:body>
+        </x-owner.table-shell>
+        @if($mailConfigs->isNotEmpty())
+            <div class="flex justify-end">
+                <button type="submit" :disabled="saving" class="h-[34px] px-4 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fas fa-save text-[11px]"></i>
+                    <span x-show="!saving">{{ __('Save All') }}</span>
+                    <span x-show="saving" x-cloak>{{ __('Saving...') }}</span>
+                </button>
+            </div>
+        @endif
+    </form>
 
     <!-- Add Mail Config Modal -->
     <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
@@ -163,49 +158,62 @@
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
-            <form action="{{ route('owner.mail-settings.configs.store') }}" method="POST" class="p-4 space-y-3 overflow-y-auto" @submit="saving = true">
+            <form id="addMailConfigForm" action="{{ route('owner.mail-settings.configs.store') }}" method="POST" novalidate class="p-4 space-y-3 overflow-y-auto" @submit="saving = true">
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_MAILER <span class="text-rose-500">*</span></label>
-                        <input type="text" name="mail_mailer" value="smtp" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                        <select name="mail_mailer" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('mail_mailer') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                            <option value="">-- Select --</option>
+                            <option value="smtp" @selected(old('mail_mailer') === 'smtp')>SMTP</option>
+                            <option value="sendmail" @selected(old('mail_mailer') === 'sendmail')>SENDMAIL</option>
+                        </select>
+                        @error('mail_mailer')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_HOST <span class="text-rose-500">*</span></label>
-                        <input type="text" name="mail_host" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="mail.somitysoft.com">
+                        <input type="text" name="mail_host" value="{{ old('mail_host') }}" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('mail_host') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="mail.yourdomain.com">
+                        @error('mail_host')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_PORT <span class="text-rose-500">*</span></label>
-                        <input type="number" name="mail_port" value="465" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono">
+                        <input type="number" name="mail_port" value="{{ old('mail_port') }}" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('mail_port') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="465">
+                        @error('mail_port')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_ENCRYPTION <span class="text-rose-500">*</span></label>
-                        <select name="mail_encryption" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs">
-                            <option value="ssl">SSL</option>
-                            <option value="tls">TLS</option>
-                            <option value="none">None</option>
+                        <select name="mail_encryption" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('mail_encryption') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs">
+                            <option value="">-- Select --</option>
+                            <option value="ssl" @selected(old('mail_encryption') === 'ssl')>SSL</option>
+                            <option value="tls" @selected(old('mail_encryption') === 'tls')>TLS</option>
+                            <option value="none" @selected(old('mail_encryption') === 'none')>None</option>
                         </select>
+                        @error('mail_encryption')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_USERNAME <span class="text-rose-500">*</span></label>
-                        <input type="text" name="mail_username" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="billing@somitysoft.com">
+                        <input type="text" name="mail_username" value="{{ old('mail_username') }}" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('mail_username') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="billing@yourdomain.com">
+                        @error('mail_username')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_PASSWORD</label>
                         <div class="relative">
-                            <input :type="showPassword ? 'text' : 'password'" name="mail_password" class="w-full h-[34px] pl-2.5 pr-8 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="••••••••">
+                            <input :type="showPassword ? 'text' : 'password'" name="mail_password" autocomplete="new-password" class="w-full h-[34px] pl-2.5 pr-8 rounded-md border @error('mail_password') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="••••••••">
                             <button type="button" @click="showPassword = !showPassword" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
                                 <i class="fas" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
                             </button>
                         </div>
+                        @error('mail_password')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_FROM_ADDRESS <span class="text-rose-500">*</span></label>
-                        <input type="email" name="mail_from_address" required class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="noreply@somitysoft.com">
+                        <input type="email" name="mail_from_address" value="{{ old('mail_from_address') }}" aria-required="true" class="w-full h-[34px] px-2.5 rounded-md border @error('mail_from_address') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs font-mono" placeholder="noreply@yourdomain.com">
+                        @error('mail_from_address')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">MAIL_FROM_NAME</label>
-                        <input type="text" name="mail_from_name" value="SomitySoft Billing" class="w-full h-[34px] px-2.5 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs">
+                        <input type="text" name="mail_from_name" value="{{ old('mail_from_name') }}" class="w-full h-[34px] px-2.5 rounded-md border @error('mail_from_name') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-cyan-500 text-xs" placeholder="Billing">
+                        @error('mail_from_name')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                     </div>
                 </div>
                 <label class="flex items-center gap-2 text-xs text-slate-700 pt-1 cursor-pointer">
@@ -237,11 +245,12 @@
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
-            <form action="{{ route('owner.mail-settings.test') }}" method="POST" class="p-4 space-y-3" @submit="testing = true">
+            <form id="testMailForm" action="{{ route('owner.mail-settings.test') }}" method="POST" novalidate class="p-4 space-y-3" @submit="testing = true">
                 @csrf
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">Recipient Email <span class="text-rose-500">*</span></label>
-                    <input type="email" name="test_email" required class="w-full h-[34px] px-3 rounded-md border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-emerald-500 text-xs font-mono" placeholder="admin@example.com">
+                    <input type="email" name="test_email" value="{{ old('test_email') }}" aria-required="true" class="w-full h-[34px] px-3 rounded-md border @error('test_email') border-rose-500 @else border-slate-200 @enderror bg-slate-50 focus:bg-white focus:ring-1 focus:ring-emerald-500 text-xs font-mono" placeholder="admin@example.com">
+                    @error('test_email')<p class="mt-1 text-[11px] text-rose-600" data-field-error>{{ $message }}</p>@enderror
                 </div>
                 <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
                     <button type="button" @click="showTestModal = false" class="h-[34px] px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Cancel</button>
@@ -416,7 +425,37 @@
     window.addEventListener('scroll', window.closeMailActionDrawer, { passive: true });
     window.addEventListener('resize', window.closeMailActionDrawer);
     document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') window.closeMailActionDrawer();
+        if (event.key === 'Escape') {
+            window.closeMailActionDrawer();
+            const root = document.querySelector('[x-data]');
+            if (window.Alpine && root) {
+                const data = Alpine.$data(root);
+                data.showAddModal = false;
+                data.showTestModal = false;
+            }
+        }
+    });
+
+    ['masterMailConfigForm', 'addMailConfigForm', 'testMailForm'].forEach((formId) => {
+        const formEl = document.getElementById(formId);
+        if (!formEl) return;
+        const firstErr = formEl.querySelector('[data-field-error]');
+        if (firstErr) {
+            const invalidField = firstErr.parentElement.querySelector('input, select, textarea');
+            if (invalidField && typeof invalidField.focus === 'function') {
+                setTimeout(() => invalidField.focus(), 50);
+            }
+        }
+        formEl.querySelectorAll('input, select, textarea').forEach((field) => {
+            const clearErr = () => {
+                field.classList.remove('border-rose-500');
+                field.classList.add('border-slate-200');
+                const err = field.parentElement.querySelector('[data-field-error]');
+                if (err) err.remove();
+            };
+            field.addEventListener('input', clearErr);
+            field.addEventListener('change', clearErr);
+        });
     });
 })();
 </script>

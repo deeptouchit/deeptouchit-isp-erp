@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\OwnerMailConfig;
 use App\Models\OwnerMailTestLog;
 use App\Models\OwnerMailConfigAudit;
+use App\Services\Audit\TenantAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
@@ -27,12 +28,6 @@ class OwnerMailSettingController extends Controller
             }
         }
 
-        $allowedPerPage = [15, 20, 30, 50, 100];
-        $requestedPerPage = (int) $request->input('per_page', 15);
-        $perPage = in_array($requestedPerPage, $allowedPerPage, true) ? $requestedPerPage : 15;
-        $mailTestLogs = OwnerMailTestLog::query()
-            ->when($request->filled('test_status'), fn ($q) => $q->where('success', $request->test_status === 'passed'))
-            ->latest('tested_at')->paginate($perPage, ['*'], 'mail_tests_page')->withQueryString();
         $mailHealth = [
             'total' => OwnerMailTestLog::count(),
             'passed' => OwnerMailTestLog::where('success', true)->count(),
@@ -40,7 +35,7 @@ class OwnerMailSettingController extends Controller
             'last' => OwnerMailTestLog::latest('tested_at')->first(),
         ];
         $mailConfigs = OwnerMailConfig::query()->orderByDesc('is_active')->orderBy('id')->get();
-        if ($mailConfigs->isEmpty() && ! empty($settings['mail_host'])) {
+        if ($mailConfigs->isEmpty() && ! empty($settings['mail_host']) && filter_var($settings['mail_host'], FILTER_VALIDATE_EMAIL) === false) {
             $rawSmtp = Setting::getGroup('smtp');
             OwnerMailConfig::create([
                 'mail_mailer' => $rawSmtp['mail_mailer'] ?? 'smtp',
@@ -50,7 +45,7 @@ class OwnerMailSettingController extends Controller
                 'mail_password' => $rawSmtp['mail_password'] ?? null,
                 'mail_encryption' => $rawSmtp['mail_encryption'] ?? 'ssl',
                 'mail_from_address' => $rawSmtp['mail_from_address'] ?? '',
-                'mail_from_name' => $rawSmtp['mail_from_name'] ?? 'SomitySoft Billing',
+                'mail_from_name' => $rawSmtp['mail_from_name'] ?? config('app.name', 'ISP ERP'),
                 'is_active' => true,
             ]);
             $mailConfigs = OwnerMailConfig::query()->orderByDesc('is_active')->orderBy('id')->get();
@@ -59,15 +54,31 @@ class OwnerMailSettingController extends Controller
         return view('owner.mail-settings.index', compact('settings', 'mailHealth', 'mailConfigs'));
     }
 
+    private function hostRule(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            $host = trim((string) $value);
+            if ($host === '' || str_contains($host, '@') || filter_var($host, FILTER_VALIDATE_EMAIL) !== false) {
+                $fail('The mail host must be a valid SMTP hostname or IP address, not an email address.');
+                return;
+            }
+            $isIp = filter_var($host, FILTER_VALIDATE_IP) !== false;
+            $isDomain = filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
+            if (! $isIp && ! $isDomain) {
+                $fail('The mail host must be a valid SMTP hostname or IP address.');
+            }
+        };
+    }
+
     public function storeConfig(Request $request)
     {
         $data = $request->validate([
-            'mail_mailer' => ['required', 'string', 'max:32'],
-            'mail_host' => ['required', 'string', 'max:191'],
+            'mail_mailer' => ['required', Rule::in(['smtp', 'sendmail'])],
+            'mail_host' => ['required', 'string', 'max:191', $this->hostRule()],
             'mail_port' => ['required', 'integer', 'min:1', 'max:65535'],
             'mail_username' => ['required', 'string', 'max:191'],
             'mail_password' => ['nullable', 'string', 'max:500'],
-            'mail_encryption' => ['required', 'string', 'max:16'],
+            'mail_encryption' => ['required', Rule::in(['ssl', 'tls', 'none'])],
             'mail_from_address' => ['required', 'email', 'max:191'],
             'mail_from_name' => ['nullable', 'string', 'max:191'],
             'is_active' => ['nullable', 'boolean'],
@@ -86,13 +97,20 @@ class OwnerMailSettingController extends Controller
             'mail_password' => $data['mail_password'] ?: null,
             'mail_encryption' => strtolower(trim($data['mail_encryption'])),
             'mail_from_address' => trim($data['mail_from_address']),
-            'mail_from_name' => $data['mail_from_name'] ?: 'SomitySoft Billing',
+            'mail_from_name' => trim((string) ($data['mail_from_name'] ?? '')) ?: config('app.name', 'ISP ERP'),
             'is_active' => $isActive,
         ]);
 
         if ($config->is_active) {
             $this->syncActiveConfigToSettings($config);
         }
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_mail_config_created',
+            "Owner added SMTP mail configuration ({$config->mail_host}:{$config->mail_port}).",
+            ['config_id' => $config->id, 'host' => $config->mail_host, 'is_active' => $isActive]
+        );
 
         return back()->with('success', 'Mail configuration added successfully.');
     }
@@ -101,15 +119,16 @@ class OwnerMailSettingController extends Controller
     {
         $data = $request->validate([
             'configs' => ['required', 'array'],
-            'configs.*.mail_mailer' => ['required', 'string', 'max:32'],
-            'configs.*.mail_host' => ['required', 'string', 'max:191'],
+            'configs.*.mail_mailer' => ['required', Rule::in(['smtp', 'sendmail'])],
+            'configs.*.mail_host' => ['required', 'string', 'max:191', $this->hostRule()],
             'configs.*.mail_port' => ['required', 'integer', 'min:1', 'max:65535'],
             'configs.*.mail_username' => ['required', 'string', 'max:191'],
             'configs.*.mail_password' => ['nullable', 'string', 'max:500'],
-            'configs.*.mail_encryption' => ['required', 'string', 'max:16'],
+            'configs.*.mail_encryption' => ['required', Rule::in(['ssl', 'tls', 'none'])],
             'configs.*.mail_from_address' => ['required', 'email', 'max:191'],
         ]);
 
+        $updatedIds = [];
         foreach ($data['configs'] as $id => $row) {
             $mailConfig = OwnerMailConfig::find($id);
             if (! $mailConfig) {
@@ -128,10 +147,18 @@ class OwnerMailSettingController extends Controller
                 $payload['mail_password'] = $pwd;
             }
             $mailConfig->update($payload);
+            $updatedIds[] = $mailConfig->id;
             if ($mailConfig->is_active) {
                 $this->syncActiveConfigToSettings($mailConfig->fresh());
             }
         }
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_mail_configs_bulk_updated',
+            'Owner bulk updated SMTP mail configurations.',
+            ['config_ids' => $updatedIds]
+        );
 
         return back()->with('success', 'All mail configurations saved successfully.');
     }
@@ -139,12 +166,12 @@ class OwnerMailSettingController extends Controller
     public function updateConfig(Request $request, OwnerMailConfig $mailConfig)
     {
         $data = $request->validate([
-            'mail_mailer' => ['required', 'string', 'max:32'],
-            'mail_host' => ['required', 'string', 'max:191'],
+            'mail_mailer' => ['required', Rule::in(['smtp', 'sendmail'])],
+            'mail_host' => ['required', 'string', 'max:191', $this->hostRule()],
             'mail_port' => ['required', 'integer', 'min:1', 'max:65535'],
             'mail_username' => ['required', 'string', 'max:191'],
             'mail_password' => ['nullable', 'string', 'max:500'],
-            'mail_encryption' => ['required', 'string', 'max:16'],
+            'mail_encryption' => ['required', Rule::in(['ssl', 'tls', 'none'])],
             'mail_from_address' => ['required', 'email', 'max:191'],
         ]);
 
@@ -168,6 +195,13 @@ class OwnerMailSettingController extends Controller
             $this->syncActiveConfigToSettings($mailConfig->fresh());
         }
 
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_mail_config_updated',
+            "Owner updated SMTP mail configuration ({$mailConfig->mail_host}:{$mailConfig->mail_port}).",
+            ['config_id' => $mailConfig->id, 'host' => $mailConfig->mail_host]
+        );
+
         return back()->with('success', 'Mail configuration updated successfully.');
     }
 
@@ -177,12 +211,28 @@ class OwnerMailSettingController extends Controller
         $mailConfig->update(['is_active' => true]);
         $this->syncActiveConfigToSettings($mailConfig->fresh());
 
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_mail_config_activated',
+            "Owner activated SMTP mail configuration ({$mailConfig->mail_host}:{$mailConfig->mail_port}).",
+            ['config_id' => $mailConfig->id, 'host' => $mailConfig->mail_host]
+        );
+
         return back()->with('success', "Mail configuration ({$mailConfig->mail_host}) activated.");
     }
 
     public function destroyConfig(OwnerMailConfig $mailConfig)
     {
+        $meta = ['config_id' => $mailConfig->id, 'host' => $mailConfig->mail_host, 'was_active' => (bool) $mailConfig->is_active];
         $mailConfig->delete();
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_mail_config_deleted',
+            "Owner deleted SMTP mail configuration ({$meta['host']}).",
+            $meta
+        );
+
         return back()->with('success', 'Mail configuration deleted.');
     }
 
@@ -228,11 +278,28 @@ class OwnerMailSettingController extends Controller
 
     public function exportTestLogs()
     {
-        return response()->streamDownload(function () {
+        $sanitizeCsv = static function ($value): string {
+            $str = (string) ($value ?? '');
+            return preg_match('/^[=+\-@\t\r]/', $str) ? "'" . $str : $str;
+        };
+
+        return response()->streamDownload(function () use ($sanitizeCsv) {
             $out = fopen('php://output', 'w');
             fputcsv($out, ['ID', 'Recipient', 'Host', 'Port', 'Encryption', 'Latency MS', 'Status', 'IP Address', 'Tested At']);
-            OwnerMailTestLog::latest('tested_at')->chunk(200, function ($logs) use ($out) {
-                foreach ($logs as $log) fputcsv($out, [$log->id, $log->recipient, $log->host, $log->port, $log->encryption, $log->latency_ms, $log->success ? 'Passed' : 'Failed', $log->ip_address, $log->tested_at]);
+            OwnerMailTestLog::latest('tested_at')->chunk(200, function ($logs) use ($out, $sanitizeCsv) {
+                foreach ($logs as $log) {
+                    fputcsv($out, [
+                        $log->id,
+                        $sanitizeCsv($log->recipient),
+                        $sanitizeCsv($log->host),
+                        $log->port,
+                        $sanitizeCsv($log->encryption),
+                        $log->latency_ms,
+                        $log->success ? 'Passed' : 'Failed',
+                        $sanitizeCsv($log->ip_address),
+                        $log->tested_at,
+                    ]);
+                }
             });
             fclose($out);
         }, 'smtp-test-history.csv', ['Content-Type' => 'text/csv']);
@@ -241,6 +308,14 @@ class OwnerMailSettingController extends Controller
     public function clearTestLogs()
     {
         $count = OwnerMailTestLog::query()->delete();
+
+        app(TenantAuditService::class)->log(
+            null,
+            'owner_mail_test_logs_cleared',
+            "Owner cleared {$count} SMTP test history records.",
+            ['deleted_count' => $count]
+        );
+
         return back()->with('success', "{$count} SMTP test history records cleared.");
     }
 
@@ -250,7 +325,7 @@ class OwnerMailSettingController extends Controller
     public function update(Request $request)
     {
         $inputs = $request->validate([
-            'mail_host' => ['required', 'string', 'max:255'],
+            'mail_host' => ['required', 'string', 'max:255', $this->hostRule()],
             'mail_mailer' => ['required', Rule::in(['smtp', 'sendmail'])],
             'mail_port' => ['required', 'integer', 'between:1,65535'],
             'mail_encryption' => ['required', Rule::in(['ssl', 'tls', 'none'])],
@@ -302,22 +377,29 @@ class OwnerMailSettingController extends Controller
         ]);
 
         $settings = Setting::getGroup('smtp');
+        $activeConfig = OwnerMailConfig::where('is_active', true)->first();
 
         $startTime = microtime(true);
-        $mailer = $settings['mail_mailer'] ?? 'smtp';
-        $host = $settings['mail_host'] ?? 'mail.somitysoft.com';
-        $port = (int)($settings['mail_port'] ?? 465);
-        $encryption = $settings['mail_encryption'] ?? 'ssl';
-        $username = $settings['mail_username'] ?? 'billing@somitysoft.com';
-        $password = $settings['mail_password'] ?? '';
-        $fromAddress = $settings['mail_from_address'] ?? $settings['billing_email'] ?? 'billing@somitysoft.com';
-        $fromName = $settings['mail_from_name'] ?? 'SomitySoft Billing';
+        $mailer = $activeConfig?->mail_mailer ?: ($settings['mail_mailer'] ?? 'smtp');
+        $host = trim((string) ($activeConfig?->mail_host ?: ($settings['mail_host'] ?? '')));
+        $port = (int) ($activeConfig?->mail_port ?: ($settings['mail_port'] ?? 465));
+        $encryption = $activeConfig?->mail_encryption ?: ($settings['mail_encryption'] ?? 'ssl');
+        $username = $activeConfig?->mail_username ?: ($settings['mail_username'] ?? '');
+        $password = $activeConfig?->mail_password ?: ($settings['mail_password'] ?? '');
+        $fromAddress = $activeConfig?->mail_from_address ?: ($settings['mail_from_address'] ?? $settings['billing_email'] ?? '');
+        $fromName = $activeConfig?->mail_from_name ?: ($settings['mail_from_name'] ?? config('app.name', 'ISP ERP'));
 
-        // When connecting from this same server to somitysoft.com/mail.somitysoft.com,
-        // use local loopback 'deeptouchcloud' to bypass router hairpin NAT timeout and match local SSL cert
-        $connectHost = in_array(strtolower(trim($host)), ['mail.somitysoft.com', 'somitysoft.com', 'localhost', '127.0.0.1', '103.59.177.138', '103.59.177.139'])
-            ? 'deeptouchcloud'
-            : $host;
+        if ($host === '' || filter_var($host, FILTER_VALIDATE_EMAIL) !== false) {
+            return back()->with('error', 'Invalid SMTP host configured. Please enter a valid hostname or IP address.');
+        }
+
+        // Use local loopback only when connecting to this server's own hostname/local IP
+        $localHosts = array_filter([
+            'localhost',
+            '127.0.0.1',
+            strtolower((string) gethostname()),
+        ]);
+        $connectHost = in_array(strtolower($host), $localHosts, true) ? '127.0.0.1' : $host;
 
         $details = [
             'host' => $host,
@@ -351,6 +433,7 @@ class OwnerMailSettingController extends Controller
             }
             $latency = round((microtime(true) - $startTime) * 1000);
             OwnerMailTestLog::create(['recipient' => $request->test_email, 'host' => $host, 'port' => $port, 'encryption' => $encryption, 'latency_ms' => $latency, 'success' => true, 'ip_address' => $request->ip(), 'tested_at' => now()]);
+            app(TenantAuditService::class)->log(null, 'owner_mail_test_dispatched', "SMTP test email accepted for '{$request->test_email}'.", ['host' => $host, 'port' => $port, 'success' => true, 'latency_ms' => $latency]);
 
             return back()->with('success', "Mail transport accepted the test email for '{$request->test_email}'.")
                 ->with('mail_test_result', array_merge($details, ['success' => true, 'latency' => $latency . ' ms']));
@@ -358,6 +441,7 @@ class OwnerMailSettingController extends Controller
             $latency = round((microtime(true) - $startTime) * 1000);
             report($e);
             OwnerMailTestLog::create(['recipient' => $request->test_email, 'host' => $host, 'port' => $port, 'encryption' => $encryption, 'latency_ms' => $latency, 'success' => false, 'ip_address' => $request->ip(), 'tested_at' => now()]);
+            app(TenantAuditService::class)->log(null, 'owner_mail_test_dispatched', "SMTP test email failed for '{$request->test_email}'.", ['host' => $host, 'port' => $port, 'success' => false, 'latency_ms' => $latency]);
             return back()->with('error', 'SMTP dispatch failed. Check the mail configuration and try again.')
                 ->with('mail_test_result', array_merge($details, ['success' => false, 'latency' => $latency . ' ms']));
         }
