@@ -129,57 +129,44 @@
         </section>
     </div>
 
-    {{-- Live Managed MikroTik Routers Table --}}
+    {{-- MikroTik Router Summary Report (Aggregated by Mode & RouterOS Family) --}}
     <section class="bg-white border border-slate-200 rounded-md shadow-xs overflow-hidden">
         <div class="px-3.5 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <i class="fas fa-server text-blue-600 text-xs"></i>
-                <h2 class="text-xs font-semibold text-slate-800">Managed MikroTik Routers</h2>
+                <h2 class="text-xs font-semibold text-slate-800">MikroTik Router Summary</h2>
             </div>
-            <span class="text-[10px] font-mono text-slate-500">{{ $routers->count() }} device{{ $routers->count() === 1 ? '' : 's' }}</span>
+            <span class="text-[10px] font-mono text-slate-500">{{ number_format($totalRouters) }} total</span>
         </div>
         <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
-                        <th class="text-center">Router Name</th>
-                        <th class="text-center">Organization</th>
-                        <th class="text-center">Host : API Port</th>
-                        <th class="text-center">Mode</th>
-                        <th class="text-center">RouterOS</th>
-                        <th class="text-center">CPU</th>
+                        <th class="text-center">Connection Mode</th>
+                        <th class="text-center">RouterOS Version</th>
+                        <th class="text-center">Total Routers</th>
+                        <th class="text-center">Online</th>
+                        <th class="text-center">Offline</th>
+                        <th class="text-center">Avg CPU</th>
                         <th class="text-center">RAM Used</th>
-                        <th class="text-center no-sort">Status</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($routers as $router)
-                        @php
-                            $rMemPct = ($router->total_memory > 0)
-                                ? (int) round((max(0, $router->total_memory - (int) $router->free_memory) / $router->total_memory) * 100)
-                                : null;
-                            $rOnline = strtolower((string) $router->status) === 'online';
-                        @endphp
+                    @forelse($routerSummary as $row)
                         <tr>
-                            <td class="whitespace-nowrap font-semibold text-slate-800">{{ $router->name }}</td>
-                            <td class="whitespace-nowrap text-slate-600">{{ $router->tenant?->company_name ?: ($router->tenant?->name ?: '—') }}</td>
-                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ $router->ip_address }}:{{ $router->api_port }}</td>
                             <td class="whitespace-nowrap text-center">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 uppercase">{{ $router->connection_type ?: 'api' }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 uppercase">{{ $row['mode'] }}</span>
                             </td>
-                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ $router->ros_version ?: '—' }}</td>
-                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ $router->cpu_load !== null ? $router->cpu_load . '%' : '—' }}</td>
-                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ $rMemPct !== null ? $rMemPct . '%' : '—' }}</td>
-                            <td class="whitespace-nowrap text-center">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $rOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $rOnline ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
-                                    {{ strtoupper($router->status ?: 'unknown') }}
-                                </span>
-                            </td>
+                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ $row['ros_family'] }}</td>
+                            <td class="whitespace-nowrap text-center font-mono font-semibold text-slate-800">{{ number_format($row['devices']) }}</td>
+                            <td class="whitespace-nowrap text-center font-mono font-semibold text-emerald-700">{{ number_format($row['online']) }}</td>
+                            <td class="whitespace-nowrap text-center font-mono {{ $row['offline'] > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500' }}">{{ number_format($row['offline']) }}</td>
+                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ $row['avg_cpu'] !== null ? $row['avg_cpu'] . '%' : '—' }}</td>
+                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ $row['ram_pct'] !== null ? $row['ram_pct'] . '%' : '—' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-4 text-xs text-slate-400">No MikroTik routers registered.</td>
+                            <td colspan="7" class="text-center py-4 text-xs text-slate-400">No MikroTik routers registered.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -187,50 +174,46 @@
         </div>
     </section>
 
-    {{-- Live Managed OLT Devices Table --}}
+    {{-- OLT Vendor & Brand Summary Report (Aggregated Count Report — No Org / No LOS) --}}
     <section class="bg-white border border-slate-200 rounded-md shadow-xs overflow-hidden">
         <div class="px-3.5 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <i class="fas fa-microchip text-purple-600 text-xs"></i>
-                <h2 class="text-xs font-semibold text-slate-800">Managed OLT Fleet</h2>
+                <h2 class="text-xs font-semibold text-slate-800">OLT Vendor &amp; Brand Summary</h2>
             </div>
-            <span class="text-[10px] font-mono text-slate-500">{{ $olts->count() }} device{{ $olts->count() === 1 ? '' : 's' }}</span>
+            <span class="text-[10px] font-mono text-slate-500">{{ number_format($totalOlts) }} OLTs · {{ number_format($totalOnus) }} ONUs</span>
         </div>
         <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
-                        <th class="text-center">OLT Name</th>
-                        <th class="text-center">Organization</th>
-                        <th class="text-center">Vendor / Brand</th>
+                        <th class="text-center">Vendor</th>
+                        <th class="text-center">Brand</th>
+                        <th class="text-center">OLT Count</th>
+                        <th class="text-center">Online</th>
+                        <th class="text-center">Offline</th>
                         <th class="text-center">PON Ports</th>
                         <th class="text-center">Total ONUs</th>
-                        <th class="text-center">Online</th>
-                        <th class="text-center">LOS</th>
-                        <th class="text-center no-sort">Status</th>
+                        <th class="text-center">Online ONUs</th>
+                        <th class="text-center">Offline ONUs</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($olts as $olt)
-                        @php $oOnline = strtolower((string) $olt->status) === 'online'; @endphp
+                    @forelse($oltSummary as $row)
                         <tr>
-                            <td class="whitespace-nowrap font-semibold text-slate-800">{{ $olt->name }}</td>
-                            <td class="whitespace-nowrap text-slate-600">{{ $olt->tenant?->company_name ?: ($olt->tenant?->name ?: '—') }}</td>
-                            <td class="whitespace-nowrap text-center font-mono uppercase text-slate-700">{{ $olt->brand ?: '—' }}</td>
-                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ (int) $olt->pon_ports_count }}</td>
-                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ (int) $olt->total_onus_count }}</td>
-                            <td class="whitespace-nowrap text-center font-mono text-emerald-700 font-semibold">{{ (int) $olt->online_onus_count }}</td>
-                            <td class="whitespace-nowrap text-center font-mono {{ (int) $olt->los_onus_count > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500' }}">{{ (int) $olt->los_onus_count }}</td>
-                            <td class="whitespace-nowrap text-center">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $oOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $oOnline ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
-                                    {{ strtoupper($olt->status ?: 'unknown') }}
-                                </span>
-                            </td>
+                            <td class="whitespace-nowrap font-semibold text-slate-800">{{ $row['vendor'] }}</td>
+                            <td class="whitespace-nowrap text-center font-mono uppercase text-slate-600">{{ $row['brand'] }}</td>
+                            <td class="whitespace-nowrap text-center font-mono font-semibold text-slate-800">{{ number_format($row['devices']) }}</td>
+                            <td class="whitespace-nowrap text-center font-mono font-semibold text-emerald-700">{{ number_format($row['online']) }}</td>
+                            <td class="whitespace-nowrap text-center font-mono {{ $row['offline'] > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500' }}">{{ number_format($row['offline']) }}</td>
+                            <td class="whitespace-nowrap text-center font-mono text-slate-700">{{ number_format($row['pon_ports']) }}</td>
+                            <td class="whitespace-nowrap text-center font-mono font-semibold text-slate-800">{{ number_format($row['total_onus']) }}</td>
+                            <td class="whitespace-nowrap text-center font-mono font-semibold text-emerald-700">{{ number_format($row['online_onus']) }}</td>
+                            <td class="whitespace-nowrap text-center font-mono {{ $row['offline_onus'] > 0 ? 'text-amber-700 font-semibold' : 'text-slate-500' }}">{{ number_format($row['offline_onus']) }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-4 text-xs text-slate-400">No OLT devices registered.</td>
+                            <td colspan="9" class="text-center py-4 text-xs text-slate-400">No OLT devices registered.</td>
                         </tr>
                     @endforelse
                 </tbody>

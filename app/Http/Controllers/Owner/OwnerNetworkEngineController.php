@@ -28,9 +28,9 @@ class OwnerNetworkEngineController extends Controller
 
         $totalOlts = TenantOlt::count();
         $onlineOlts = TenantOlt::where('status', 'online')->count();
-        $totalOnus = TenantOlt::sum('total_onus_count');
-        $onlineOnus = TenantOlt::sum('online_onus_count');
-        $losOnus = TenantOlt::sum('los_onus_count');
+        $totalOnus = (int) TenantOnu::count();
+        $onlineOnus = (int) TenantOnu::where('status', 'online')->count();
+        $losOnus = (int) TenantOlt::sum('los_onus_count');
 
         // 2. Compute Deep Fleet Telemetry (Real DB values only; no fake fallbacks)
         $avgCpuLoad = (int) round(TenantRouter::whereNotNull('cpu_load')->avg('cpu_load') ?? 0);
@@ -63,7 +63,6 @@ class OwnerNetworkEngineController extends Controller
             ->toArray();
 
         $totalPonPorts = (int) TenantOlt::sum('pon_ports_count');
-        $brandCounts = TenantOlt::selectRaw('brand, count(*) as count')->groupBy('brand')->pluck('count', 'brand')->toArray();
         $rxWarningThreshold = (float) ($settings['network_olt_optical_rx_warning_dbm'] ?? -25.0);
         $warningOnus = (int) TenantOnu::where('status', 'online')
             ->whereNotNull('rx_power_dbm')
@@ -71,16 +70,84 @@ class OwnerNetworkEngineController extends Controller
             ->count();
         $healthyOnus = max(0, $onlineOnus - $warningOnus);
 
-        // 4. Live Fleet Tables & Recent Audit Activity
-        $routers = TenantRouter::with('tenant:id,name,company_name')
-            ->orderByDesc('status')
-            ->orderBy('name')
-            ->get();
+        // 4. Aggregated Summary Reports (All organizations combined — no device/org listing)
+        $routerSummary = TenantRouter::select('connection_type', 'ros_version', 'status', 'cpu_load', 'total_memory', 'free_memory')
+            ->get()
+            ->groupBy(function (TenantRouter $r) {
+                $mode = strtoupper(trim((string) ($r->connection_type ?: 'api')));
+                $ver = trim((string) ($r->ros_version ?: 'Unknown'));
+                $major = preg_match('/v?(\d+)/i', $ver, $m) ? 'RouterOS v' . $m[1] : 'Unknown';
 
-        $olts = TenantOlt::with('tenant:id,name,company_name')
-            ->orderByDesc('status')
-            ->orderBy('name')
-            ->get();
+                return $mode . '|' . $major;
+            })
+            ->map(function ($group, $key) {
+                [$mode, $major] = explode('|', $key, 2);
+                $totalMem = (int) $group->sum('total_memory');
+                $freeMem = (int) $group->sum('free_memory');
+                $memPct = $totalMem > 0 ? (int) round((max(0, $totalMem - $freeMem) / $totalMem) * 100) : null;
+                $avgCpu = $group->whereNotNull('cpu_load')->avg('cpu_load');
+
+                return [
+                    'mode' => $mode,
+                    'ros_family' => $major,
+                    'devices' => $group->count(),
+                    'online' => $group->where('status', 'online')->count(),
+                    'offline' => $group->where('status', '!=', 'online')->count(),
+                    'avg_cpu' => $avgCpu !== null ? (int) round($avgCpu) : null,
+                    'ram_pct' => $memPct,
+                ];
+            })
+            ->sortByDesc('devices')
+            ->values();
+
+        // Real ONU counts per OLT from tenant_onus (never stale cached columns)
+        $onuCountsByOlt = TenantOnu::selectRaw('olt_id, COUNT(*) as total, SUM(CASE WHEN status = "online" THEN 1 ELSE 0 END) as online, SUM(CASE WHEN status != "online" THEN 1 ELSE 0 END) as offline')
+            ->groupBy('olt_id')
+            ->get()
+            ->keyBy('olt_id');
+
+        $oltSummary = TenantOlt::select('id', 'vendor', 'brand', 'model', 'pon_ports_count', 'total_pon_ports', 'status')
+            ->get()
+            ->groupBy(function (TenantOlt $o) {
+                $vendor = trim((string) ($o->vendor ?: 'Unknown'));
+                $brand = trim((string) ($o->brand ?: '—'));
+
+                return $vendor . '|' . $brand;
+            })
+            ->map(function ($group, $key) use ($onuCountsByOlt) {
+                [$vendor, $brand] = explode('|', $key, 2);
+                $ponPorts = 0;
+                $totalOnu = 0;
+                $onlineOnu = 0;
+                $offlineOnu = 0;
+
+                foreach ($group as $olt) {
+                    $ponPorts += (int) ($olt->pon_ports_count ?: $olt->total_pon_ports);
+                    $stats = $onuCountsByOlt->get($olt->id);
+                    if ($stats) {
+                        $totalOnu += (int) $stats->total;
+                        $onlineOnu += (int) $stats->online;
+                        $offlineOnu += (int) $stats->offline;
+                    }
+                }
+
+                return [
+                    'vendor' => $vendor,
+                    'brand' => $brand !== '' ? $brand : '—',
+                    'devices' => $group->count(),
+                    'online' => $group->where('status', 'online')->count(),
+                    'offline' => $group->where('status', '!=', 'online')->count(),
+                    'pon_ports' => $ponPorts,
+                    'total_onus' => $totalOnu,
+                    'online_onus' => $onlineOnu,
+                    'offline_onus' => $offlineOnu,
+                ];
+            })
+            ->sortByDesc('total_onus')
+            ->values();
+
+        // Real vendor chip counts (uses OLT vendor column, falling back to brand)
+        $brandCounts = $oltSummary->pluck('devices', 'vendor')->toArray();
 
         $recentAudits = NetworkAuditLog::with('user:id,name')
             ->latest('created_at')
@@ -110,8 +177,8 @@ class OwnerNetworkEngineController extends Controller
             'rxWarningThreshold',
             'brandCounts',
             'settings',
-            'routers',
-            'olts',
+            'routerSummary',
+            'oltSummary',
             'recentAudits'
         ));
     }
