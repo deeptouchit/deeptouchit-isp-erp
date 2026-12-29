@@ -9,23 +9,19 @@ use App\Models\SaasInvoice;
 use App\Models\SaasPlan;
 use App\Models\Tenant;
 use App\Models\TenantSubscription;
-use App\Models\TenantWallet;
-use App\Models\TenantWalletTransaction;
 use App\Models\Setting;
-use App\Services\Billing\BillingReminderService;
-use App\Services\Billing\InvoiceService;
-use App\Services\Billing\RenewalService;
-use App\Services\Billing\SubscriptionService;
-use App\Services\Billing\SuspensionService;
+use App\Services\Audit\TenantAuditService;
 use App\Services\Billing\InvoiceSettlementService;
+use App\Services\Billing\RenewalService;
 use App\Services\Security\IdempotencyService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Mail\SaasInvoiceMail;
 
@@ -107,7 +103,8 @@ class OwnerBillingController extends Controller
         }
 
         if ($request->filled('payment_method')) {
-            $query->where('payment_method', $request->payment_method);
+            $pm = strtolower(trim((string) $request->payment_method));
+            $query->whereRaw('LOWER(COALESCE(payment_method, "")) LIKE ?', ["%{$pm}%"]);
         }
 
         // Date Filtering
@@ -157,28 +154,6 @@ class OwnerBillingController extends Controller
         $perPage = in_array($requestedPerPage, [15, 20, 30, 50, 100, 250, 500], true) ? $requestedPerPage : 15;
         $invoices = $query->paginate($perPage, ['*'], 'invoices_page')->withQueryString();
 
-        // 3. Subscriptions Query
-        $subQuery = TenantSubscription::with(['tenant', 'plan'])->latest();
-        if ($request->filled('sub_status')) {
-            $subQuery->where('status', $request->sub_status);
-        }
-        $subscriptions = $subQuery->paginate(15, ['*'], 'subs_page')->withQueryString();
-
-        // 4. Payment Transactions Query
-        $trxQuery = PaymentTransaction::withoutWalletCheckouts()->with(['tenant', 'invoice'])->latest();
-        if ($request->filled('trx_gateway')) {
-            $trxQuery->where('gateway', $request->trx_gateway);
-        }
-        if ($request->filled('trx_status')) {
-            $trxQuery->where('status', $request->trx_status);
-        }
-        $transactions = $trxQuery->paginate(15, ['*'], 'trx_page')->withQueryString();
-
-        // 5. Tenant Wallets Query
-        $wallets = TenantWallet::with(['tenant', 'transactions' => fn($q) => $q->latest()->take(5)])
-            ->orderByDesc('balance')
-            ->get();
-
         $tenants = Tenant::with(['plan', 'activeSubscription.plan'])->orderBy('name')->get();
         $plans = SaasPlan::where('is_active', true)->orderBy('sort_order')->get();
 
@@ -219,9 +194,6 @@ class OwnerBillingController extends Controller
         return view('owner.billing.index', compact(
             'activeTab',
             'invoices',
-            'subscriptions',
-            'transactions',
-            'wallets',
             'tenants',
             'plans',
             'tenantBillingMeta',
@@ -252,7 +224,7 @@ class OwnerBillingController extends Controller
                 ->with('success', $previous->response_body['message'] ?? 'Invoice request already processed.');
         }
 
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'tenant_id' => ['required', 'exists:tenants,id'],
             'saas_plan_id' => ['nullable', 'exists:saas_plans,id'],
             'billing_cycle' => ['nullable', 'in:monthly,yearly'],
@@ -261,6 +233,15 @@ class OwnerBillingController extends Controller
             'due_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if ($validator->fails()) {
+            return redirect()->route('owner.billing.index', ['tab' => 'invoices'])
+                ->withErrors($validator)
+                ->withInput()
+                ->with('billing_modal', 'create');
+        }
+
+        $validated = $validator->validated();
 
         $tenant = Tenant::with(['plan', 'activeSubscription.plan'])->findOrFail($validated['tenant_id']);
         $planId = $validated['saas_plan_id'] ?: ($tenant->activeSubscription?->saas_plan_id ?: $tenant->saas_plan_id);
@@ -307,6 +288,12 @@ class OwnerBillingController extends Controller
         });
 
         $message = "Invoice #{$invoice->invoice_no} created successfully.";
+        app(TenantAuditService::class)->log(
+            $tenant->id,
+            'billing_invoice_created',
+            $message,
+            ['invoice_id' => $invoice->id, 'amount' => $netAmount, 'discount' => $discount]
+        );
         $idempotency->complete($request, $idempotencyScope, ['invoice_id' => $invoice->id, 'message' => $message], 302);
         return redirect()->route('owner.billing.index', ['tab' => 'invoices'])->with('success', $message);
     }
@@ -344,52 +331,6 @@ class OwnerBillingController extends Controller
         }
 
         return back()->with('success', "Subscription status updated to " . strtoupper($validated['status']) . ".");
-    }
-
-    /**
-     * Adjust tenant prepaid wallet balance (Credit / Debit).
-     */
-    public function adjustWallet(Request $request, Tenant $tenant)
-    {
-        $validated = $request->validate([
-            'type' => ['required', 'in:credit,debit'],
-            'amount' => ['required', 'numeric', 'min:1'],
-            'description' => ['required', 'string', 'max:255'],
-        ]);
-
-        $wallet = TenantWallet::firstOrCreate(
-            ['tenant_id' => $tenant->id],
-            ['balance' => 0, 'currency' => 'BDT']
-        );
-
-        if (blank($wallet->currency)) {
-            $wallet->currency = Setting::get('currency_code', 'BDT');
-            $wallet->save();
-        }
-
-        $amount = (float) $validated['amount'];
-        $type = $validated['type'];
-
-        if ($type === 'debit' && $wallet->balance < $amount) {
-            return back()->with('error', 'Insufficient wallet balance for debit adjustment.');
-        }
-
-        $newBalance = $type === 'credit' ? ($wallet->balance + $amount) : ($wallet->balance - $amount);
-        $wallet->balance = $newBalance;
-        $wallet->save();
-
-        TenantWalletTransaction::create([
-            'tenant_wallet_id' => $wallet->id,
-            'tenant_id' => $tenant->id,
-            'type' => $type,
-            'amount' => $amount,
-            'balance_after' => $newBalance,
-            'description' => $validated['description'],
-            'reference' => 'ADJ-' . strtoupper(Str::random(6)),
-        ]);
-
-        $currencySymbol = Setting::get('currency_symbol', '৳');
-        return back()->with('success', "Wallet {$type} adjustment of {$currencySymbol}" . number_format($amount, 2) . " processed successfully.");
     }
 
     /**
@@ -443,12 +384,26 @@ class OwnerBillingController extends Controller
     }
 
     /**
-     * Remove the specified invoice from storage.
+     * Remove the specified invoice from storage (guards paid/ledger-linked invoices).
      */
     public function destroy(SaasInvoice $invoice)
     {
+        $hasLedger = FinancialLedgerEntry::where('saas_invoice_id', $invoice->id)->exists();
+        if ($invoice->status === 'paid' || $hasLedger) {
+            return back()->with('error', "Invoice #{$invoice->invoice_no} cannot be deleted because it is paid or linked to accounting ledger entries.");
+        }
+
         $invoiceNo = $invoice->invoice_no;
+        $tenantId = $invoice->tenant_id;
+        $invoiceId = $invoice->id;
         $invoice->delete();
+
+        app(TenantAuditService::class)->log(
+            $tenantId,
+            'billing_invoice_deleted',
+            "Deleted unpaid invoice #{$invoiceNo}.",
+            ['invoice_id' => $invoiceId, 'invoice_no' => $invoiceNo]
+        );
 
         return redirect()->route('owner.billing.index', ['tab' => 'invoices'])->with('success', "Invoice #{$invoiceNo} deleted successfully.");
     }
@@ -458,7 +413,7 @@ class OwnerBillingController extends Controller
      */
     public function update(Request $request, SaasInvoice $invoice)
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'amount' => ['required', 'numeric', 'min:0'],
             'status' => ['required', 'in:paid,unpaid,cancelled'],
             'due_date' => ['nullable', 'date'],
@@ -467,24 +422,54 @@ class OwnerBillingController extends Controller
             'trx_id' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $isPaid = $validated['status'] === 'paid';
-        $amount = (float)$validated['amount'];
-        $paidAt = $isPaid ? (!empty($validated['paid_at']) ? Carbon::parse($validated['paid_at']) : ($invoice->paid_at ?: now())) : null;
+        if ($validator->fails()) {
+            return redirect()->route('owner.billing.index', ['tab' => 'invoices'])
+                ->withErrors($validator)
+                ->withInput()
+                ->with('billing_modal', 'edit')
+                ->with('billing_modal_id', $invoice->id);
+        }
 
-        DB::transaction(function () use ($invoice, $validated, $isPaid, $amount, $paidAt) {
+        $validated = $validator->validated();
+        $wasPaid = $invoice->status === 'paid';
+        $isPaid = $validated['status'] === 'paid';
+        $amount = (float) $validated['amount'];
+        $discount = max(0.0, (float) ($invoice->discount ?? 0));
+        $paidAt = $isPaid ? (! empty($validated['paid_at']) ? Carbon::parse($validated['paid_at']) : ($invoice->paid_at ?: now())) : null;
+
+        DB::transaction(function () use ($invoice, $validated, $isPaid, $amount, $discount, $paidAt) {
             $invoice = SaasInvoice::query()->lockForUpdate()->findOrFail($invoice->id);
             $invoice->update([
-            'amount' => $amount,
-            'subtotal' => $amount,
-            'status' => $validated['status'],
-            'due_date' => !empty($validated['due_date']) ? Carbon::parse($validated['due_date'])->toDateString() : $invoice->due_date,
-            'paid_at' => $paidAt,
-            'payment_method' => $validated['payment_method'] ?? $invoice->payment_method,
-            'trx_id' => $validated['trx_id'] ?? $invoice->trx_id,
-            'paid_amount' => $isPaid ? $amount : 0,
-            'due_amount' => $isPaid ? 0 : $amount,
+                'amount' => $amount,
+                'subtotal' => $amount + $discount,
+                'status' => $isPaid && $invoice->status !== 'paid' ? $invoice->status : $validated['status'],
+                'due_date' => ! empty($validated['due_date']) ? Carbon::parse($validated['due_date'])->toDateString() : $invoice->due_date,
+                'paid_at' => $isPaid ? $paidAt : null,
+                'payment_method' => $validated['payment_method'] ?? $invoice->payment_method,
+                'trx_id' => $validated['trx_id'] ?? $invoice->trx_id,
+                'paid_amount' => $isPaid ? $amount : 0,
+                'due_amount' => $isPaid ? 0 : $amount,
             ]);
         });
+
+        // Properly settle through InvoiceSettlementService when transitioning to paid
+        if (! $wasPaid && $isPaid) {
+            $invoice = app(InvoiceSettlementService::class)->settle($invoice->fresh(), auth()->id());
+            if (! empty($validated['payment_method']) || ! empty($validated['trx_id']) || ! empty($validated['paid_at'])) {
+                $invoice->update([
+                    'payment_method' => $validated['payment_method'] ?? $invoice->payment_method,
+                    'trx_id' => $validated['trx_id'] ?? $invoice->trx_id,
+                    'paid_at' => $paidAt,
+                ]);
+            }
+        }
+
+        app(TenantAuditService::class)->log(
+            $invoice->tenant_id,
+            'billing_invoice_updated',
+            "Updated invoice #{$invoice->invoice_no} (status: {$invoice->status}, amount: {$amount}).",
+            ['invoice_id' => $invoice->id, 'status' => $invoice->status, 'amount' => $amount]
+        );
 
         if ($request->input('redirect_to') === 'show') {
             return redirect()->route('owner.invoices.show', $invoice)
@@ -618,31 +603,37 @@ class OwnerBillingController extends Controller
             return back()->with('error', "No valid recipient email address found for tenant '{$tenant->name}'. Please update client contact info.");
         }
 
-        // Retrieve billing email & platform settings
+        // Retrieve billing email & platform settings dynamically (no hardcoded domains or loopback hosts)
         $settings = Setting::whereNull('tenant_id')->pluck('value', 'key')->toArray();
-        $billingEmail = !empty($settings['billing_email']) 
-            ? $settings['billing_email'] 
-            : (!empty($settings['company_email']) ? $settings['company_email'] : 'billing@somitysoft.com');
+        $billingEmail = trim((string) ($settings['billing_email'] ?? $settings['mail_from_address'] ?? $settings['company_email'] ?? config('mail.from.address', '')));
+        if ($billingEmail === '' || ! filter_var($billingEmail, FILTER_VALIDATE_EMAIL)) {
+            return back()->with('error', 'Billing sender email is not configured. Please update Mail Settings first.');
+        }
 
-        $appName = $settings['app_name'] ?? 'SomitySoft SaaS';
+        $appName = trim((string) ($settings['app_name'] ?? config('app.name', 'ISP Platform')));
 
-        // Dynamically configure outgoing mailer
-        $mailer = $settings['mail_mailer'] ?? config('mail.default', 'smtp');
-        $host = $settings['mail_host'] ?? config('mail.mailers.smtp.host', 'mail.somitysoft.com');
-        $port = (int)($settings['mail_port'] ?? config('mail.mailers.smtp.port', 587));
-        $encryption = $settings['mail_encryption'] ?? config('mail.mailers.smtp.encryption', 'tls');
-        $username = $settings['mail_username'] ?? config('mail.mailers.smtp.username', '');
-        $password = $settings['mail_password'] ?? config('mail.mailers.smtp.password', '');
-        $timeout = (int)($settings['mail_timeout'] ?? 15);
+        $mailer = (string) ($settings['mail_mailer'] ?? config('mail.default', 'smtp'));
+        $host = trim((string) ($settings['mail_host'] ?? config('mail.mailers.smtp.host', '')));
+        if ($mailer === 'smtp' && $host === '') {
+            return back()->with('error', 'SMTP mail host is not configured. Please update Mail Settings first.');
+        }
 
-        // When connecting from this same server to somitysoft.com/mail.somitysoft.com,
-        // use local loopback 'deeptouchcloud' to bypass router hairpin NAT timeout and match local SSL cert
-        $connectHost = in_array(strtolower(trim($host)), ['mail.somitysoft.com', 'somitysoft.com', 'localhost', '127.0.0.1', '103.59.177.138', '103.59.177.139'])
-            ? 'deeptouchcloud'
-            : $host;
+        $port = (int) ($settings['mail_port'] ?? config('mail.mailers.smtp.port', 587));
+        $encryption = (string) ($settings['mail_encryption'] ?? config('mail.mailers.smtp.encryption', 'tls'));
+        $username = (string) ($settings['mail_username'] ?? config('mail.mailers.smtp.username', ''));
+        $rawPassword = (string) ($settings['mail_password'] ?? config('mail.mailers.smtp.password', ''));
+        $password = $rawPassword;
+        if ($rawPassword !== '' && str_starts_with($rawPassword, 'eyJ')) {
+            try {
+                $password = Crypt::decryptString($rawPassword);
+            } catch (\Throwable) {
+                $password = $rawPassword;
+            }
+        }
+        $timeout = (int) ($settings['mail_timeout'] ?? 15);
 
         Config::set('mail.default', $mailer);
-        Config::set('mail.mailers.smtp.host', $connectHost);
+        Config::set('mail.mailers.smtp.host', $host);
         Config::set('mail.mailers.smtp.port', $port);
         Config::set('mail.mailers.smtp.encryption', $encryption === 'none' ? null : $encryption);
         Config::set('mail.mailers.smtp.username', $username);
