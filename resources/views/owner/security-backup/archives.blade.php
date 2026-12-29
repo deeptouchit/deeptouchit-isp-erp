@@ -58,7 +58,7 @@
         <x-owner.kpi-card title="DB Snapshots" :value="number_format($dbBackupCount)" icon="fa-database" theme="purple" value-class="!font-sans !text-xs !font-bold" />
         <x-owner.kpi-card title="Files & Config" :value="number_format($fileConfigCount)" icon="fa-folder-closed" theme="emerald" value-class="!font-sans !text-xs !font-bold" />
         <x-owner.kpi-card title="Latest Backup" :value="$latestBackupAt" icon="fa-clock" theme="slate" value-class="!font-sans !text-xs !font-bold" />
-        <x-owner.kpi-card title="Storage Mode" :value="$offsiteEnabled ? 'Offsite Ready' : 'Local Only'" icon="fa-cloud-arrow-up" :theme="$offsiteEnabled ? 'emerald' : 'amber'" value-class="!font-sans !text-xs !font-bold" />
+        <x-owner.kpi-card title="Offsite Sync" :value="$offsiteEnabled ? ($offsiteSyncedCount . ' Synced') : 'Local Only'" icon="fa-cloud-arrow-up" :theme="$offsiteFailedCount > 0 ? 'rose' : ($offsiteEnabled ? 'emerald' : 'amber')" value-class="!font-sans !text-xs !font-bold" />
     </div>
 
     {{-- Compact Filter Toolbar --}}
@@ -92,6 +92,16 @@
                 <option value="env" @selected(request('type') === 'env')>Config (.env)</option>
                 <option value="full" @selected(request('type') === 'full')>Full System</option>
                 <option value="legacy" @selected(request('type') === 'legacy')>Legacy DB</option>
+            </select>
+            <select
+                name="location"
+                aria-label="Filter by storage location"
+                class="w-full md:w-36 h-[34px] px-2 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500"
+            >
+                <option value="">All Locations</option>
+                <option value="local_only" @selected(request('location') === 'local_only')>Local Only</option>
+                <option value="offsite_synced" @selected(request('location') === 'offsite_synced')>Local + Offsite</option>
+                <option value="offsite_failed" @selected(request('location') === 'offsite_failed')>Offsite Failed</option>
             </select>
             <select
                 name="per_page"
@@ -147,6 +157,7 @@
                     <th class="text-center">Type</th>
                     <th class="text-center">Size</th>
                     <th class="text-center">Checksum</th>
+                    <th class="text-center">Location</th>
                     <th class="text-center no-sort w-14">Action</th>
                 </tr>
             </x-slot:head>
@@ -171,10 +182,21 @@
                             'sha256_full' => $backup['sha256_full'] ?: 'Not recorded in audit log',
                             'encrypted' => $backup['encrypted'] ? 'Yes (AES-256)' : 'No',
                             'is_sql' => $backup['is_sql'],
+                            'location_key' => $backup['location_key'],
+                            'location_label' => $backup['location_label'],
+                            'offsite_disk' => $backup['offsite_disk'] !== '' ? strtoupper($backup['offsite_disk']) : 'Not configured',
+                            'offsite_synced_at' => $backup['offsite_synced_at'],
+                            'offsite_error' => $backup['offsite_error'],
                             'test_url' => route('owner.security-backup.test-restore', $backup['filename']),
+                            'offsite_url' => route('owner.security-backup.upload-offsite', $backup['filename']),
                             'download_url' => route('owner.security-backup.download', $backup['filename']),
                             'delete_url' => route('owner.security-backup.delete', $backup['filename']),
                         ];
+                        $locationTitle = match($backup['location_key']) {
+                            'offsite_synced' => 'Synced to ' . strtoupper($backup['offsite_disk']) . ' at ' . $backup['offsite_synced_at'],
+                            'offsite_failed' => 'Failed at ' . $backup['offsite_synced_at'] . ($backup['offsite_error'] ? ': ' . $backup['offsite_error'] : ''),
+                            default => 'Stored on local server only',
+                        };
                     @endphp
                     <tr>
                         <td class="text-center no-sort">
@@ -201,6 +223,12 @@
                         </td>
                         <td class="text-right font-mono font-semibold text-slate-700">{{ $backup['size'] }}</td>
                         <td class="text-center font-mono text-[10px] text-slate-500" title="{{ $backup['sha256_full'] ?: 'No checksum recorded' }}">{{ $backup['sha256'] }}</td>
+                        <td class="text-center" title="{{ $locationTitle }}">
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] border text-[10px] font-semibold {{ $backup['location_badge'] }}">
+                                <i class="fas {{ $backup['location_icon'] }} text-[9px]" aria-hidden="true"></i>
+                                <span>{{ $backup['location_label'] }}</span>
+                            </span>
+                        </td>
                         <td class="text-center">
                             <button
                                 type="button"
@@ -246,6 +274,15 @@
                 <span x-text="menuData.is_sql ? 'Test Restore' : 'Verify Integrity'"></span>
             </button>
         </form>
+        @if($offsiteEnabled)
+        <form :action="menuData.offsite_url" method="POST">
+            @csrf
+            <button type="submit" class="w-full px-2.5 py-1.5 text-left rounded-md text-cyan-700 hover:bg-cyan-50 flex items-center gap-2">
+                <i class="fas fa-cloud-arrow-up w-3.5 text-center"></i>
+                <span x-text="menuData.location_key === 'offsite_synced' ? 'Re-sync Offsite' : 'Sync to Offsite'"></span>
+            </button>
+        </form>
+        @endif
         <a
             :href="menuData.download_url"
             class="w-full px-2.5 py-1.5 text-left rounded-md text-blue-700 hover:bg-blue-50 flex items-center gap-2"
@@ -321,6 +358,20 @@
                         </button>
                     </div>
                     <div class="mt-1 font-mono text-[11px] text-slate-700 break-all" x-text="infoData.sha256_full"></div>
+                </div>
+                <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200/80 space-y-1.5">
+                    <div class="text-[10px] uppercase font-semibold text-slate-400">Storage Locations</div>
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                        <span class="text-slate-600"><i class="fas fa-server w-4 text-slate-400"></i>Local Server</span>
+                        <span class="font-semibold text-emerald-700">Saved (<span class="font-mono font-normal text-slate-600" x-text="infoData.created_at"></span>)</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                        <span class="text-slate-600"><i class="fas fa-cloud-arrow-up w-4 text-slate-400"></i>Offsite Server</span>
+                        <span class="font-semibold"
+                              :class="infoData.location_key === 'offsite_synced' ? 'text-emerald-700' : (infoData.location_key === 'offsite_failed' ? 'text-rose-600' : 'text-slate-500')"
+                              x-text="infoData.location_key === 'offsite_synced' ? ('Synced · ' + infoData.offsite_disk + ' (' + infoData.offsite_synced_at + ')') : (infoData.location_key === 'offsite_failed' ? ('Failed · ' + infoData.offsite_synced_at) : 'Not synced yet')"></span>
+                    </div>
+                    <div x-show="infoData.offsite_error" class="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 rounded px-2 py-1 break-words" x-text="infoData.offsite_error"></div>
                 </div>
                 <div class="text-[11px] text-slate-500">
                     Created: <span class="font-mono text-slate-700" x-text="infoData.created_at"></span>

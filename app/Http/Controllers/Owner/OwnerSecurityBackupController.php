@@ -148,6 +148,7 @@ class OwnerSecurityBackupController extends Controller
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', 'in:full,database,storage,env,legacy'],
+            'location' => ['nullable', 'in:local_only,offsite_synced,offsite_failed'],
             'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
         ]);
 
@@ -156,6 +157,8 @@ class OwnerSecurityBackupController extends Controller
         $totalBytes = 0;
         $dbBackupCount = 0;
         $fileConfigCount = 0;
+        $offsiteSyncedCount = 0;
+        $offsiteFailedCount = 0;
 
         if (File::isDirectory($backupDir)) {
             $checksums = SecurityAuditLog::query()
@@ -168,6 +171,27 @@ class OwnerSecurityBackupController extends Controller
                     $hash = data_get($log->details, 'checksum') ?: data_get($log->details, 'sha256');
                     return ($file && $hash) ? [(string) $file => (string) $hash] : [];
                 });
+
+            // Latest offsite sync outcome per filename (newest audit log wins)
+            $offsiteLogs = SecurityAuditLog::query()
+                ->whereIn('event_type', ['backup_offsite_uploaded', 'backup_offsite_failed'])
+                ->latest('id')
+                ->limit(500)
+                ->get(['event_type', 'details', 'created_at']);
+
+            $offsiteByFile = [];
+            foreach ($offsiteLogs as $log) {
+                $file = (string) data_get($log->details, 'filename', '');
+                if ($file === '' || isset($offsiteByFile[$file])) {
+                    continue;
+                }
+                $offsiteByFile[$file] = [
+                    'uploaded' => $log->event_type === 'backup_offsite_uploaded',
+                    'disk' => (string) data_get($log->details, 'disk', ''),
+                    'error' => (string) data_get($log->details, 'error', ''),
+                    'at' => $log->created_at?->format('d M Y, h:i A') ?? '—',
+                ];
+            }
 
             foreach (File::files($backupDir) as $file) {
                 $filename = $file->getFilename();
@@ -233,6 +257,26 @@ class OwnerSecurityBackupController extends Controller
                 }
 
                 $fullHash = $checksums[$filename] ?? '';
+                $offsiteState = $offsiteByFile[$filename] ?? null;
+
+                if ($offsiteState !== null && $offsiteState['uploaded']) {
+                    $locationKey = 'offsite_synced';
+                    $locationLabel = 'Local + Offsite';
+                    $locationBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                    $locationIcon = 'fa-cloud-arrow-up';
+                    $offsiteSyncedCount++;
+                } elseif ($offsiteState !== null && ! $offsiteState['uploaded']) {
+                    $locationKey = 'offsite_failed';
+                    $locationLabel = 'Offsite Failed';
+                    $locationBadge = 'bg-rose-50 text-rose-700 border-rose-200';
+                    $locationIcon = 'fa-triangle-exclamation';
+                    $offsiteFailedCount++;
+                } else {
+                    $locationKey = 'local_only';
+                    $locationLabel = 'Local Only';
+                    $locationBadge = 'bg-slate-100 text-slate-600 border-slate-200';
+                    $locationIcon = 'fa-server';
+                }
 
                 $allArchives[] = [
                     'filename' => $filename,
@@ -252,6 +296,13 @@ class OwnerSecurityBackupController extends Controller
                     'created_short' => date('d M, h:i A', $mtime),
                     'sha256' => $fullHash !== '' ? substr($fullHash, 0, 14) . '...' : '—',
                     'sha256_full' => $fullHash,
+                    'location_key' => $locationKey,
+                    'location_label' => $locationLabel,
+                    'location_badge' => $locationBadge,
+                    'location_icon' => $locationIcon,
+                    'offsite_disk' => $offsiteState['disk'] ?? '',
+                    'offsite_synced_at' => $offsiteState['at'] ?? '—',
+                    'offsite_error' => $offsiteState['error'] ?? '',
                 ];
             }
         }
@@ -264,16 +315,19 @@ class OwnerSecurityBackupController extends Controller
 
         $search = trim((string) ($validated['search'] ?? ''));
         $type = $validated['type'] ?? '';
-        $filteredArchives = array_values(array_filter($allArchives, function (array $backup) use ($search, $type): bool {
+        $location = $validated['location'] ?? '';
+        $filteredArchives = array_values(array_filter($allArchives, function (array $backup) use ($search, $type, $location): bool {
             $needle = strtolower($search);
             $matchesSearch = $search === ''
                 || str_contains(strtolower($backup['filename']), $needle)
                 || str_contains(strtolower($backup['display_name']), $needle)
-                || str_contains(strtolower($backup['type']), $needle);
+                || str_contains(strtolower($backup['type']), $needle)
+                || str_contains(strtolower($backup['location_label']), $needle);
 
             $matchesType = $type === '' || $backup['type_key'] === $type;
+            $matchesLocation = $location === '' || $backup['location_key'] === $location;
 
-            return $matchesSearch && $matchesType;
+            return $matchesSearch && $matchesType && $matchesLocation;
         }));
 
         $perPage = (int) ($validated['per_page'] ?? 15);
@@ -293,6 +347,8 @@ class OwnerSecurityBackupController extends Controller
             'dbBackupCount' => $dbBackupCount,
             'fileConfigCount' => $fileConfigCount,
             'latestBackupAt' => $latestBackupAt,
+            'offsiteSyncedCount' => $offsiteSyncedCount,
+            'offsiteFailedCount' => $offsiteFailedCount,
             'offsiteEnabled' => Setting::get('offsite_backup_enabled', '0') === '1',
         ]);
     }
