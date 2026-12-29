@@ -56,18 +56,20 @@
         <x-owner.kpi-card title="Active Accounts" :value="number_format($activeUsers)" icon="fa-circle-check" theme="cyan" />
     </div>
 
-    {{-- Shared Filter Toolbar (single search input from component) --}}
+    {{-- Shared Filter Toolbar --}}
     <x-owner.filter-toolbar
         action="{{ route('owner.users.index') }}"
         reset-url="{{ route('owner.users.index') }}"
         :search-value="request('search', '')"
-        search-placeholder="Search by name, email, phone..."
         form-id="owner-users-filter"
         :show-more-button="false"
-        :per-page="(int) request('per_page', 20)"
-        :per-page-options="[15, 20, 30, 50, 100, 250, 500]"
     >
         <x-slot:primary>
+            <div class="relative flex-1 min-w-[200px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'" aria-hidden="true"></i>
+                <input type="search" name="search" value="{{ request('search') }}" x-model="searchQuery" placeholder="Search by name, email, phone..." class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs pl-8 pr-7 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                <button type="button" x-show="searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').requestSubmit())" aria-label="Clear search" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 cursor-pointer"><i class="fas fa-times-circle text-[10px]"></i></button>
+            </div>
             <select name="tenant_id" aria-label="Organization" class="h-[34px] w-full md:w-44 bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 <option value="">All Organizations</option>
                 <option value="none" @selected(request('tenant_id') === 'none')>Platform Global (No Tenant)</option>
@@ -88,6 +90,11 @@
                 <option value="active" @selected(request('status') === 'active')>Active</option>
                 <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
                 <option value="suspended" @selected(request('status') === 'suspended')>Suspended</option>
+            </select>
+            <select name="per_page" aria-label="Users per page" class="h-[34px] w-full md:w-28 bg-slate-50 border border-slate-200 rounded-md text-xs px-2 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                @foreach([15, 20, 30, 50, 100, 250, 500] as $size)
+                    <option value="{{ $size }}" @selected((int) request('per_page', 20) === $size)>{{ $size }} / page</option>
+                @endforeach
             </select>
         </x-slot:primary>
     </x-owner.filter-toolbar>
