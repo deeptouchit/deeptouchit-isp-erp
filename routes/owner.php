@@ -18,6 +18,7 @@ use App\Http\Controllers\Owner\OwnerSecurityBackupController;
 use App\Http\Controllers\Owner\OwnerSettingController;
 use App\Http\Controllers\Owner\OwnerSmsGatewayController;
 use App\Http\Controllers\Owner\OwnerSmsLogController;
+use App\Http\Controllers\Owner\OwnerWhatsAppLogController;
 use App\Http\Controllers\Owner\OwnerSubscriptionController;
 use App\Http\Controllers\Owner\OwnerSystemToolsController;
 use App\Http\Controllers\Owner\OwnerDomainController;
@@ -367,6 +368,12 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:sms.view')->name('sms-logs.index');
         Route::delete('/sms-logs/bulk', [OwnerSmsLogController::class, 'bulkDestroy'])
             ->middleware(['owner.capability:sms.manage', 'throttle:10,1'])->name('sms-logs.bulk-destroy');
+
+        // 16b. WhatsApp Delivery Logs
+        Route::get('/whatsapp-logs', [OwnerWhatsAppLogController::class, 'index'])
+            ->middleware('owner.capability:sms.view')->name('whatsapp-logs.index');
+        Route::delete('/whatsapp-logs/bulk', [OwnerWhatsAppLogController::class, 'bulkDestroy'])
+            ->middleware(['owner.capability:sms.manage', 'throttle:10,1'])->name('whatsapp-logs.bulk-destroy');
 
         // 16. General Platform Settings
         Route::get('/settings', [OwnerSettingController::class, 'index'])->name('settings.index');

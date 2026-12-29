@@ -272,7 +272,7 @@
         @if($ownerCan('reports.view', 'activity-logs.view', 'sms.view'))
         <!-- 7. Main Menu: Reports & Logs (Collapsible Sub-menu) -->
         @php
-            $isLogsActive = request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*', 'owner.activity-logs*', 'owner.sms-logs*', 'owner.mail-test-logs*');
+            $isLogsActive = request()->routeIs('owner.revenue-report*', 'owner.reports.revenue*', 'owner.activity-logs*', 'owner.sms-logs*', 'owner.whatsapp-logs*', 'owner.mail-test-logs*');
         @endphp
         <div x-data="{ open: {{ $isLogsActive ? 'true' : 'false' }} }" 
              x-show="!filterQuery || 'reports logs activity audit ledger history income revenue financial statement profit'.includes(filterQuery.toLowerCase())"
@@ -305,6 +305,12 @@
                    x-show="!filterQuery || 'sms logs delivery cost parts ledger audit history messages'.includes(filterQuery.toLowerCase())"
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.sms-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     SMS Logs & Ledger
+                </a>
+
+                <a href="{{ route('owner.whatsapp-logs.index') }}"
+                   x-show="!filterQuery || 'whatsapp logs messages delivery failed audit history'.includes(filterQuery.toLowerCase())"
+                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.whatsapp-logs*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
+                    WhatsApp Logs
                 </a>
 
                 <a href="{{ route('owner.mail-test-logs.index') }}" 
