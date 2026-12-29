@@ -15,15 +15,22 @@ class RestoreService
 
     /**
      * Perform an isolated, non-destructive sandbox dry-run restore test of a backup archive
-     * (.sql, .sql.gz, .sql.enc, or .sql.gz.enc).
+     * (.sql, .sql.gz, .sql.enc, .sql.gz.enc) or integrity verification for non-SQL archives
+     * (.tar.gz, .tar.gz.enc, .env, .env.enc).
      */
     public function testRestore(string $filePath, ?string $expectedChecksum = null): array
     {
+        $filename = basename($filePath);
+        $isNonSqlArchive = str_contains($filename, '.tar.gz') || str_ends_with($filename, '.env') || str_ends_with($filename, '.env.enc');
+
+        if ($isNonSqlArchive) {
+            return $this->verifyNonSqlArchive($filePath, $expectedChecksum);
+        }
+
         if (! str_ends_with($filePath, '.enc') || ! File::exists($filePath)) {
             return $this->inspectSql($filePath, $expectedChecksum);
         }
 
-        $filename = basename($filePath);
         $source = null;
         $temporary = null;
         try {
@@ -44,6 +51,115 @@ class RestoreService
             return $this->inspectSql(stream_get_meta_data($temporary)['uri'], $expectedChecksum, $filename, $checksum);
         } catch (Throwable) {
             $message = 'Encrypted archive could not be opened or validated.';
+            $this->securityLogService->logRestoreTestEvent($filename, false, ['reason' => $message]);
+
+            return ['passed' => false, 'filename' => $filename, 'message' => $message, 'errors' => [$message]];
+        } finally {
+            if (is_resource($source)) {
+                fclose($source);
+            }
+            if (is_resource($temporary)) {
+                fclose($temporary);
+            }
+        }
+    }
+
+    /**
+     * Verify SHA-256 checksum, decryption readability, and container signature
+     * for non-SQL archives (Storage .tar.gz[.enc] and Config .env[.enc]).
+     */
+    private function verifyNonSqlArchive(string $filePath, ?string $expectedChecksum = null): array
+    {
+        $startTime = microtime(true);
+        $filename = basename($filePath);
+
+        if (! File::exists($filePath)) {
+            return [
+                'passed' => false,
+                'filename' => $filename,
+                'message' => 'Backup file does not exist on disk.',
+                'errors' => ['File not found'],
+            ];
+        }
+
+        $fileSize = File::size($filePath);
+        $checksum = hash_file('sha256', $filePath);
+        if ($checksum === false || ($expectedChecksum !== null && ! hash_equals($expectedChecksum, $checksum))) {
+            $report = [
+                'passed' => false,
+                'filename' => $filename,
+                'message' => 'Archive checksum verification failed.',
+                'errors' => ['Checksum mismatch'],
+            ];
+            $this->securityLogService->logRestoreTestEvent($filename, false, $report);
+
+            return $report;
+        }
+
+        if ($fileSize < 16) {
+            $report = [
+                'passed' => false,
+                'filename' => $filename,
+                'message' => 'Archive integrity check failed: file is empty or too small.',
+                'errors' => ['Empty archive'],
+            ];
+            $this->securityLogService->logRestoreTestEvent($filename, false, $report);
+
+            return $report;
+        }
+
+        $isEncrypted = str_ends_with($filePath, '.enc');
+        $isTarGz = str_contains($filename, '.tar.gz');
+        $source = null;
+        $temporary = null;
+
+        try {
+            $inspectPath = $filePath;
+            if ($isEncrypted) {
+                $source = fopen($filePath, 'rb');
+                $temporary = tmpfile();
+                if ($source === false || $temporary === false) {
+                    throw new \RuntimeException('Could not prepare decryption stream.');
+                }
+                app(BackupArchiveCipher::class)->decrypt($source, $temporary);
+                if (! fflush($temporary)) {
+                    throw new \RuntimeException('Could not flush decrypted stream.');
+                }
+                $inspectPath = stream_get_meta_data($temporary)['uri'];
+            }
+
+            $plainSize = filesize($inspectPath);
+            if ($plainSize === false || $plainSize < 16) {
+                throw new \RuntimeException('Decrypted archive payload is empty.');
+            }
+
+            if ($isTarGz && ! $this->isGzipFile($inspectPath)) {
+                throw new \RuntimeException('Storage archive header is not a valid gzip stream.');
+            }
+
+            $duration = round((microtime(true) - $startTime) * 1000, 2);
+            $label = $isTarGz ? 'Storage tar.gz archive' : 'Encrypted .env config';
+            $report = [
+                'filename' => $filename,
+                'passed' => true,
+                'archive_kind' => $isTarGz ? 'storage' : 'env',
+                'compressed' => $isTarGz,
+                'encrypted' => $isEncrypted,
+                'file_size' => $fileSize,
+                'plain_size' => $plainSize,
+                'checksum' => $checksum,
+                'duration_ms' => $duration,
+                'tested_at' => now()->toDateTimeString(),
+                'errors' => [],
+                'message' => "{$label} verified successfully (decrypt & structure OK) in {$duration}ms.",
+            ];
+
+            $this->securityLogService->logRestoreTestEvent($filename, true, $report);
+
+            return $report;
+        } catch (Throwable $e) {
+            Log::error("Archive integrity check failed for {$filename}: " . $e->getMessage());
+            $message = 'Archive integrity check failed: ' . $e->getMessage();
             $this->securityLogService->logRestoreTestEvent($filename, false, ['reason' => $message]);
 
             return ['passed' => false, 'filename' => $filename, 'message' => $message, 'errors' => [$message]];

@@ -147,57 +147,131 @@ class OwnerSecurityBackupController extends Controller
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'type' => ['nullable', 'in:full,database,storage,env'],
+            'type' => ['nullable', 'in:full,database,storage,env,legacy'],
             'per_page' => ['nullable', 'integer', 'in:15,20,30,50,100,250,500'],
         ]);
 
         $backupDir = storage_path('app/backups');
-        $backupFiles = [];
+        $allArchives = [];
+        $totalBytes = 0;
+        $dbBackupCount = 0;
+        $fileConfigCount = 0;
 
         if (File::isDirectory($backupDir)) {
             $checksums = SecurityAuditLog::query()
                 ->where('event_type', 'backup_created')
                 ->latest('id')
-                ->limit(200)
+                ->limit(300)
                 ->get(['details'])
                 ->mapWithKeys(function (SecurityAuditLog $log): array {
                     $file = data_get($log->details, 'filename');
                     $hash = data_get($log->details, 'checksum') ?: data_get($log->details, 'sha256');
-                    return ($file && $hash) ? [(string) $file => substr((string) $hash, 0, 16) . '...'] : [];
+                    return ($file && $hash) ? [(string) $file => (string) $hash] : [];
                 });
 
             foreach (File::files($backupDir) as $file) {
                 $filename = $file->getFilename();
-                if (!preg_match(self::ARCHIVE_PATTERN, $filename)) {
+                if (! preg_match(self::ARCHIVE_PATTERN, $filename)) {
                     continue;
                 }
-                $archiveType = match (true) {
-                    str_contains($filename, '_storage_') => 'Storage Files',
-                    str_contains($filename, '_env_') => 'Config (.env)',
-                    str_contains($filename, 'full') => 'Full System',
-                    default => 'Database SQL',
-                };
-                $backupFiles[] = [
+
+                $bytes = $file->getSize();
+                $mtime = $file->getMTime();
+                $totalBytes += $bytes;
+
+                $isLegacy = str_starts_with($filename, 'somitysoft_');
+                $isCompressed = str_contains($filename, '.gz');
+                $isEncrypted = str_ends_with($filename, '.enc');
+
+                if (str_contains($filename, '_storage_')) {
+                    $typeKey = 'storage';
+                    $typeLabel = 'Storage';
+                    $badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                    $displayName = 'Storage Files Backup (Public & Private)';
+                    $isSql = false;
+                    $fileConfigCount++;
+                } elseif (str_contains($filename, '_env_')) {
+                    $typeKey = 'env';
+                    $typeLabel = 'Config';
+                    $badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+                    $displayName = 'Environment Config (.env)';
+                    $isSql = false;
+                    $fileConfigCount++;
+                } elseif (str_contains($filename, '_full_')) {
+                    $typeKey = 'full';
+                    $typeLabel = 'Full';
+                    $badgeClass = 'bg-purple-50 text-purple-700 border-purple-200';
+                    $displayName = $isCompressed ? 'Full System Backup (GZIP)' : 'Full System Backup';
+                    $isSql = true;
+                    $dbBackupCount++;
+                } elseif ($isLegacy) {
+                    $typeKey = 'legacy';
+                    $typeLabel = 'Legacy DB';
+                    $badgeClass = 'bg-slate-100 text-slate-600 border-slate-300';
+                    $displayName = $isCompressed ? 'Legacy Database Backup (GZIP)' : 'Legacy Database Backup (Uncompressed)';
+                    $isSql = true;
+                    $dbBackupCount++;
+                } else {
+                    $typeKey = 'database';
+                    $typeLabel = 'Database';
+                    $badgeClass = 'bg-blue-50 text-blue-700 border-blue-200';
+                    $displayName = $isCompressed ? 'Database Backup (SQL · GZIP)' : 'Database Backup (SQL)';
+                    $isSql = true;
+                    $dbBackupCount++;
+                }
+
+                $formatParts = [];
+                if ($isCompressed) {
+                    $formatParts[] = str_contains($filename, '.tar.gz') ? 'TAR.GZ' : 'GZIP';
+                } elseif ($isSql) {
+                    $formatParts[] = 'SQL';
+                } else {
+                    $formatParts[] = 'ENV';
+                }
+                if ($isEncrypted) {
+                    $formatParts[] = 'AES-256';
+                }
+
+                $fullHash = $checksums[$filename] ?? '';
+
+                $allArchives[] = [
                     'filename' => $filename,
-                    'size' => $this->formatSizeUnits($file->getSize()),
-                    'created_at' => date('d M Y, h:i A', $file->getMTime()),
-                    'type' => $archiveType,
-                    'sha256' => $checksums[$filename] ?? '—',
+                    'display_name' => $displayName,
+                    'type_key' => $typeKey,
+                    'type' => $typeLabel,
+                    'badge_class' => $badgeClass,
+                    'format_label' => implode(' + ', $formatParts),
+                    'is_sql' => $isSql,
+                    'is_legacy' => $isLegacy,
+                    'compressed' => $isCompressed,
+                    'encrypted' => $isEncrypted,
+                    'bytes' => $bytes,
+                    'size' => $this->formatSizeUnits($bytes),
+                    'mtime' => $mtime,
+                    'created_at' => date('d M Y, h:i A', $mtime),
+                    'created_short' => date('d M, h:i A', $mtime),
+                    'sha256' => $fullHash !== '' ? substr($fullHash, 0, 14) . '...' : '—',
+                    'sha256_full' => $fullHash,
                 ];
             }
         }
 
-        usort($backupFiles, fn (array $a, array $b) => strcmp($b['filename'], $a['filename']));
+        // Sort newest first by modification timestamp (never alphabetical by filename)
+        usort($allArchives, fn (array $a, array $b) => ($b['mtime'] <=> $a['mtime']) ?: strcmp($b['filename'], $a['filename']));
+
+        $totalArchiveCount = count($allArchives);
+        $latestBackupAt = $allArchives[0]['created_short'] ?? 'None';
 
         $search = trim((string) ($validated['search'] ?? ''));
         $type = $validated['type'] ?? '';
-        $backupFiles = array_values(array_filter($backupFiles, function (array $backup) use ($search, $type): bool {
-            $matchesSearch = $search === '' || str_contains(strtolower($backup['filename']), strtolower($search));
-            $matchesType = $type === ''
-                || ($type === 'full' && $backup['type'] === 'Full System')
-                || ($type === 'storage' && $backup['type'] === 'Storage Files')
-                || ($type === 'env' && $backup['type'] === 'Config (.env)')
-                || ($type === 'database' && $backup['type'] === 'Database SQL');
+        $filteredArchives = array_values(array_filter($allArchives, function (array $backup) use ($search, $type): bool {
+            $needle = strtolower($search);
+            $matchesSearch = $search === ''
+                || str_contains(strtolower($backup['filename']), $needle)
+                || str_contains(strtolower($backup['display_name']), $needle)
+                || str_contains(strtolower($backup['type']), $needle);
+
+            $matchesType = $type === '' || $backup['type_key'] === $type;
 
             return $matchesSearch && $matchesType;
         }));
@@ -205,8 +279,8 @@ class OwnerSecurityBackupController extends Controller
         $perPage = (int) ($validated['per_page'] ?? 15);
         $currentPage = LengthAwarePaginator::resolveCurrentPage();
         $backupFiles = new LengthAwarePaginator(
-            array_slice($backupFiles, ($currentPage - 1) * $perPage, $perPage),
-            count($backupFiles),
+            array_slice($filteredArchives, ($currentPage - 1) * $perPage, $perPage),
+            count($filteredArchives),
             $perPage,
             $currentPage,
             ['path' => $request->url(), 'query' => $request->query()]
@@ -214,7 +288,11 @@ class OwnerSecurityBackupController extends Controller
 
         return view('owner.security-backup.archives', [
             'backupFiles' => $backupFiles,
-            'backupCount' => $backupFiles->total(),
+            'backupCount' => $totalArchiveCount,
+            'totalSizeFormatted' => $this->formatSizeUnits($totalBytes),
+            'dbBackupCount' => $dbBackupCount,
+            'fileConfigCount' => $fileConfigCount,
+            'latestBackupAt' => $latestBackupAt,
             'offsiteEnabled' => Setting::get('offsite_backup_enabled', '0') === '1',
         ]);
     }
@@ -459,8 +537,12 @@ class OwnerSecurityBackupController extends Controller
 
         try {
             $archive = app(OwnerBackupService::class)->create($type);
+            $extras = $archive['extra_archives'] ?? [];
+            $extraNote = $extras !== []
+                ? ' (+' . count($extras) . ' companion archive(s): ' . implode(', ', array_map(fn ($x) => strtoupper((string) ($x['type'] ?? 'file')) . ' ' . $this->formatSizeUnits((int) ($x['bytes'] ?? 0)), $extras)) . ')'
+                : '';
 
-            return back()->with('success', "Database backup '{$archive['filename']}' ({$this->formatSizeUnits($archive['bytes'])}) created and verified successfully. SHA-256: ".substr($archive['checksum'], 0, 12).'...');
+            return back()->with('success', "Backup '{$archive['filename']}' ({$this->formatSizeUnits($archive['bytes'])}) created{$extraNote}. SHA-256: " . substr($archive['checksum'], 0, 12) . '...');
         } catch (\Throwable $exception) {
             report($exception);
 
@@ -479,19 +561,21 @@ class OwnerSecurityBackupController extends Controller
             return back()->with('error', 'Target backup file not found.');
         }
 
-        $creation = \App\Models\SecurityAuditLog::query()
+        $basename = basename($filePath);
+        $creation = SecurityAuditLog::query()
             ->where('event_type', 'backup_created')
-            ->latest('id')->cursor()
-            ->first(fn (SecurityAuditLog $entry) => ($entry->details['filename'] ?? null) === basename($filePath));
-        $expectedChecksum = $creation?->details['sha256'] ?? null;
+            ->where('details->filename', $basename)
+            ->latest('id')
+            ->first(['details']);
+        $expectedChecksum = $creation?->details['sha256'] ?? $creation?->details['checksum'] ?? null;
         $result = $this->restoreService->testRestore($filePath, $expectedChecksum);
 
         if ($result['passed']) {
-            $checksumStatus = $expectedChecksum !== null ? 'Stored checksum matched.' : 'No stored checksum available.';
+            $checksumStatus = $expectedChecksum !== null ? 'Stored SHA-256 matched.' : 'No stored checksum available.';
 
-            return back()->with('success', "{$result['message']} {$checksumStatus} No database restore was performed.");
+            return back()->with('success', "{$result['message']} {$checksumStatus}");
         } else {
-            return back()->with('error', "❌ [Integrity FAILED] {$result['filename']}: " . implode(', ', $result['errors'] ?? [$result['message']]));
+            return back()->with('error', "Integrity check failed for {$result['filename']}: " . implode(', ', $result['errors'] ?? [$result['message']]));
         }
     }
 
