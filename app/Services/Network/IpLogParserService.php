@@ -11,6 +11,10 @@ class IpLogParserService
 {
     private const PATTERN = '/^(?:<\d+>)?(?:(?:\d{1,3}\s+)?(\d{4}-\d{2}-\d{2}[T\s]\S+|[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}|[a-z]{3}\/\d{1,2}(?:\/\d{4})?\s+\d{2}:\d{2}:\d{2})\s+)?(?:firewall,\S+\s+|(?![^:\s]+:\s+)\S+\s+)?([^:\s]+):\s+(?:\S+\s+)?\S+:\s+in:<pppoe-([^>]+)>.*?(?:connection-state:([a-zA-Z0-9,_-]+)\s+)?proto\s+(TCP|UDP|ICMP)\b.*?NAT\s+\(([0-9.]+):(\d+)->([0-9.]+):(\d+)\)->([0-9.]+):(\d+)/i';
 
+    /** @var array<string, int> Recent NAT mapping timestamps to suppress UDP/scan floods */
+    private array $recentMappings = [];
+    private int $lastPruneAt = 0;
+
     /**
      * Parse a raw MikroTik NAT/firewall syslog line into structured fields.
      */
@@ -106,6 +110,26 @@ class IpLogParserService
             if (! in_array('new', $states, true)) {
                 return false;
             }
+        }
+
+        // Suppress UDP/P2P port-scan floods on identical NAT source mapping within 10 seconds
+        // (preserves BTRC public_ip:public_port -> private_ip:private_port attribution cleanly).
+        if ($parsed['protocol'] === 'UDP') {
+            $nowTs = time();
+            if ($nowTs - $this->lastPruneAt >= 30 || count($this->recentMappings) > 20000) {
+                $cutoff = $nowTs - 10;
+                foreach ($this->recentMappings as $k => $ts) {
+                    if ($ts < $cutoff) {
+                        unset($this->recentMappings[$k]);
+                    }
+                }
+                $this->lastPruneAt = $nowTs;
+            }
+            $mapKey = "{$parsed['router_prefix']}|{$parsed['pppoe_username']}|{$parsed['private_ip']}:{$parsed['private_port']}|{$parsed['public_ip']}:{$parsed['public_port']}";
+            if (isset($this->recentMappings[$mapKey]) && ($nowTs - $this->recentMappings[$mapKey]) < 10) {
+                return false;
+            }
+            $this->recentMappings[$mapKey] = $nowTs;
         }
 
         $router = TenantRouter::with('tenant')
