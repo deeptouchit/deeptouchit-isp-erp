@@ -126,7 +126,7 @@
                         'name' => $u->name,
                         'email' => $u->email,
                         'phone' => $u->phone ?? '',
-                        'tenant_id' => $u->tenant_id !== null ? (string) $u->tenant_id : '',
+                        'tenant_id' => $u->tenant_id !== null ? (string) $u->tenant_id : 'owner',
                         'tenant_name' => $u->tenant ? ($u->tenant->company_name ?: $u->tenant->name) : 'Platform Global',
                         'reseller_id' => $u->reseller_id !== null ? (string) $u->reseller_id : '',
                         'reseller_name' => $u->reseller ? ($u->reseller->name . ($u->reseller->code ? ' (' . $u->reseller->code . ')' : '')) : '',
@@ -371,7 +371,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div class="space-y-1">
-                            <label for="create_phone" class="text-[11px] font-semibold text-slate-700">Phone Number</label>
+                            <label for="create_phone" class="text-[11px] font-semibold text-slate-700">Phone Number <span class="text-rose-500">*</span></label>
                             <input id="create_phone" type="text" name="phone" value="{{ $modalType === 'create' ? old('phone') : '' }}" placeholder="01XXXXXXXXX"
                                    class="w-full h-[34px] bg-slate-50 border {{ ($modalType === 'create' && $errors->has('phone')) ? 'border-rose-500' : 'border-slate-300' }} rounded-md text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                             @if($modalType === 'create') @error('phone') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror @endif
@@ -379,12 +379,12 @@
 
                         <div class="space-y-1">
                             <label for="create_tenant" class="text-[11px] font-semibold text-slate-700">
-                                Organization / Tenant
-                                <span x-show="createForm.role && !isOwnerRole(createForm.role)" class="text-rose-500">*</span>
+                                Organization / Tenant <span class="text-rose-500">*</span>
                             </label>
                             <select id="create_tenant" name="tenant_id" x-model="createForm.tenant_id" @change="createForm.reseller_id = ''"
                                     class="w-full h-[34px] bg-slate-50 border {{ ($modalType === 'create' && $errors->has('tenant_id')) ? 'border-rose-500' : 'border-slate-300' }} rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                                <option value="">-- Select Organization (or Global for Owner) --</option>
+                                <option value="">-- Select Organization --</option>
+                                <option value="owner">Owner Panel (Platform)</option>
                                 @foreach($tenants as $tenant)
                                     <option value="{{ $tenant->id }}">{{ $tenant->company_name ?: $tenant->name }}</option>
                                 @endforeach
@@ -538,20 +538,20 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div class="space-y-1">
-                                <label for="edit_phone" class="text-[11px] font-semibold text-slate-700">Phone Number</label>
-                                <input id="edit_phone" type="text" name="phone" x-model="selectedUser.phone" placeholder="Optional"
+                                <label for="edit_phone" class="text-[11px] font-semibold text-slate-700">Phone Number <span class="text-rose-500">*</span></label>
+                                <input id="edit_phone" type="text" name="phone" x-model="selectedUser.phone" placeholder="01XXXXXXXXX"
                                        class="w-full h-[34px] bg-slate-50 border {{ ($modalType === 'edit' && $errors->has('phone')) ? 'border-rose-500' : 'border-slate-300' }} rounded-md text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                                 @if($modalType === 'edit') @error('phone') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror @endif
                             </div>
 
                             <div class="space-y-1">
                                 <label for="edit_tenant" class="text-[11px] font-semibold text-slate-700">
-                                    Organization / Tenant
-                                    <span x-show="selectedUser.role && !isOwnerRole(selectedUser.role)" class="text-rose-500">*</span>
+                                    Organization / Tenant <span class="text-rose-500">*</span>
                                 </label>
                                 <select id="edit_tenant" name="tenant_id" x-model="selectedUser.tenant_id" @change="selectedUser.reseller_id = ''"
                                         class="w-full h-[34px] bg-slate-50 border {{ ($modalType === 'edit' && $errors->has('tenant_id')) ? 'border-rose-500' : 'border-slate-300' }} rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                                    <option value="">Platform Global (No Specific Tenant)</option>
+                                    <option value="">-- Select Organization --</option>
+                                    <option value="owner">Owner Panel (Platform)</option>
                                     @foreach($tenants as $tenant)
                                         <option value="{{ $tenant->id }}">{{ $tenant->company_name ?: $tenant->name }}</option>
                                     @endforeach
@@ -823,7 +823,7 @@ function userManager() {
         },
 
         filteredResellers(tenantId) {
-            if (!tenantId) return [];
+            if (!tenantId || tenantId === 'owner') return [];
             return this.allResellers.filter((r) => String(r.tenant_id) === String(tenantId));
         },
 

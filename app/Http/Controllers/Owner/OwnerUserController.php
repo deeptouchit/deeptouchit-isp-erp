@@ -122,8 +122,8 @@ class OwnerUserController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
+            'phone' => ['required', 'string', 'min:7', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],
+            'tenant_id' => ['required', 'string'],
             'reseller_id' => ['nullable', 'integer', 'exists:tenant_resellers,id'],
             'role' => ['required', Rule::in($this->allowedRoles())],
             'status' => ['required', 'in:active,inactive,suspended'],
@@ -131,6 +131,10 @@ class OwnerUserController extends Controller
             'owner_capability_mode' => ['nullable', 'in:full,custom'],
             'owner_capabilities' => ['nullable', 'array'],
             'owner_capabilities.*' => ['string', Rule::in(config('owner_capabilities', []))],
+        ], [
+            'phone.required' => __('Phone number is required.'),
+            'phone.regex' => __('Please enter a valid phone number.'),
+            'tenant_id.required' => __('Please select an organization (Owner Panel or ISP).'),
         ]);
 
         $validator->after(function ($v) use ($request): void {
@@ -147,12 +151,13 @@ class OwnerUserController extends Controller
         $validated = $validator->validated();
         $isOwnerRole = in_array($validated['role'], ['owner', 'super_admin'], true);
         $isResellerRole = str_starts_with($validated['role'], 'reseller_');
+        $resolvedTenantId = trim($validated['tenant_id']) === 'owner' ? null : (int) $validated['tenant_id'];
 
         $payload = [
             'name' => trim($validated['name']),
             'email' => strtolower(trim($validated['email'])),
-            'phone' => $this->nullableTrim($validated['phone'] ?? null),
-            'tenant_id' => $isOwnerRole ? ($validated['tenant_id'] ?? null) : ($validated['tenant_id'] ?? null),
+            'phone' => trim($validated['phone']),
+            'tenant_id' => $resolvedTenantId,
             'reseller_id' => $isResellerRole ? ($validated['reseller_id'] ?? null) : null,
             'role' => $validated['role'],
             'status' => $validated['status'],
@@ -194,8 +199,8 @@ class OwnerUserController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
+            'phone' => ['required', 'string', 'min:7', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],
+            'tenant_id' => ['required', 'string'],
             'reseller_id' => ['nullable', 'integer', 'exists:tenant_resellers,id'],
             'role' => ['required', Rule::in($this->allowedRoles())],
             'status' => ['required', 'in:active,inactive,suspended'],
@@ -203,6 +208,10 @@ class OwnerUserController extends Controller
             'owner_capability_mode' => ['nullable', 'in:full,custom'],
             'owner_capabilities' => ['nullable', 'array'],
             'owner_capabilities.*' => ['string', Rule::in(config('owner_capabilities', []))],
+        ], [
+            'phone.required' => __('Phone number is required.'),
+            'phone.regex' => __('Please enter a valid phone number.'),
+            'tenant_id.required' => __('Please select an organization (Owner Panel or ISP).'),
         ]);
 
         $validator->after(function ($v) use ($request, $user, $isSelf): void {
@@ -233,12 +242,13 @@ class OwnerUserController extends Controller
 
         $isOwnerRole = in_array($newRole, ['owner', 'super_admin'], true);
         $isResellerRole = str_starts_with($newRole, 'reseller_');
+        $resolvedTenantId = trim($validated['tenant_id']) === 'owner' ? null : (int) $validated['tenant_id'];
 
         $payload = [
             'name' => trim($validated['name']),
             'email' => strtolower(trim($validated['email'])),
-            'phone' => $this->nullableTrim($validated['phone'] ?? null),
-            'tenant_id' => $validated['tenant_id'] ?? null,
+            'phone' => trim($validated['phone']),
+            'tenant_id' => $resolvedTenantId,
             'reseller_id' => $isResellerRole ? ($validated['reseller_id'] ?? null) : null,
             'role' => $newRole,
             'status' => $newStatus,
@@ -457,21 +467,30 @@ class OwnerUserController extends Controller
     private function validateRoleScope($validator, Request $request, bool $isSelf = false, ?User $editingUser = null): void
     {
         $role = (string) $request->input('role', '');
-        $tenantId = $request->input('tenant_id');
+        $rawTenant = trim((string) $request->input('tenant_id', ''));
         $resellerId = $request->input('reseller_id');
         $isOwnerRole = in_array($role, ['owner', 'super_admin'], true);
         $isResellerRole = str_starts_with($role, 'reseller_');
+        $numericTenantId = null;
 
-        if (! $isOwnerRole && $role !== '' && empty($tenantId)) {
-            $validator->errors()->add('tenant_id', __('Organization / Tenant is required for non-owner roles.'));
+        if ($rawTenant === 'owner') {
+            if (! $isOwnerRole && $role !== '') {
+                $validator->errors()->add('tenant_id', __('Please select an ISP organization for non-owner roles.'));
+            }
+        } elseif ($rawTenant !== '') {
+            if (! ctype_digit($rawTenant) || ! Tenant::where('id', (int) $rawTenant)->exists()) {
+                $validator->errors()->add('tenant_id', __('Selected organization is invalid.'));
+            } else {
+                $numericTenantId = (int) $rawTenant;
+            }
         }
 
         if ($isResellerRole) {
             if (empty($resellerId)) {
                 $validator->errors()->add('reseller_id', __('Please select a Sub-ISP / Reseller for reseller roles.'));
-            } elseif (! empty($tenantId)) {
+            } elseif ($numericTenantId !== null) {
                 $matches = TenantReseller::where('id', (int) $resellerId)
-                    ->where('tenant_id', (int) $tenantId)
+                    ->where('tenant_id', $numericTenantId)
                     ->exists();
                 if (! $matches) {
                     $validator->errors()->add('reseller_id', __('Selected reseller does not belong to the chosen organization.'));
