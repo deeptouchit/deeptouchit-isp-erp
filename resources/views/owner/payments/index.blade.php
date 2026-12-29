@@ -12,16 +12,11 @@
             </span>
             <h1 class="text-sm font-semibold text-slate-800 whitespace-nowrap truncate">Payments</h1>
         </div>
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5">
             <a href="{{ route('owner.billing.index') }}"
                class="h-[34px] px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
                 <i class="fas fa-file-invoice text-[10px]"></i>
                 <span>Invoices</span>
-            </a>
-            <a href="{{ route('owner.transactions.index') }}"
-               class="h-[34px] px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
-                <i class="fas fa-arrow-right-arrow-left text-[10px]"></i>
-                <span>Transactions</span>
             </a>
         </div>
     </div>

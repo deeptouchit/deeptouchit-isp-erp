@@ -195,9 +195,9 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::get('/payments', [OwnerPaymentController::class, 'index'])
             ->middleware('owner.capability:payments.view')->name('payments.index');
 
-        // 7. Dedicated Gateway Transactions
-        Route::get('/transactions', [OwnerTransactionController::class, 'index'])
-            ->middleware('owner.capability:transactions.view')->name('transactions.index');
+        // 7. Gateway Transactions (Retired from Owner menu: redirect bookmarks cleanly to Payments)
+        Route::get('/transactions', fn() => redirect()->route('owner.payments.index'))
+            ->name('transactions.index');
 
         // 8. Tenant Wallets (Retired: redirect bookmarks cleanly to Billing & Invoices)
         Route::get('/wallets', fn() => redirect()->route('owner.billing.index'))

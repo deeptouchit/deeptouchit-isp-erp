@@ -177,13 +177,13 @@
         </div>
         @endif
 
-        @if($ownerCan('billing.view', 'subscriptions.view', 'payments.view', 'transactions.view'))
+        @if($ownerCan('billing.view', 'subscriptions.view', 'payments.view'))
         <!-- 4. Main Menu: Billing & Finance (Collapsible Sub-menu) -->
         @php
-            $isBillingActive = request()->routeIs('owner.billing*', 'owner.invoices*', 'owner.subscriptions*', 'owner.payments*', 'owner.transactions*');
+            $isBillingActive = request()->routeIs('owner.billing*', 'owner.invoices*', 'owner.subscriptions*', 'owner.payments*');
         @endphp
         <div x-data="{ open: {{ $isBillingActive ? 'true' : 'false' }} }" 
-             x-show="!filterQuery || 'billing finance invoices subscriptions payments transactions revenue'.includes(filterQuery.toLowerCase())"
+             x-show="!filterQuery || 'billing finance invoices subscriptions payments revenue'.includes(filterQuery.toLowerCase())"
              class="space-y-1">
             <button type="button" 
                     @click="open = !open" 
@@ -213,12 +213,6 @@
                    x-show="!filterQuery || 'payments settled revenue collections cash receipt'.includes(filterQuery.toLowerCase())"
                    class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.payments*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
                     Payments
-                </a>
-
-                <a href="{{ route('owner.transactions.index') }}" 
-                   x-show="!filterQuery || 'transactions gateways handshakes pgw log online'.includes(filterQuery.toLowerCase())"
-                   class="block px-2.5 py-1.5 rounded-lg border transition text-[11px] shadow-2xs {{ request()->routeIs('owner.transactions*') ? 'border-blue-200 bg-blue-50/80 text-blue-600 font-bold border-l-4 border-l-blue-600' : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium' }}">
-                    Transactions
                 </a>
             </div>
         </div>
