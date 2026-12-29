@@ -209,14 +209,17 @@
     {{-- Recent Tenants & Support Desk Queue --}}
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
 
-        {{-- Left: Recent Tenants (7 cols) --}}
-        <section class="lg:col-span-7 bg-white rounded-lg border border-slate-200/90 p-3.5 shadow-2xs flex flex-col">
-            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-2">
+        {{-- Left: Recent Tenants (8 cols, matching chart row grid) --}}
+        <section class="lg:col-span-8 bg-white rounded-lg border border-slate-200/90 shadow-2xs flex flex-col overflow-hidden">
+            <div class="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 border border-blue-100 inline-flex items-center justify-center flex-shrink-0">
                         <i class="fas fa-building text-[10px]"></i>
                     </span>
                     <h2 class="text-[13px] font-semibold text-slate-800 truncate">{{ __('Recent Tenants') }}</h2>
+                    <span class="px-1.5 py-0.5 rounded-[4px] bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold num-tabular">
+                        {{ $recentTenants->count() }}
+                    </span>
                 </div>
                 <a href="{{ route('owner.tenants.index') }}" class="text-[11px] font-medium text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 whitespace-nowrap">
                     <span>{{ __('Manage All') }}</span>
@@ -224,75 +227,86 @@
                 </a>
             </div>
 
-            <div class="divide-y divide-slate-100 flex-1">
-                @forelse ($recentTenants as $tenant)
-                    @php
-                        $tenantStatus = strtolower((string) ($tenant->status ?? 'inactive'));
-                        $tenantStatusClass = match ($tenantStatus) {
-                            'active' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                            'suspended', 'banned' => 'bg-rose-50 text-rose-700 border-rose-200',
-                            'trial' => 'bg-blue-50 text-blue-700 border-blue-200',
-                            'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
-                            default => 'bg-slate-100 text-slate-600 border-slate-200',
-                        };
-                        $tenantDotClass = match ($tenantStatus) {
-                            'active' => 'bg-emerald-500',
-                            'suspended', 'banned' => 'bg-rose-500',
-                            'trial' => 'bg-blue-500',
-                            'pending' => 'bg-amber-500',
-                            default => 'bg-slate-400',
-                        };
-                        $tenantHost = $tenant->domain ?: ($tenant->slug ? ($tenant->slug . '.' . $platformDomain) : '—');
-                    @endphp
-                    <div class="py-2 flex items-center justify-between gap-2.5 hover:bg-slate-50/70 px-1.5 rounded-md transition">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-8 h-8 rounded-md bg-blue-50 text-blue-700 flex items-center justify-center font-semibold text-[12px] border border-blue-100 flex-shrink-0">
-                                {{ strtoupper(mb_substr(trim((string) $tenant->name), 0, 1)) }}
-                            </div>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <a href="{{ route('owner.tenants.show', $tenant) }}" class="font-semibold text-slate-800 hover:text-blue-600 text-[12px] truncate">
+            <div class="m-[3px] overflow-x-auto flex-1">
+                <table class="saas-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('Tenant') }}</th>
+                            <th>{{ __('Domain') }}</th>
+                            <th>{{ __('Plan') }}</th>
+                            <th>{{ __('Expires') }}</th>
+                            <th class="no-sort">{{ __('Status') }}</th>
+                            <th class="no-sort">{{ __('Action') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($recentTenants as $tenant)
+                            @php
+                                $tenantStatus = strtolower((string) ($tenant->status ?? 'inactive'));
+                                $tenantStatusClass = match ($tenantStatus) {
+                                    'active' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                    'suspended', 'banned' => 'bg-rose-50 text-rose-700 border-rose-200',
+                                    'trial' => 'bg-blue-50 text-blue-700 border-blue-200',
+                                    'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
+                                    default => 'bg-slate-100 text-slate-600 border-slate-200',
+                                };
+                                $tenantHost = $tenant->domain ?: ($tenant->slug ? ($tenant->slug . '.' . $platformDomain) : '—');
+                                $expiryDate = $tenant->subscription_expires_at ? \Carbon\Carbon::parse($tenant->subscription_expires_at) : null;
+                                $isExpiringSoon = $expiryDate && $tenantStatus === 'active' && $expiryDate->between(now(), now()->addDays(7));
+                                $isExpired = $expiryDate && $expiryDate->isPast();
+                            @endphp
+                            <tr>
+                                <td class="text-left">
+                                    <a href="{{ route('owner.tenants.show', $tenant) }}" class="font-semibold text-slate-800 hover:text-blue-600">
                                         {{ $tenant->name }}
                                     </a>
-                                    <span class="px-1.5 py-0.5 rounded-[4px] bg-slate-100 text-slate-600 text-[10px] font-medium border border-slate-200 whitespace-nowrap">
+                                </td>
+                                <td class="text-left text-slate-600">{{ $tenantHost }}</td>
+                                <td class="text-center">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-[4px] bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-medium">
                                         {{ $tenant->plan->name ?? __('Unassigned') }}
                                     </span>
-                                </div>
-                                <div class="flex items-center gap-1.5 text-[11px] text-slate-500 truncate mt-0.5">
-                                    <span class="truncate">{{ $tenantHost }}</span>
-                                    <span class="text-slate-300">·</span>
-                                    <span class="whitespace-nowrap num-tabular">
-                                        {{ __('Expires') }}: {{ $tenant->subscription_expires_at ? \Carbon\Carbon::parse($tenant->subscription_expires_at)->format('d M Y') : __('Lifetime') }}
+                                </td>
+                                <td class="text-center num-tabular {{ $isExpired ? 'text-rose-600 font-semibold' : ($isExpiringSoon ? 'text-amber-600 font-semibold' : 'text-slate-600') }}">
+                                    {{ $expiryDate ? $expiryDate->format('d M Y') : __('Lifetime') }}
+                                </td>
+                                <td class="text-center">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] border text-[10px] font-semibold uppercase {{ $tenantStatusClass }}">
+                                        {{ __(ucfirst($tenantStatus)) }}
                                     </span>
-                                </div>
-                            </div>
-                        </div>
+                                </td>
+                                <td class="text-center">
+                                    <form method="POST" action="{{ route('owner.tenants.impersonate', $tenant) }}" class="inline">
+                                        @csrf
+                                        <button type="submit" title="{{ __('Login as ISP Admin') }}"
+                                                class="h-[24px] px-2 rounded-[4px] bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer">
+                                            <i class="fas fa-arrow-right-to-bracket text-[8px]"></i>
+                                            <span>{{ __('Admin') }}</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="owner-table-empty py-5 text-[12px] text-slate-400">
+                                    {{ __('No tenants found.') }}
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
 
-                        <div class="flex items-center gap-1.5 flex-shrink-0">
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase whitespace-nowrap {{ $tenantStatusClass }}">
-                                <span class="w-1.5 h-1.5 rounded-full {{ $tenantDotClass }}"></span>
-                                {{ __(ucfirst($tenantStatus)) }}
-                            </span>
-                            <form method="POST" action="{{ route('owner.tenants.impersonate', $tenant) }}" class="inline">
-                                @csrf
-                                <button type="submit" title="{{ __('Login as ISP Admin') }}"
-                                        class="h-[26px] px-2 rounded-md bg-blue-50 text-blue-700 border border-blue-200/80 hover:bg-blue-600 hover:text-white transition text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap">
-                                    <i class="fas fa-arrow-right-to-bracket text-[9px]"></i>
-                                    <span>{{ __('Admin') }}</span>
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                @empty
-                    <div class="py-6 text-center text-slate-400 text-[12px]">
-                        {{ __('No tenants found.') }}
-                    </div>
-                @endforelse
+            <div class="mt-auto px-3.5 py-2 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-[11px] text-slate-500">
+                <span class="num-tabular">{{ $activeTenants }} {{ __('Active') }} · {{ $expiringSoonTenants }} {{ __('Expiring in 7d') }}</span>
+                <a href="{{ route('owner.tenants.index') }}" class="font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap">
+                    {{ __('View All Tenants') }} &rarr;
+                </a>
             </div>
         </section>
 
-        {{-- Right: Support Desk Queue (5 cols) --}}
-        <section class="lg:col-span-5 bg-white rounded-lg border border-slate-200/90 p-3.5 shadow-2xs flex flex-col">
+        {{-- Right: Support Desk Queue (4 cols, matching chart row grid) --}}
+        <section class="lg:col-span-4 bg-white rounded-lg border border-slate-200/90 p-3.5 shadow-2xs flex flex-col">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="w-6 h-6 rounded-md bg-purple-50 text-purple-600 border border-purple-100 inline-flex items-center justify-center flex-shrink-0">
