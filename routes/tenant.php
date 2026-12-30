@@ -890,6 +890,15 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::get('/sla-analytics/print', 'printReport')->name('sla-analytics.print');
             });
         });
+
+        // 6. Live Chat Hybrid Auto-Reply (Welcome + Keywords + Gemini/Groq Free Tier)
+        Route::middleware('permission:support.tickets_manage,support.tickets_access')->group(function () {
+            Route::get('/auto-reply', [\App\Http\Controllers\Tenant\Support\TenantSupportAutoReplyController::class, 'index'])->name('auto-reply');
+            Route::post('/auto-reply', [\App\Http\Controllers\Tenant\Support\TenantSupportAutoReplyController::class, 'update'])->name('auto-reply.update');
+            Route::post('/auto-reply/test', [\App\Http\Controllers\Tenant\Support\TenantSupportAutoReplyController::class, 'testAi'])
+                ->middleware('throttle:10,1')
+                ->name('auto-reply.test');
+        });
     });
 
     // 9. System Settings & Administration Routes (Prefix: settings)

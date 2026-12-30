@@ -118,6 +118,14 @@
                                             <span class="font-bold text-xs text-blue-900">{{ __('Platform Support Staff') }}</span>
                                             <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px] font-bold ml-1">{{ __('Official Response') }}</span>
                                         </div>
+                                    @elseif($msg->sender_type === 'bot')
+                                        <div class="w-6 h-6 rounded-md bg-cyan-600 text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0">
+                                            <i class="fas fa-robot text-[9px]"></i>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <span class="font-bold text-xs text-cyan-900">{{ __('Auto-Reply Assistant') }}</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200 text-[9px] font-bold ml-1">{{ __('Auto-Reply') }}</span>
+                                        </div>
                                     @elseif($msg->sender_type === 'customer')
                                         <div class="w-6 h-6 rounded-md bg-pink-600 text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0">
                                             {{ mb_strtoupper(mb_substr(trim((string) ($ticket->customer?->name ?? 'C')), 0, 1, 'UTF-8'), 'UTF-8') }}

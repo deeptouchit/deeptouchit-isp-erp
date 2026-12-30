@@ -1,0 +1,353 @@
+<?php
+
+namespace App\Services\Support;
+
+use App\Models\SupportTicket;
+use App\Models\Tenant;
+use App\Models\TenantCustomer;
+use App\Models\TenantSupportAutoReplySetting;
+use App\Models\TicketMessage;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class LiveChatAutoReplyService
+{
+    public function handleNewLiveChat(Tenant $tenant, SupportTicket $ticket, ?TenantCustomer $customer = null): ?TicketMessage
+    {
+        $setting = $this->getSetting($tenant->id);
+        if (! $setting || ! $setting->is_enabled || ! $setting->welcome_enabled) {
+            return null;
+        }
+
+        if ($setting->off_hours_enabled && ! $setting->isWithinOfficeHours() && filled($setting->off_hours_message)) {
+            $body = $setting->off_hours_message;
+        } else {
+            $body = $setting->welcome_message;
+        }
+
+        if (blank($body)) {
+            return null;
+        }
+
+        return $this->storeBotMessage($ticket, $this->replacePlaceholders($body, $tenant, $customer));
+    }
+
+    public function handleCustomerReply(
+        Tenant $tenant,
+        SupportTicket $ticket,
+        string $customerMessage,
+        ?TenantCustomer $customer = null
+    ): ?TicketMessage {
+        $setting = $this->getSetting($tenant->id);
+        if (! $setting || ! $setting->is_enabled) {
+            return null;
+        }
+
+        $trimmed = trim($customerMessage);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        // Stop auto-reply once a human staff member has replied on this ticket
+        if ($setting->stop_after_staff_reply && $this->hasStaffReplied($ticket)) {
+            return null;
+        }
+
+        // Step 1: Keyword / FAQ matching (zero API cost, instant)
+        if ($setting->keyword_enabled) {
+            $keywordReply = $this->matchKeywordRule($setting, $trimmed);
+            if ($keywordReply !== null) {
+                return $this->storeBotMessage($ticket, $this->replacePlaceholders($keywordReply, $tenant, $customer));
+            }
+        }
+
+        // Step 2: AI Reply (Gemini / Groq Free Tier) with privacy-safe context
+        if ($setting->canUseAiToday()) {
+            $aiReply = $this->generateAiReply($setting, $tenant, $ticket, $trimmed, $customer);
+            if ($aiReply !== null) {
+                $setting->incrementAiUsage();
+
+                return $this->storeBotMessage($ticket, $aiReply);
+            }
+        }
+
+        // Step 3: Safe fallback (only if previous non-customer message wasn't already a bot fallback)
+        if (filled($setting->fallback_message) && ! $this->hasRecentBotMessage($ticket)) {
+            return $this->storeBotMessage(
+                $ticket,
+                $this->replacePlaceholders($setting->fallback_message, $tenant, $customer)
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * Test AI provider connectivity using the saved or provided API key.
+     *
+     * @return array{success: bool, reply?: string, error?: string}
+     */
+    public function testAiConnection(
+        string $provider,
+        string $model,
+        string $apiKey,
+        string $systemPrompt,
+        string $sampleQuestion,
+        Tenant $tenant
+    ): array {
+        $prompt = trim($sampleQuestion) !== '' ? trim($sampleQuestion) : 'আমার ইন্টারনেট বিল কত এবং কখন মেয়াদ শেষ হবে?';
+        $fullSystem = $this->buildSystemInstruction($tenant, $systemPrompt, null);
+
+        return $this->callProvider($provider, $model, $apiKey, $fullSystem, $prompt);
+    }
+
+    protected function getSetting(int $tenantId): ?TenantSupportAutoReplySetting
+    {
+        if (! Schema::hasTable('tenant_support_auto_reply_settings')) {
+            return null;
+        }
+
+        return TenantSupportAutoReplySetting::where('tenant_id', $tenantId)->first();
+    }
+
+    protected function hasStaffReplied(SupportTicket $ticket): bool
+    {
+        return $ticket->messages()
+            ->where('is_internal_note', false)
+            ->whereIn('sender_type', ['tenant', 'owner'])
+            ->exists();
+    }
+
+    protected function hasRecentBotMessage(SupportTicket $ticket): bool
+    {
+        $recent = $ticket->messages()
+            ->where('is_internal_note', false)
+            ->latest('id')
+            ->limit(2)
+            ->pluck('sender_type');
+
+        return $recent->contains('bot');
+    }
+
+    protected function matchKeywordRule(TenantSupportAutoReplySetting $setting, string $message): ?string
+    {
+        $rules = $setting->keyword_rules;
+        if (! is_array($rules) || empty($rules)) {
+            return null;
+        }
+
+        $haystack = mb_strtolower($message, 'UTF-8');
+
+        foreach ($rules as $rule) {
+            if (! is_array($rule)) {
+                continue;
+            }
+            $keywordsRaw = trim((string) ($rule['keywords'] ?? ''));
+            $reply = trim((string) ($rule['reply'] ?? ''));
+            if ($keywordsRaw === '' || $reply === '') {
+                continue;
+            }
+
+            $keywords = array_filter(array_map('trim', explode(',', $keywordsRaw)));
+            foreach ($keywords as $keyword) {
+                $needle = mb_strtolower($keyword, 'UTF-8');
+                if ($needle !== '' && mb_strpos($haystack, $needle, 0, 'UTF-8') !== false) {
+                    return $reply;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    protected function generateAiReply(
+        TenantSupportAutoReplySetting $setting,
+        Tenant $tenant,
+        SupportTicket $ticket,
+        string $customerMessage,
+        ?TenantCustomer $customer
+    ): ?string {
+        $provider = $setting->ai_provider ?: 'gemini';
+        $model = $setting->ai_model ?: $this->defaultModelFor($provider);
+        $apiKey = (string) $setting->ai_api_key;
+        $systemInstruction = $this->buildSystemInstruction($tenant, (string) $setting->ai_system_prompt, $customer);
+
+        // Include brief recent conversation context (last 6 public messages, excluding current message)
+        $history = $ticket->publicMessages()
+            ->latest('id')
+            ->limit(6)
+            ->get()
+            ->reverse()
+            ->map(fn (TicketMessage $msg): string => ($msg->sender_type === 'customer' ? 'Customer' : 'Support') . ': ' . Str::limit(trim($msg->message), 300))
+            ->implode("\n");
+
+        $userPrompt = $history !== ''
+            ? "Recent conversation:\n{$history}\n\nLatest customer message:\n{$customerMessage}"
+            : $customerMessage;
+
+        $result = $this->callProvider($provider, $model, $apiKey, $systemInstruction, $userPrompt);
+
+        return $result['success'] ? ($result['reply'] ?? null) : null;
+    }
+
+    /**
+     * @return array{success: bool, reply?: string, error?: string}
+     */
+    protected function callProvider(
+        string $provider,
+        string $model,
+        string $apiKey,
+        string $systemInstruction,
+        string $userPrompt
+    ): array {
+        $cleanModel = trim($model) !== '' ? trim($model) : $this->defaultModelFor($provider);
+
+        try {
+            if ($provider === 'groq') {
+                $response = Http::timeout(10)
+                    ->withToken($apiKey)
+                    ->acceptJson()
+                    ->post('https://api.groq.com/openai/v1/chat/completions', [
+                        'model' => $cleanModel,
+                        'messages' => [
+                            ['role' => 'system', 'content' => $systemInstruction],
+                            ['role' => 'user', 'content' => $userPrompt],
+                        ],
+                        'temperature' => 0.4,
+                        'max_tokens' => 300,
+                    ]);
+
+                if (! $response->successful()) {
+                    Log::warning('LiveChat AI (Groq) failed', ['status' => $response->status()]);
+
+                    return [
+                        'success' => false,
+                        'error' => $response->json('error.message') ?: "HTTP {$response->status()}",
+                    ];
+                }
+
+                $text = trim((string) $response->json('choices.0.message.content', ''));
+
+                return $text !== ''
+                    ? ['success' => true, 'reply' => Str::limit($text, 1500, '')]
+                    : ['success' => false, 'error' => __('Empty response from Groq.')];
+            }
+
+            // Default: Google Gemini API (Free Tier compatible)
+            $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . urlencode($cleanModel) . ':generateContent';
+
+            $response = Http::timeout(10)
+                ->withHeaders(['x-goog-api-key' => $apiKey])
+                ->acceptJson()
+                ->post($url, [
+                    'system_instruction' => [
+                        'parts' => [['text' => $systemInstruction]],
+                    ],
+                    'contents' => [
+                        [
+                            'role' => 'user',
+                            'parts' => [['text' => $userPrompt]],
+                        ],
+                    ],
+                    'generationConfig' => [
+                        'temperature' => 0.4,
+                        'maxOutputTokens' => 300,
+                    ],
+                ]);
+
+            if (! $response->successful()) {
+                Log::warning('LiveChat AI (Gemini) failed', ['status' => $response->status()]);
+
+                return [
+                    'success' => false,
+                    'error' => $response->json('error.message') ?: "HTTP {$response->status()}",
+                ];
+            }
+
+            $text = trim((string) $response->json('candidates.0.content.parts.0.text', ''));
+
+            return $text !== ''
+                ? ['success' => true, 'reply' => Str::limit($text, 1500, '')]
+                : ['success' => false, 'error' => __('Empty response from Gemini.')];
+        } catch (\Throwable $e) {
+            Log::warning('LiveChat AI exception', ['provider' => $provider, 'message' => $e->getMessage()]);
+
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    protected function buildSystemInstruction(Tenant $tenant, string $customPrompt, ?TenantCustomer $customer): string
+    {
+        $company = $tenant->company_name ?: ($tenant->name ?: 'ISP Support');
+        $helpline = $tenant->phone ?: ($tenant->support_phone ?? '');
+
+        $lines = [
+            "You are a polite, concise customer support assistant for {$company}, an internet service provider (ISP).",
+            'Reply in the same language as the customer (Bengali if they write in Bengali, English if they write in English).',
+            'Keep answers short (2-4 sentences max), helpful, and accurate.',
+            'Never invent prices, discounts, passwords, or technical promises you do not know.',
+            'If the issue needs a technician or account change, tell them a support representative will follow up shortly.',
+        ];
+
+        if ($helpline !== '') {
+            $lines[] = "Helpline: {$helpline}";
+        }
+
+        // Strictly privacy-safe customer context (NO phone, NO address, NO password, NO NID)
+        if ($customer) {
+            $ctx = [];
+            if ($customer->package?->name) {
+                $ctx[] = 'Package: ' . $customer->package->name;
+            }
+            if ($customer->status) {
+                $ctx[] = 'Connection status: ' . $customer->status;
+            }
+            if ($customer->expiry_date) {
+                $ctx[] = 'Expiry date: ' . $customer->expiry_date->format('d-m-Y');
+            }
+            if (isset($customer->due_amount) && (float) $customer->due_amount > 0) {
+                $ctx[] = 'Due amount: ' . number_format((float) $customer->due_amount, 0);
+            }
+            if (! empty($ctx)) {
+                $lines[] = 'Customer account summary (safe non-PII): ' . implode(', ', $ctx);
+            }
+        }
+
+        if (trim($customPrompt) !== '') {
+            $lines[] = "Business instructions:\n" . trim($customPrompt);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    protected function defaultModelFor(string $provider): string
+    {
+        return $provider === 'groq' ? 'llama-3.1-8b-instant' : 'gemini-2.0-flash';
+    }
+
+    protected function replacePlaceholders(string $template, Tenant $tenant, ?TenantCustomer $customer): string
+    {
+        $company = $tenant->company_name ?: ($tenant->name ?: 'Support Team');
+        $helpline = $tenant->phone ?: ($tenant->support_phone ?? '');
+        $customerName = $customer?->name ?: __('Customer');
+
+        return strtr($template, [
+            '{company_name}' => $company,
+            '{customer_name}' => $customerName,
+            '{helpline}' => $helpline,
+        ]);
+    }
+
+    protected function storeBotMessage(SupportTicket $ticket, string $message): TicketMessage
+    {
+        return TicketMessage::create([
+            'support_ticket_id' => $ticket->id,
+            'sender_type' => 'bot',
+            'sender_id' => null,
+            'message' => trim($message),
+            'is_internal_note' => false,
+        ]);
+    }
+}

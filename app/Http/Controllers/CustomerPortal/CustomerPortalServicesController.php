@@ -638,6 +638,13 @@ class CustomerPortalServicesController extends Controller
                 'ticket_created',
                 $account->customer?->name ?: ($account->login_identifier ?: __('Customer'))
             );
+
+            try {
+                app(\App\Services\Support\LiveChatAutoReplyService::class)
+                    ->handleNewLiveChat($tenant, $ticket, $account->customer);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('LiveChat auto-reply welcome failed: ' . $e->getMessage());
+            }
         }
 
         return redirect()->route('customer.portal.ticket', ['ticket' => $ticket->id]);
@@ -704,6 +711,13 @@ class CustomerPortalServicesController extends Controller
             'ticket_reply',
             $account->customer?->name ?: ($account->login_identifier ?: __('Customer'))
         );
+
+        try {
+            app(\App\Services\Support\LiveChatAutoReplyService::class)
+                ->handleCustomerReply($tenant, $ticket, $msg->message, $account->customer);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('LiveChat auto-reply failed: ' . $e->getMessage());
+        }
 
         if ($request->expectsJson()) {
             return response()->json([
