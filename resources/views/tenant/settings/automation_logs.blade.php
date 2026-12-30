@@ -35,6 +35,64 @@
         </div>
     </div>
 
+    {{-- Compact KPI Strip (6 Real Metrics, AGENTS.md §4) --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Total Runs') }}</span>
+                <span class="text-[13px] font-bold font-mono text-slate-800 leading-tight block">{{ number_format($stats['total'] ?? 0) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-slate-200 bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-list"></i>
+            </div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Success') }}</span>
+                <span class="text-[13px] font-bold font-mono text-emerald-700 leading-tight block">{{ number_format($stats['success'] ?? 0) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-check"></i>
+            </div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Failed') }}</span>
+                <span class="text-[13px] font-bold font-mono text-rose-700 leading-tight block">{{ number_format($stats['failed'] ?? 0) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-rose-200 bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-circle-xmark"></i>
+            </div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Cron') }}</span>
+                <span class="text-[13px] font-bold font-mono text-cyan-700 leading-tight block">{{ number_format($stats['cron'] ?? 0) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-cyan-200 bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-clock"></i>
+            </div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Manual') }}</span>
+                <span class="text-[13px] font-bold font-mono text-indigo-700 leading-tight block">{{ number_format($stats['manual'] ?? 0) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-indigo-200 bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-hand-pointer"></i>
+            </div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="min-w-0 pr-1">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Last Run') }}</span>
+                <span class="text-[11px] font-bold font-mono text-slate-700 leading-tight block truncate">{{ $stats['last_run'] ?? '—' }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-slate-200 bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-history"></i>
+            </div>
+        </div>
+    </div>
+
     {{-- Filter Toolbar --}}
     <x-owner.filter-toolbar
         action="{{ route('tenant.settings.automation.logs') }}"
@@ -78,22 +136,26 @@
                 <thead>
                     <tr>
                         <th class="text-center w-10 no-sort">#</th>
+                        <th class="text-center">{{ __('Time') }}</th>
                         <th class="text-center">{{ __('Task') }}</th>
                         <th class="text-center">{{ __('Trigger') }}</th>
                         <th class="text-center no-sort">{{ __('Status') }}</th>
                         <th class="text-center">{{ __('Duration') }}</th>
                         <th class="text-center">{{ __('Summary') }}</th>
-                        <th class="text-center">{{ __('Time') }}</th>
-                        <th class="text-center no-sort">{{ __('Action') }}</th>
+                        <th class="text-center w-12 no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($logs as $idx => $log)
+                        @php
+                            $triggerLabel = $log->triggered_by ? ucwords(str_replace('_', ' ', (string) $log->triggered_by)) : '—';
+                        @endphp
                         <tr>
-                            <td class="text-center font-mono text-slate-500">{{ $logs->firstItem() + $idx }}</td>
+                            <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $logs->firstItem() + $idx }}</td>
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">{{ $log->created_at?->format('d M Y, h:i A') ?? '—' }}</td>
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ $log->task_name }}</td>
                             <td class="text-center whitespace-nowrap">
-                                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px]">{{ $log->triggered_by }}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium">{{ $triggerLabel }}</span>
                             </td>
                             <td class="text-center whitespace-nowrap">
                                 @if($log->status === 'success')
@@ -103,12 +165,11 @@
                                 @endif
                             </td>
                             <td class="text-center font-mono text-slate-600 whitespace-nowrap">{{ $log->duration_ms ?? 0 }} ms</td>
-                            <td class="text-left text-slate-600 whitespace-nowrap max-w-md truncate" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
-                            <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $log->created_at?->format('d M Y, h:i A') }}</td>
+                            <td class="text-left text-slate-600 whitespace-nowrap max-w-[280px] truncate" title="{{ $log->output_summary }}">{{ $log->output_summary }}</td>
                             <td class="text-center whitespace-nowrap">
                                 <button type="button"
                                         @click="toggleMenu({ id: {{ $log->id }}, deleteUrl: @js(route('tenant.settings.automation.logs.delete', $log->id)), task: @js($log->task_name) }, $event)"
-                                        class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition flex items-center justify-center mx-auto cursor-pointer"
+                                        class="w-6 h-6 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition inline-flex items-center justify-center cursor-pointer"
                                         aria-label="{{ __('Action') }}">
                                     <i class="fas fa-ellipsis-v text-[10px]"></i>
                                 </button>

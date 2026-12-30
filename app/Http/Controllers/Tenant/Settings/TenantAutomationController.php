@@ -269,9 +269,21 @@ class TenantAutomationController extends Controller
 
         $logs = $logsQuery->paginate($perPage)->withQueryString();
 
+        $baseLogs = AutomationLog::where('tenant_id', $tenantId);
+        $lastRunAt = (clone $baseLogs)->max('created_at');
+        $stats = [
+            'total' => (clone $baseLogs)->count(),
+            'success' => (clone $baseLogs)->where('status', 'success')->count(),
+            'failed' => (clone $baseLogs)->whereIn('status', ['warning', 'failed'])->count(),
+            'cron' => (clone $baseLogs)->where('triggered_by', 'cron')->count(),
+            'manual' => (clone $baseLogs)->where('triggered_by', 'manual_admin')->count(),
+            'last_run' => $lastRunAt ? Carbon::parse($lastRunAt)->format('d M, h:i A') : '—',
+        ];
+
         return view('tenant.settings.automation_logs', compact(
             'tenant',
             'logs',
+            'stats',
             'search',
             'status',
             'trigger',

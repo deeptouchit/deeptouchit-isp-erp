@@ -194,12 +194,12 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center no-sort">#</th>
-                        <th class="w-32 text-center">{{ __('Timestamp') }}</th>
+                        <th class="w-36 text-center">{{ __('Time') }}</th>
                         <th class="w-36 text-center">{{ __('Actor') }}</th>
                         <th class="w-36 text-center">{{ __('Event') }}</th>
                         <th class="text-center">{{ __('Activity Summary') }}</th>
                         <th class="w-28 text-center font-mono">{{ __('IP Address') }}</th>
-                        <th class="w-10 text-center no-sort">{{ __('Action') }}</th>
+                        <th class="w-12 text-center no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -210,47 +210,47 @@
                         @endphp
                         <tr>
                             {{-- Index --}}
-                            <td class="text-center font-mono text-slate-500 text-xs">
+                            <td class="text-center font-mono text-slate-500 whitespace-nowrap">
                                 {{ $logs->firstItem() + $index }}
                             </td>
 
-                            {{-- Compact Timestamp --}}
-                            <td class="font-mono text-slate-700 text-xs whitespace-nowrap">
-                                {{ $log->created_at ? $log->created_at->translatedFormat('d M, h:i A') : __('N/A') }}
+                            {{-- Compact Time --}}
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
+                                {{ $log->created_at ? $log->created_at->translatedFormat('d M Y, h:i A') : __('N/A') }}
                             </td>
 
                             {{-- Actor Name --}}
-                            <td class="font-semibold text-slate-800 whitespace-nowrap">
+                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
                                 {{ $log->actor_name ?? __('System') }}
                             </td>
 
                             {{-- Event Type Badge --}}
-                            <td class="whitespace-nowrap">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold border inline-flex items-center gap-1 {{ $eventBadge['class'] }}">
+                            <td class="text-center whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border inline-flex items-center gap-1 {{ $eventBadge['class'] }}">
                                     <i class="fas {{ $eventBadge['icon'] }} text-[8.5px]"></i>
                                     <span>{{ __($eventBadge['label']) }}</span>
                                 </span>
                             </td>
 
                             {{-- Activity Summary (Short compact single-line preview) --}}
-                            <td class="text-slate-700 text-xs">
-                                <span class="truncate block max-w-sm cursor-pointer hover:text-cyan-700 hover:underline" 
-                                      @click="viewLogTelemetry({{ $log->id }})" 
-                                      title="{{ $log->description }}">
+                            <td class="text-left text-slate-700 whitespace-nowrap max-w-[300px] truncate" title="{{ $log->description }}">
+                                <span class="cursor-pointer hover:text-cyan-700 hover:underline"
+                                      @click="viewLogTelemetry({{ $log->id }})">
                                     {{ $log->description }}
                                 </span>
                             </td>
 
                             {{-- IP Address --}}
-                            <td class="text-center font-mono text-slate-600 text-xs whitespace-nowrap">
+                            <td class="text-center font-mono text-slate-600 whitespace-nowrap">
                                 {{ $log->ip_address ?? '127.0.0.1' }}
                             </td>
 
                             {{-- Action 3-Dot Menu --}}
-                            <td class="text-center">
-                                <button type="button" 
+                            <td class="text-center whitespace-nowrap">
+                                <button type="button"
                                         @click="toggleMenu({{ json_encode($log) }}, $event)"
-                                        class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition flex items-center justify-center mx-auto cursor-pointer">
+                                        class="w-6 h-6 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition inline-flex items-center justify-center cursor-pointer"
+                                        aria-label="{{ __('Action') }}">
                                     <i class="fas fa-ellipsis-v text-[10px]"></i>
                                 </button>
                             </td>
@@ -280,7 +280,7 @@
          x-cloak 
          @click.away="activeMenu = null"
          :style="`top: ${menuPos.top}; bottom: ${menuPos.bottom}; right: ${menuPos.right}; left: ${menuPos.left};`"
-         class="fixed z-50 w-52 bg-white rounded-xl shadow-xl border border-slate-200/90 py-1.5 text-xs animate-in fade-in zoom-in-95 duration-100"
+         class="fixed z-50 w-52 bg-white rounded-lg shadow-xl border border-slate-200/90 py-1.5 text-xs animate-in fade-in zoom-in-95 duration-100"
          style="display: none;">
         
         <div class="px-3 py-1.5 border-b border-slate-100 bg-slate-50/70">
