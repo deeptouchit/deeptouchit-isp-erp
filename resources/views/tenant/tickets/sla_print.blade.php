@@ -101,19 +101,19 @@
             <div class="grid grid-cols-4 gap-2 text-center">
                 <div class="p-2 bg-slate-50 rounded border border-slate-200">
                     <span class="text-[9px] text-slate-500 uppercase block font-bold">{{ __('On-Time Rate') }}</span>
-                    <span class="text-sm font-bold font-mono text-emerald-700">96.8%</span>
+                    <span class="text-sm font-bold font-mono text-emerald-700">{{ $stats['compliance_rate'] }}%</span>
                 </div>
                 <div class="p-2 bg-slate-50 rounded border border-slate-200">
                     <span class="text-[9px] text-slate-500 uppercase block font-bold">{{ __('Avg Response Time') }}</span>
-                    <span class="text-sm font-bold font-mono text-cyan-800">{{ __(':mins Mins', ['mins' => 14]) }}</span>
+                    <span class="text-sm font-bold font-mono text-cyan-800">{{ __(':mins Mins', ['mins' => $stats['avg_frt']]) }}</span>
                 </div>
                 <div class="p-2 bg-slate-50 rounded border border-slate-200">
                     <span class="text-[9px] text-slate-500 uppercase block font-bold">{{ __('Avg Solve Time') }}</span>
-                    <span class="text-sm font-bold font-mono text-blue-800">{{ __(':hours Hours', ['hours' => '1.8']) }}</span>
+                    <span class="text-sm font-bold font-mono text-blue-800">{{ __(':hours Hours', ['hours' => $stats['avg_mttr']]) }}</span>
                 </div>
                 <div class="p-2 bg-slate-50 rounded border border-slate-200">
                     <span class="text-[9px] text-slate-500 uppercase block font-bold">{{ __('First Call Solved') }}</span>
-                    <span class="text-sm font-bold font-mono text-purple-800">78.4%</span>
+                    <span class="text-sm font-bold font-mono text-purple-800">{{ $stats['fcr_rate'] }}%</span>
                 </div>
             </div>
         </div>

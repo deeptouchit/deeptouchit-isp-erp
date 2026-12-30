@@ -177,7 +177,7 @@
         </div>
         
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            @foreach($categoryBreakdown as $cat)
+            @forelse($categoryBreakdown as $cat)
                 <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80 flex items-center justify-between">
                     <div class="min-w-0 pr-2">
                         <span class="text-xs font-semibold text-slate-800 block truncate">{{ $cat['name'] }}</span>
@@ -188,13 +188,17 @@
                         </div>
                     </div>
                     <div class="text-right flex-shrink-0">
-                        <span class="text-xs font-mono font-bold text-emerald-600 block">{{ $cat['sla_pct'] }}%</span>
+                        <span class="text-xs font-mono font-bold {{ $cat['sla_pct'] >= 95 ? 'text-emerald-600' : ($cat['sla_pct'] > 0 ? 'text-amber-600' : 'text-slate-400') }} block">{{ $cat['sla_pct'] }}%</span>
                         <span class="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold border {{ $cat['status'] === 'Good' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700' }}">
                             {{ $cat['status_label'] ?? __($cat['status']) }}
                         </span>
                     </div>
                 </div>
-            @endforeach
+            @empty
+                <div class="sm:col-span-2 lg:col-span-3 p-4 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-500">
+                    {{ __('No tickets, field jobs, or escalations recorded for the selected period.') }}
+                </div>
+            @endforelse
         </div>
     </div>
 
@@ -397,7 +401,7 @@
                     </div>
                     <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80">
                         <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Customer Rating') }}</span>
-                        <span class="font-bold text-purple-700 font-mono text-xs" x-text="(selectedScorecard?.csat_score ?? '') + ' / 5.0 (' + @js(__('Excellent')) + ')'"></span>
+                        <span class="font-bold text-purple-700 font-mono text-xs" x-text="selectedScorecard?.csat_score !== null && selectedScorecard?.csat_score !== undefined ? (selectedScorecard.csat_score + ' / 5.0') : '—'"></span>
                     </div>
                     <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80">
                         <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Performance Grade') }}</span>
