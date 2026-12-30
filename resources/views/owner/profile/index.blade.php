@@ -75,7 +75,7 @@
         margin-bottom: 6px;
     }
     .owner-profile-btn {
-        height: 36px;
+        height: 38px;
         padding: 0 16px;
         border-radius: 6px;
         font-size: 12px;
@@ -87,6 +87,44 @@
         white-space: nowrap;
         cursor: pointer;
         transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .owner-profile-secret-box {
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 6px;
+        border: 1px solid #cbd5e1;
+        background-color: #ffffff;
+        color: #0f172a;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        display: flex;
+        align-items: center;
+        user-select: all;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .owner-profile-btn-outline {
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 6px;
+        border: 1px solid #cbd5e1;
+        background-color: #ffffff;
+        color: #1e293b;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .owner-profile-btn-outline:hover {
+        background-color: #f1f5f9;
+        border-color: #94a3b8;
     }
 </style>
 @endpush
@@ -519,32 +557,36 @@
                     </div>
 
                     @if(!$has2faEnabled && $pending2faSecret !== '')
-                        <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/80 space-y-3">
-                            <p class="text-[12px] text-slate-700 font-medium">
-                                {{ __('Add this secret key to Google Authenticator, Authy, or Microsoft Authenticator, then enter the 6-digit code below:') }}
-                            </p>
-                            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                                <code id="profile-totp-secret" class="flex-1 px-3 py-2 rounded-md bg-white border border-slate-300 text-xs font-mono font-bold tracking-widest text-slate-900 select-all">{{ $pending2faSecret }}</code>
-                                <div class="flex items-center gap-2">
-                                    <button type="button" @click="copySecret()" class="owner-profile-file-btn">
-                                        <i class="far fa-copy text-[11px]"></i>
-                                        <span x-text="secretCopied ? @js(__('Copied')) : @js(__('Copy'))">{{ __('Copy') }}</span>
-                                    </button>
-                                    @if($pending2faUri)
-                                        <a href="{{ $pending2faUri }}" class="owner-profile-file-btn text-cyan-700">
-                                            <i class="fas fa-arrow-up-right-from-square text-[10px]"></i>
-                                            <span>{{ __('Open App') }}</span>
-                                        </a>
-                                    @endif
+                        <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/80 space-y-4">
+                            {{-- Step 1: Secret Key --}}
+                            <div class="space-y-1.5">
+                                <label class="owner-profile-label mb-0">
+                                    1. {{ __('Add this key to Google Authenticator, Authy, or Microsoft Authenticator') }}
+                                </label>
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                    <code id="profile-totp-secret" class="owner-profile-secret-box flex-1 font-mono">{{ $pending2faSecret }}</code>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button type="button" @click="copySecret()" class="owner-profile-btn-outline">
+                                            <i class="far fa-copy text-[11px]"></i>
+                                            <span x-text="secretCopied ? @js(__('Copied')) : @js(__('Copy'))">{{ __('Copy') }}</span>
+                                        </button>
+                                        @if($pending2faUri)
+                                            <a href="{{ $pending2faUri }}" class="owner-profile-btn-outline text-cyan-700">
+                                                <i class="fas fa-arrow-up-right-from-square text-[10px]"></i>
+                                                <span>{{ __('Open App') }}</span>
+                                            </a>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
 
-                            <form method="POST" action="{{ route('owner.profile.2fa.confirm') }}" novalidate class="flex flex-col sm:flex-row sm:items-end gap-3 pt-1">
+                            {{-- Step 2: Verify Code --}}
+                            <form method="POST" action="{{ route('owner.profile.2fa.confirm') }}" novalidate class="space-y-1.5 pt-3 border-t border-slate-200/80">
                                 @csrf
-                                <div class="flex-1">
-                                    <label for="profile-2fa-code" class="owner-profile-label">
-                                        {{ __('6-Digit Verification Code') }} <span class="text-rose-500">*</span>
-                                    </label>
+                                <label for="profile-2fa-code" class="owner-profile-label mb-0">
+                                    2. {{ __('Enter the 6-digit code from your app') }} <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                                     <input id="profile-2fa-code"
                                            name="code"
                                            type="text"
@@ -554,19 +596,20 @@
                                            placeholder="000000"
                                            required
                                            aria-required="true"
-                                           class="owner-profile-input font-mono font-bold tracking-[0.25em] @error('code') is-invalid @enderror">
-                                    @error('code')
-                                        <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
-                                    @enderror
+                                           class="owner-profile-input flex-1 font-mono font-bold tracking-[0.25em] bg-white @error('code') is-invalid @enderror">
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button type="submit" class="owner-profile-btn bg-cyan-600 hover:bg-cyan-700 text-white">
+                                            <i class="fas fa-check text-[11px]"></i>
+                                            <span>{{ __('Activate 2FA') }}</span>
+                                        </button>
+                                        <button type="submit" form="cancel-2fa-form" class="owner-profile-btn-outline">
+                                            {{ __('Cancel') }}
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="flex items-center gap-2">
-                                    <button type="submit" class="owner-profile-btn bg-cyan-600 hover:bg-cyan-700 text-white">
-                                        {{ __('Activate 2FA') }}
-                                    </button>
-                                    <button type="submit" form="cancel-2fa-form" class="owner-profile-btn bg-white hover:bg-slate-100 text-slate-700 border border-slate-300">
-                                        {{ __('Cancel') }}
-                                    </button>
-                                </div>
+                                @error('code')
+                                    <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                                @enderror
                             </form>
                             <form id="cancel-2fa-form" method="POST" action="{{ route('owner.profile.2fa.cancel') }}" class="hidden">
                                 @csrf
