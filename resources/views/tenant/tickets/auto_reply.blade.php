@@ -288,6 +288,37 @@
                 <p x-show="testReply" x-text="testReply" class="mt-1 whitespace-pre-wrap text-slate-800 bg-white border border-emerald-100 rounded p-2"></p>
             </div>
         </div>
+
+        {{-- 4. WhatsApp Forward (New Live Chat & Support Tickets Only) --}}
+        <div class="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                <h2 class="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                    <i class="fab fa-whatsapp text-emerald-600 text-sm"></i>
+                    <span>{{ __('WhatsApp Forward (New Live Chat & Tickets)') }}</span>
+                </h2>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" name="whatsapp_forward_enabled" value="1" {{ old('whatsapp_forward_enabled', $setting->whatsapp_forward_enabled) ? 'checked' : '' }}
+                               class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                        <span>{{ __('Enable WhatsApp Forward') }}</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
+                        <input type="checkbox" name="whatsapp_forward_off_hours_only" value="1" {{ old('whatsapp_forward_off_hours_only', $setting->whatsapp_forward_off_hours_only) ? 'checked' : '' }}
+                               class="rounded border-slate-300 text-amber-600 focus:ring-amber-500">
+                        <span>{{ __('Off-hours only') }}</span>
+                    </label>
+                </div>
+            </div>
+            <div>
+                <label for="whatsapp_forward_numbers" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Admin / Staff WhatsApp Numbers (comma separated, max 5)') }}</label>
+                <input id="whatsapp_forward_numbers" type="text" name="whatsapp_forward_numbers"
+                       value="{{ old('whatsapp_forward_numbers', $setting->whatsapp_forward_numbers) }}"
+                       placeholder="01722606245, 018XXXXXXXX"
+                       class="w-full h-[34px] rounded-md border @error('whatsapp_forward_numbers') border-rose-500 @else border-slate-200 @enderror bg-slate-50 px-3 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">
+                @error('whatsapp_forward_numbers')<p class="text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                <p class="text-[10.5px] text-slate-400 mt-1">{{ __('Forwards only when a new Live Chat or Support Ticket is created (uses your connected WhatsApp Gateway).') }}</p>
+            </div>
+        </div>
     </form>
 </div>
 @endsection

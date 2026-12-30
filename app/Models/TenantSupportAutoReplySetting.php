@@ -28,6 +28,8 @@ class TenantSupportAutoReplySetting extends Model
         'ai_requests_today' => 'integer',
         'ai_requests_date' => 'date',
         'stop_after_staff_reply' => 'boolean',
+        'whatsapp_forward_enabled' => 'boolean',
+        'whatsapp_forward_off_hours_only' => 'boolean',
     ];
 
     public function tenant(): BelongsTo

@@ -77,6 +77,7 @@ class TenantSupportAutoReplyController extends Controller
             'keyword_rules' => ['nullable', 'array', 'max:30'],
             'keyword_rules.*.keywords' => ['nullable', 'string', 'max:255'],
             'keyword_rules.*.reply' => ['nullable', 'string', 'max:1500'],
+            'whatsapp_forward_numbers' => ['nullable', 'string', 'max:500'],
         ]);
 
         $setting = TenantSupportAutoReplySetting::firstOrNew(['tenant_id' => $tenant->id]);
@@ -109,6 +110,9 @@ class TenantSupportAutoReplyController extends Controller
             'ai_system_prompt' => $validated['ai_system_prompt'] ?? null,
             'ai_daily_limit' => (int) $validated['ai_daily_limit'],
             'stop_after_staff_reply' => $request->boolean('stop_after_staff_reply'),
+            'whatsapp_forward_enabled' => $request->boolean('whatsapp_forward_enabled'),
+            'whatsapp_forward_numbers' => trim((string) ($validated['whatsapp_forward_numbers'] ?? '')) ?: null,
+            'whatsapp_forward_off_hours_only' => $request->boolean('whatsapp_forward_off_hours_only'),
             'fallback_message' => $validated['fallback_message'] ?? null,
         ]);
 

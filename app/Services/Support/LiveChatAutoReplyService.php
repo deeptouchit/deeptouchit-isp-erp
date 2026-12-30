@@ -34,6 +34,67 @@ class LiveChatAutoReplyService
         return $this->storeBotMessage($ticket, $this->replacePlaceholders($body, $tenant, $customer));
     }
 
+    /**
+     * Forward newly created Live Chat or Support Ticket alerts to configured WhatsApp numbers.
+     */
+    public function forwardNewTicketToWhatsApp(
+        Tenant $tenant,
+        SupportTicket $ticket,
+        ?TenantCustomer $customer,
+        string $initialMessage,
+        bool $isLiveChat = false
+    ): void {
+        $setting = $this->getSetting($tenant->id);
+        if (! $setting || ! $setting->whatsapp_forward_enabled || blank($setting->whatsapp_forward_numbers)) {
+            return;
+        }
+
+        if ($setting->whatsapp_forward_off_hours_only && $setting->isWithinOfficeHours()) {
+            return;
+        }
+
+        $numbers = array_values(array_unique(array_filter(array_map(
+            'trim',
+            preg_split('/[\s,;]+/', (string) $setting->whatsapp_forward_numbers) ?: []
+        ))));
+
+        // Safety cap: max 5 recipients per new ticket
+        $numbers = array_slice($numbers, 0, 5);
+        if (empty($numbers)) {
+            return;
+        }
+
+        $title = $isLiveChat ? 'New Live Chat' : 'New Support Ticket';
+        $customerName = $customer?->name ?: __('Customer');
+        $customerCode = $customer?->customer_code ?: ($customer?->id ? (string) $customer->id : '-');
+        $customerPhone = $customer?->phone ?: '-';
+        $messagePreview = Str::limit(trim($initialMessage), 300);
+        $ticketUrl = route('tenant.tickets.show', $ticket->id);
+
+        $lines = [
+            "*{$title} #{$ticket->ticket_number}*",
+            "Customer: {$customerName} ({$customerCode})",
+            "Mobile: {$customerPhone}",
+            "Subject: {$ticket->subject}",
+            "Message: {$messagePreview}",
+            "Open: {$ticketUrl}",
+        ];
+        $payloadText = implode("\n", $lines);
+
+        $wa = app(\App\Services\WhatsApp\WhatsAppGatewayService::class);
+        foreach ($numbers as $phone) {
+            try {
+                $wa->sendNow($tenant, $phone, $payloadText, 'support_forward', $customer?->id, false);
+            } catch (\Throwable $e) {
+                Log::warning('Support WhatsApp forward failed', [
+                    'tenant_id' => $tenant->id,
+                    'ticket_id' => $ticket->id,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+        }
+    }
+
     public function handleCustomerReply(
         Tenant $tenant,
         SupportTicket $ticket,

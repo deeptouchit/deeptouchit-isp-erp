@@ -588,6 +588,13 @@ class CustomerPortalServicesController extends Controller
             $account->customer?->name ?: ($account->login_identifier ?: __('Customer'))
         );
 
+        try {
+            app(\App\Services\Support\LiveChatAutoReplyService::class)
+                ->forwardNewTicketToWhatsApp($tenant, $ticket, $account->customer, (string) $data['message'], false);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Support ticket WhatsApp forward failed: ' . $e->getMessage());
+        }
+
         return redirect()->route('customer.portal.ticket', ['ticket' => $ticket->id])->with('success', 'Your support ticket has been created.');
     }
 
@@ -640,8 +647,9 @@ class CustomerPortalServicesController extends Controller
             );
 
             try {
-                app(\App\Services\Support\LiveChatAutoReplyService::class)
-                    ->handleNewLiveChat($tenant, $ticket, $account->customer);
+                $autoReply = app(\App\Services\Support\LiveChatAutoReplyService::class);
+                $autoReply->handleNewLiveChat($tenant, $ticket, $account->customer);
+                $autoReply->forwardNewTicketToWhatsApp($tenant, $ticket, $account->customer, __('Started a live support chat.'), true);
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('LiveChat auto-reply welcome failed: ' . $e->getMessage());
             }
