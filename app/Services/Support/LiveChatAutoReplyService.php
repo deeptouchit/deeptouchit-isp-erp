@@ -235,10 +235,36 @@ class LiveChatAutoReplyService
                     : ['success' => false, 'error' => __('Empty response from Groq.')];
             }
 
-            // Default: Google Gemini API (Free Tier compatible)
+            // Default: Google Gemini API (supports both Interactions API and classic generateContent)
+            if ($this->usesInteractionsApi($cleanModel)) {
+                $response = Http::timeout(12)
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
+                    ->acceptJson()
+                    ->post('https://generativelanguage.googleapis.com/v1beta/interactions', [
+                        'model' => $cleanModel,
+                        'system_instruction' => $systemInstruction,
+                        'input' => $userPrompt,
+                    ]);
+
+                if (! $response->successful()) {
+                    Log::warning('LiveChat AI (Gemini Interactions) failed', ['status' => $response->status()]);
+
+                    return [
+                        'success' => false,
+                        'error' => $response->json('error.message') ?: "HTTP {$response->status()}",
+                    ];
+                }
+
+                $text = $this->extractInteractionText($response->json() ?: []);
+
+                return $text !== ''
+                    ? ['success' => true, 'reply' => Str::limit($text, 1500, '')]
+                    : ['success' => false, 'error' => __('Empty response from Gemini Interactions API.')];
+            }
+
             $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . urlencode($cleanModel) . ':generateContent';
 
-            $response = Http::timeout(10)
+            $response = Http::timeout(12)
                 ->withHeaders(['x-goog-api-key' => $apiKey])
                 ->acceptJson()
                 ->post($url, [
@@ -322,9 +348,47 @@ class LiveChatAutoReplyService
         return implode("\n", $lines);
     }
 
+    protected function usesInteractionsApi(string $model): bool
+    {
+        $m = strtolower($model);
+
+        return str_starts_with($m, 'gemini-4-')
+            || str_contains($m, 'hydrogen')
+            || str_contains($m, 'helium');
+    }
+
+    protected function extractInteractionText(array $payload): string
+    {
+        $outputs = $payload['outputs'] ?? [];
+        if (is_array($outputs)) {
+            foreach ($outputs as $output) {
+                if (! is_array($output)) {
+                    continue;
+                }
+                if (isset($output['text']) && is_string($output['text']) && trim($output['text']) !== '') {
+                    return trim($output['text']);
+                }
+                $content = $output['content'] ?? [];
+                if (is_array($content)) {
+                    foreach ($content as $part) {
+                        if (is_array($part) && isset($part['text']) && is_string($part['text']) && trim($part['text']) !== '') {
+                            return trim($part['text']);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (isset($payload['output_text']) && is_string($payload['output_text'])) {
+            return trim($payload['output_text']);
+        }
+
+        return '';
+    }
+
     protected function defaultModelFor(string $provider): string
     {
-        return $provider === 'groq' ? 'llama-3.1-8b-instant' : 'gemini-2.0-flash';
+        return $provider === 'groq' ? 'llama-3.1-8b-instant' : 'gemini-4-hydrogen';
     }
 
     protected function replacePlaceholders(string $template, Tenant $tenant, ?TenantCustomer $customer): string
