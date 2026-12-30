@@ -291,7 +291,7 @@
                 </div>
 
                 {{-- Basic Account Inputs --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label for="profile-name" class="owner-profile-label">
                             {{ __('Full Name') }} <span class="text-rose-500">*</span>
@@ -323,7 +323,7 @@
                         @enderror
                     </div>
 
-                    <div class="sm:col-span-2">
+                    <div>
                         <label for="profile-email" class="owner-profile-label">
                             {{ __('Email Address') }} <span class="text-rose-500">*</span>
                         </label>
