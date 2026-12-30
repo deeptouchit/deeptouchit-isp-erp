@@ -18,8 +18,7 @@ class SendResellerRechargeSmsJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public int $tries = 5;
-    public array $backoff = [30, 120, 600, 1800];
+    public int $tries = 1;
     public int $timeout = 45;
 
     public function __construct(public int $tenantId, public int $rechargeId)
