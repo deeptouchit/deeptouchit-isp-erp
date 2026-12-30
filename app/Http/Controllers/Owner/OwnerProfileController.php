@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\Email\PlatformMailService;
 use App\Services\Security\SecurityLogService;
 use App\Services\Security\SecurityPolicyService;
 use App\Services\Security\TwoFactorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -147,9 +147,11 @@ class OwnerProfileController extends Controller
         $body = "Hello {$user->name},\n\nPlease verify your email address for {$brand} by opening the link below (valid for 60 minutes):\n\n{$verifyUrl}\n\nIf you did not request this, you can safely ignore this email.";
 
         try {
-            Mail::raw($body, function ($mail) use ($user, $brand): void {
-                $mail->to($user->email)->subject("{$brand} — Verify Your Email Address");
-            });
+            app(PlatformMailService::class)->sendRaw(
+                (string) $user->email,
+                "{$brand} — Verify Your Email Address",
+                $body
+            );
         } catch (\Throwable $e) {
             report($e);
 

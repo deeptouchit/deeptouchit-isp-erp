@@ -4,11 +4,11 @@ namespace App\Services\Security;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Email\PlatformMailService;
 use App\Services\SmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Symfony\Component\HttpFoundation\Cookie;
 
 class TwoFactorService
@@ -234,12 +234,16 @@ class TwoFactorService
 
         if (!empty($user->email)) {
             try {
-                Mail::raw($messageText, function ($mail) use ($user, $brand): void {
-                    $mail->to($user->email)->subject("{$brand} — Two-Factor Verification Code");
-                });
+                app(PlatformMailService::class)->sendRaw(
+                    (string) $user->email,
+                    "{$brand} — Two-Factor Verification Code",
+                    $messageText
+                );
 
                 return ['sent' => true, 'channel' => 'email', 'message' => __('Verification code sent to your email address.')];
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                report($e);
+
                 return ['sent' => false, 'channel' => 'email', 'message' => __('Unable to send verification code. Please check mail settings.')];
             }
         }
