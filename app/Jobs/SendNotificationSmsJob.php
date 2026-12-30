@@ -49,6 +49,9 @@ class SendNotificationSmsJob implements ShouldQueue
 
         $body = (string) ($template->sms_body ?? $template->template_content ?? '');
         $tenant = $customer->tenant;
+        $rawPortalHost = trim((string) ($tenant?->custom_domain ?: $tenant?->domain ?: parse_url((string) config('app.url'), PHP_URL_HOST) ?: ''));
+        $portalUrl = rtrim(preg_replace('#^https?://#i', '', $rawPortalHost) ?? '', '/');
+
         $tokens = [
             '{customer_name}' => $customer->name,
             '{customer_id}' => $customer->customer_id,
@@ -60,7 +63,7 @@ class SendNotificationSmsJob implements ShouldQueue
             '{billing_month}' => $invoice?->billing_month ?? Carbon::now()->format('F Y'),
             '{receipt_no}' => $invoice?->invoice_no ?? '',
             '{company_name}' => $tenant?->company_name ?? $tenant?->name ?? 'ISP Network',
-            '{portal_url}' => '',
+            '{portal_url}' => $portalUrl,
             '{helpline}' => $tenant?->phone ?? '',
         ];
         $message = trim(strtr($body, $tokens));
