@@ -40,7 +40,8 @@ class TenantGatewayTransactionController extends Controller
 
     private function transactions(Tenant $tenant): \Illuminate\Database\Eloquent\Builder
     {
-        $query = TenantGatewayTransaction::where('tenant_id', $tenant->id);
+        $query = TenantGatewayTransaction::where('tenant_id', $tenant->id)
+            ->where('purpose', 'CUSTOMER_ONLINE_BILL');
         if ($this->resellerPortal()) {
             $user = Auth::user();
             abort_unless($user?->reseller && (int) $user->reseller->tenant_id === (int) $tenant->id
@@ -66,15 +67,10 @@ class TenantGatewayTransactionController extends Controller
         $isResellerUser = $user && ($user->isResellerUser() || !empty($user->reseller_id));
         $userResellerId = $user?->reseller_id;
 
-        // Auto-sync gateway payments across Retail Customers, Reseller Topups & Wholesale Invoices
         $resellerPortal = $this->resellerPortal();
 
-        if (!$resellerPortal) {
-            $this->syncFromAllSections($tenant->id);
-        }
-
-        // Build the query after synchronization so the current request includes
-        // newly indexed gateway records without requiring a second page refresh.
+        // Only real customer online gateway payments (CUSTOMER_ONLINE_BILL) belong on this page;
+        // do not auto-sync manual collections or reseller wallet recharges here.
         $query = $this->transactions($tenant)->with(['customer', 'reseller', 'user']);
 
         [$selectedGateway, $selectedPurpose, $selectedStatus, $period, $dateFrom, $dateTo, $selectedMonth, $selectedDate, $search] = $this->applyTransactionFilters($query, $request);
@@ -106,6 +102,7 @@ class TenantGatewayTransactionController extends Controller
             $allGateways = collect();
         }
         $gatewayOptions = TenantGatewayTransaction::where('tenant_id', $tenant->id)
+            ->where('purpose', 'CUSTOMER_ONLINE_BILL')
             ->whereNotNull('gateway')
             ->distinct()
             ->orderBy('gateway')
