@@ -206,22 +206,6 @@ class TenantAutomationController extends Controller
                 'enabled' => (bool) ($settings->wholesale_billing_enabled ?? true),
                 'run_task' => 'reseller_wholesale',
             ],
-            [
-                'key' => 'backup',
-                'name' => __('System: Database Backup'),
-                'dot_color' => 'bg-slate-500',
-                'frequency' => $settings->backup_frequency ? ucfirst($settings->backup_frequency) : __('Unconfigured'),
-                'frequency_name' => 'backup_frequency',
-                'time_name' => 'backup_time',
-                'time_value' => $settings->backup_time ?: '',
-                'day_of_month_name' => null,
-                'day_of_month_value' => 1,
-                'days_before_name' => 'backup_retention_days',
-                'days_before_value' => $settings->backup_retention_days ?: 30,
-                'toggle_name' => 'auto_backup_email_enabled',
-                'enabled' => (bool) $settings->auto_backup_email_enabled,
-                'run_task' => 'backup',
-            ],
         ];
 
         $natArchiveSummary = $tenant->ip_log_enabled
@@ -311,7 +295,6 @@ class TenantAutomationController extends Controller
             'reminder_dispatch_time',
             'reseller_invoice_time',
             'wholesale_billing_time',
-            'backup_time',
         ] as $timeField) {
             $value = $request->input($timeField);
             if ($value === null || $value === '') {
@@ -343,11 +326,6 @@ class TenantAutomationController extends Controller
             'reseller_invoice_time' => 'nullable|string|max:10',
             'wholesale_billing_day' => 'nullable|integer|min:1|max:28',
             'wholesale_billing_time' => 'nullable|string|max:10',
-            'backup_frequency' => 'nullable|in:daily,weekly',
-            'backup_time' => 'nullable|date_format:H:i',
-            'backup_retention_days' => 'required|integer|min:7|max:365',
-            'auto_backup_email_enabled' => 'nullable|boolean',
-            'backup_destination_email' => 'nullable|email|max:255',
         ]);
 
         $settings->update([
@@ -383,12 +361,6 @@ class TenantAutomationController extends Controller
             'reminder_1_days_before' => $request->reminder_1_days_before,
             'reminder_2_days_before' => $request->reminder_2_days_before,
             'reminder_dispatch_time' => $request->reminder_dispatch_time,
-            'auto_backup_enabled' => $request->boolean('auto_backup_enabled'),
-            'backup_frequency' => $request->backup_frequency,
-            'backup_time' => $request->backup_time,
-            'backup_retention_days' => $request->backup_retention_days,
-            'auto_backup_email_enabled' => $request->boolean('auto_backup_email_enabled'),
-            'backup_destination_email' => $request->backup_destination_email,
         ]);
 
         AuditTenantFreeRadiusIntegrity::dispatch($tenant->id)
@@ -417,7 +389,7 @@ class TenantAutomationController extends Controller
         $tenantId = $tenant->id;
         $startTime = microtime(true);
 
-        $allowedTasks = ['autocut', 'billing', 'reminders', 'reseller_invoices', 'reseller_wholesale', 'backup'];
+        $allowedTasks = ['autocut', 'billing', 'reminders', 'reseller_invoices', 'reseller_wholesale'];
         if (! in_array($task, $allowedTasks, true)) {
             abort(404, __('Unknown automation task.'));
         }
@@ -519,12 +491,6 @@ class TenantAutomationController extends Controller
                     'output_summary' => $msg,
                     'created_at'     => now(),
                 ]);
-                break;
-
-            case 'backup':
-                $backupSettings = TenantAutomationSetting::firstOrCreate(['tenant_id' => $tenantId]);
-                $result = $automationService->executeAutoBackupForTenant($tenant, $backupSettings, 'manual_admin');
-                $msg = $result['summary'];
                 break;
 
             default:

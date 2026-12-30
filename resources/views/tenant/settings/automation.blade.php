@@ -247,7 +247,6 @@
                 <input type="hidden" name="reminder_1_days_before" value="{{ $settings->reminder_1_days_before ?: 2 }}">
                 <input type="hidden" name="reminder_2_days_before" value="{{ $settings->reminder_2_days_before ?: 0 }}">
                 <input type="hidden" name="reminder_dispatch_time" value="{{ $settings->reminder_dispatch_time ?: '' }}">
-                <input type="hidden" name="backup_destination_email" value="{{ old('backup_destination_email', $settings->backup_destination_email) }}">
             </div>
         </form>
 
@@ -336,7 +335,6 @@
                     <li><strong>Customers: Auto Reconnect:</strong> বিল পরিশোধের সাথে সাথে লাইন পুনরায় চালু করে ও SMS পাঠায়।</li>
                     <li><strong>Resellers: Panel Subscription Billing:</strong> রিসেলারদের মাসিক প্যানেল সাবস্ক্রিপশন ইনভয়েস তৈরি ও SMS অ্যালার্ট পাঠায়।</li>
                     <li><strong>Resellers: Wholesale Bandwidth Billing:</strong> রিসেলারদের মাসিক পাইকারি ব্যান্ডউইথ ইনভয়েস অটো জেনারেট করে।</li>
-                    <li><strong>System: Database Backup:</strong> নির্ধারিত সময়ে ডাটাবেস ব্যাকআপ নেয় এবং <code>DAYS BEFORE</code> (Retention) অনুযায়ী সংরক্ষণ করে।</li>
                 </ul>
             </div>
         </div>
