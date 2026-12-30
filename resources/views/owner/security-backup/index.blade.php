@@ -141,6 +141,12 @@
                             @error('trusted_device_days')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                         </div>
                     </div>
+                    <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] text-slate-500">
+                        <span>{{ __('For personal 2FA setup or email verification, manage it from your profile.') }}</span>
+                        <a href="{{ route('owner.profile.edit') }}#security-verification" class="font-semibold text-cyan-700 hover:underline whitespace-nowrap">
+                            {{ __('My Profile Security') }} &rarr;
+                        </a>
+                    </div>
                 </div>
             </div>
 

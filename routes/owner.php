@@ -58,7 +58,7 @@ Route::prefix('owner')->name('owner.')->group(function () {
             ->middleware('owner.capability:dashboard.view')
             ->name('dashboard');
 
-        // 1b. Owner Account Profile & Password
+        // 1b. Owner Account Profile, Email Verification, Password & 2FA
         Route::get('/profile', [OwnerProfileController::class, 'edit'])
             ->name('profile.edit');
         Route::put('/profile', [OwnerProfileController::class, 'update'])
@@ -67,6 +67,24 @@ Route::prefix('owner')->name('owner.')->group(function () {
         Route::put('/profile/password', [OwnerProfileController::class, 'updatePassword'])
             ->middleware('throttle:10,1')
             ->name('profile.password');
+        Route::post('/profile/email/verify-send', [OwnerProfileController::class, 'sendEmailVerification'])
+            ->middleware('throttle:5,1')
+            ->name('profile.email.verify.send');
+        Route::get('/profile/email/verify/{id}/{hash}', [OwnerProfileController::class, 'verifyEmail'])
+            ->middleware(['signed', 'throttle:10,1'])
+            ->name('profile.email.verify');
+        Route::post('/profile/2fa/start', [OwnerProfileController::class, 'startTwoFactorSetup'])
+            ->middleware('throttle:10,1')
+            ->name('profile.2fa.start');
+        Route::post('/profile/2fa/confirm', [OwnerProfileController::class, 'confirmTwoFactorSetup'])
+            ->middleware('throttle:10,1')
+            ->name('profile.2fa.confirm');
+        Route::post('/profile/2fa/cancel', [OwnerProfileController::class, 'cancelTwoFactorSetup'])
+            ->middleware('throttle:10,1')
+            ->name('profile.2fa.cancel');
+        Route::post('/profile/2fa/disable', [OwnerProfileController::class, 'disableTwoFactor'])
+            ->middleware('throttle:10,1')
+            ->name('profile.2fa.disable');
 
         // 2. SaaS Subscription Plans
         Route::get('/plans', [OwnerPlanController::class, 'index'])->middleware('owner.capability:plans.view')

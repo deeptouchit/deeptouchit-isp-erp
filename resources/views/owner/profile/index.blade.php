@@ -336,6 +336,185 @@
                     </div>
                 </form>
             </section>
+
+            {{-- Email Verification & Two-Factor Authentication Card --}}
+            <section id="security-verification" class="bg-white border border-slate-200/90 rounded-lg shadow-2xs overflow-hidden">
+                <div class="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 inline-flex items-center justify-center shrink-0">
+                            <i class="fas fa-shield-halved text-[10px]"></i>
+                        </span>
+                        <h2 class="text-xs font-semibold text-slate-800 truncate">{{ __('Email Verification & Two-Factor Auth') }}</h2>
+                    </div>
+                    <a href="{{ route('owner.security.index') }}" class="text-[11px] font-semibold text-cyan-700 hover:underline whitespace-nowrap">
+                        {{ __('Global Policy') }}
+                    </a>
+                </div>
+
+                <div class="p-4 space-y-4">
+                    {{-- Email Verification Block --}}
+                    <div class="p-3 rounded-md border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                        <div class="space-y-0.5 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-semibold text-slate-800">{{ __('Email Verification') }}</span>
+                                @if($user->email_verified_at)
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        {{ __('Verified') }}
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                        {{ __('Unverified') }}
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="text-[11px] text-slate-500 truncate">
+                                @if($user->email_verified_at)
+                                    {{ __('Verified on :date', ['date' => $user->email_verified_at->format('d M Y, h:i A')]) }}
+                                @else
+                                    {{ __('Send a signed verification link to :email (valid for 60 minutes).', ['email' => $user->email]) }}
+                                @endif
+                            </p>
+                        </div>
+                        @if(!$user->email_verified_at)
+                            <form method="POST" action="{{ route('owner.profile.email.verify.send') }}" class="shrink-0">
+                                @csrf
+                                <button type="submit" class="h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                                    <i class="fas fa-paper-plane text-[10px]"></i>
+                                    <span>{{ __('Send Verification Link') }}</span>
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+
+                    {{-- Two-Factor Authentication Block --}}
+                    <div class="p-3 rounded-md border border-slate-200 bg-white space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div class="space-y-0.5 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-semibold text-slate-800">{{ __('Two-Factor Authentication (TOTP)') }}</span>
+                                    @if($has2faEnabled)
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                            {{ __('Enabled') }}
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                            {{ __('Disabled') }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <p class="text-[11px] text-slate-500">
+                                    {{ __('Global policy:') }}
+                                    <strong class="text-slate-700">{{ $is2faEnforced ? __('Enforced (:method)', ['method' => strtoupper($primary2faMethod)]) : __('Optional') }}</strong>
+                                    @if($has2faEnabled && $user->two_factor_confirmed_at)
+                                        · {{ __('Enabled on :date', ['date' => $user->two_factor_confirmed_at->format('d M Y, h:i A')]) }}
+                                    @endif
+                                </p>
+                            </div>
+
+                            @if(!$has2faEnabled && $pending2faSecret === '')
+                                <form method="POST" action="{{ route('owner.profile.2fa.start') }}" class="shrink-0">
+                                    @csrf
+                                    <button type="submit" class="h-[34px] px-3 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                                        <i class="fas fa-key text-[10px]"></i>
+                                        <span>{{ __('Set Up 2FA') }}</span>
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+
+                        {{-- Pending TOTP Setup Flow --}}
+                        @if(!$has2faEnabled && $pending2faSecret !== '')
+                            <div class="pt-3 border-t border-slate-100 space-y-3">
+                                <div class="p-3 rounded-md border border-slate-200 bg-slate-50 space-y-2">
+                                    <p class="text-[11px] text-slate-700 font-medium">
+                                        {{ __('Add this secret key to Google Authenticator, Authy, or Microsoft Authenticator, then enter the 6-digit code below:') }}
+                                    </p>
+                                    <div class="flex items-center gap-2">
+                                        <code id="profile-totp-secret" class="flex-1 px-2.5 py-2 rounded-md bg-white border border-slate-300 text-xs font-mono font-bold tracking-widest text-slate-900 select-all">{{ $pending2faSecret }}</code>
+                                        <button type="button"
+                                                @click="copySecret()"
+                                                class="h-[34px] px-3 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700 whitespace-nowrap cursor-pointer">
+                                            <span x-text="secretCopied ? @js(__('Copied')) : @js(__('Copy'))">{{ __('Copy') }}</span>
+                                        </button>
+                                    </div>
+                                    @if($pending2faUri)
+                                        <a href="{{ $pending2faUri }}" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-cyan-700 hover:underline">
+                                            <i class="fas fa-arrow-up-right-from-square text-[10px]"></i>
+                                            {{ __('Open in Authenticator app') }}
+                                        </a>
+                                    @endif
+                                </div>
+
+                                <form method="POST" action="{{ route('owner.profile.2fa.confirm') }}" novalidate class="flex flex-col sm:flex-row sm:items-end gap-2">
+                                    @csrf
+                                    <div class="flex-1">
+                                        <label for="profile-2fa-code" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                                            {{ __('6-Digit Verification Code') }} <span class="text-rose-500">*</span>
+                                        </label>
+                                        <input id="profile-2fa-code"
+                                               name="code"
+                                               type="text"
+                                               inputmode="numeric"
+                                               autocomplete="one-time-code"
+                                               maxlength="6"
+                                               placeholder="000000"
+                                               required
+                                               aria-required="true"
+                                               class="w-full h-[34px] px-2.5 rounded-md border text-xs font-mono font-bold tracking-[0.25em] text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 @error('code') border-rose-500 @else border-slate-200 @enderror">
+                                        @error('code')
+                                            <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="submit" class="h-[34px] px-3.5 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">
+                                            {{ __('Activate 2FA') }}
+                                        </button>
+                                        <button type="submit"
+                                                form="cancel-2fa-form"
+                                                class="h-[34px] px-3 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold whitespace-nowrap cursor-pointer">
+                                            {{ __('Cancel') }}
+                                        </button>
+                                    </div>
+                                </form>
+                                <form id="cancel-2fa-form" method="POST" action="{{ route('owner.profile.2fa.cancel') }}" class="hidden">
+                                    @csrf
+                                </form>
+                            </div>
+                        @endif
+
+                        {{-- Disable / Reset Flow when Enabled --}}
+                        @if($has2faEnabled)
+                            <form method="POST" action="{{ route('owner.profile.2fa.disable') }}" novalidate class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-end gap-2">
+                                @csrf
+                                <div class="flex-1">
+                                    <label for="two-factor-current-password" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                                        {{ __('Current Password to Disable / Reset 2FA') }} <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input id="two-factor-current-password"
+                                           name="two_factor_current_password"
+                                           type="password"
+                                           autocomplete="current-password"
+                                           required
+                                           aria-required="true"
+                                           placeholder="{{ __('Enter current password') }}"
+                                           class="w-full h-[34px] px-2.5 rounded-md border text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 @error('two_factor_current_password') border-rose-500 @else border-slate-200 @enderror">
+                                    @error('two_factor_current_password')
+                                        <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                <button type="submit" class="h-[34px] px-3.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold whitespace-nowrap cursor-pointer">
+                                    <i class="fas fa-ban text-[10px] mr-1"></i>
+                                    {{ __('Disable / Reset 2FA') }}
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 </div>
@@ -350,6 +529,15 @@ function ownerProfilePage() {
         removeAvatar: false,
         showCurrent: false,
         showNew: false,
+        secretCopied: false,
+        copySecret() {
+            const el = document.getElementById('profile-totp-secret');
+            if (!el) return;
+            navigator.clipboard?.writeText(el.textContent.trim()).then(() => {
+                this.secretCopied = true;
+                setTimeout(() => { this.secretCopied = false; }, 2000);
+            });
+        },
         onFileChange(event) {
             const file = event.target.files?.[0];
             if (!file) {

@@ -48,6 +48,10 @@ class TwoFactorService
 
     public function isRequiredFor(User $user): bool
     {
+        if ($user->hasTwoFactorEnabled()) {
+            return true;
+        }
+
         if (!$this->isEnforcedForAdmins()) {
             return false;
         }
@@ -59,6 +63,15 @@ class TwoFactorService
             'tenant_admin',
             'reseller_admin',
         ], true);
+    }
+
+    public function methodFor(User $user): string
+    {
+        if (!$this->isEnforcedForAdmins() && $user->hasTwoFactorEnabled()) {
+            return 'totp';
+        }
+
+        return $this->primaryMethod();
     }
 
     public function isPasswordExpired(User $user): bool
@@ -123,6 +136,21 @@ class TwoFactorService
             'two_factor_secret' => Crypt::encryptString($plainSecret),
             'two_factor_confirmed_at' => now(),
         ])->save();
+    }
+
+    public function disableFor(User $user): void
+    {
+        $user->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_confirmed_at' => null,
+        ])->save();
+
+        session()->forget([
+            self::SESSION_VERIFIED_KEY,
+            self::SESSION_VERIFIED_USER_KEY,
+            self::SESSION_PENDING_SECRET_KEY,
+            self::SESSION_OTP_KEY,
+        ]);
     }
 
     public function getOtpAuthUri(User $user, string $secret): string

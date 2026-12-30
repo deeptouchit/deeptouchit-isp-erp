@@ -29,7 +29,7 @@ class TwoFactorChallengeController extends Controller
             return redirect($this->homeUrlFor($user));
         }
 
-        $method = $this->twoFactor->primaryMethod();
+        $method = $this->twoFactor->methodFor($user);
         $setupSecret = null;
         $otpAuthUri = null;
         $otpMessage = null;
@@ -72,7 +72,7 @@ class TwoFactorChallengeController extends Controller
             'code' => ['required', 'digits:6'],
         ]);
 
-        $method = $this->twoFactor->primaryMethod();
+        $method = $this->twoFactor->methodFor($user);
         $passed = false;
 
         if ($method === 'totp') {
@@ -134,7 +134,7 @@ class TwoFactorChallengeController extends Controller
             return redirect()->route('owner.login');
         }
 
-        $method = $this->twoFactor->primaryMethod();
+        $method = $this->twoFactor->methodFor($user);
         if ($method === 'totp') {
             return back()->with('status', __('Open your Authenticator app to get the current 6-digit code.'));
         }

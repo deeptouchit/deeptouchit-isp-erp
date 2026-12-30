@@ -28,7 +28,10 @@ class EnsureTwoFactorAndPasswordFresh
             return $next($request);
         }
 
-        if (!$enforce2fa && !$enforceExpiry) {
+        $user = Auth::user();
+        $requires2fa = ($enforce2fa && $this->twoFactor->isRequiredFor($user)) || $user->hasTwoFactorEnabled();
+
+        if (!$requires2fa && !$enforceExpiry) {
             return $next($request);
         }
 
@@ -45,9 +48,7 @@ class EnsureTwoFactorAndPasswordFresh
             return $next($request);
         }
 
-        $user = Auth::user();
-
-        if ($enforce2fa && $this->twoFactor->isRequiredFor($user)) {
+        if ($requires2fa) {
             if (!$this->twoFactor->isSessionVerified($user) && !$this->twoFactor->hasValidTrustedDevice($request, $user)) {
                 if ($request->expectsJson()) {
                     return response()->json(['success' => false, 'message' => __('Two-factor verification is required.')], 423);
