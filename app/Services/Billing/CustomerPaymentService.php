@@ -224,7 +224,10 @@ class CustomerPaymentService
 
             $oldDue = (float) ($customer->due_amount ?? 0);
             $oldExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date) : null;
-            $monthlyBill = (float) ($customer->monthly_bill ?? 0);
+            $invoicePayable = (float) ($invoice->total_payable ?? $invoice->total_amount ?? 0);
+            $monthlyBill = ($invoice->due_amount <= 0 && $invoicePayable > 0)
+                ? $invoicePayable
+                : (float) ($customer->monthly_bill ?? 0);
 
             $policyResult = $this->policy->calculate(
                 oldDue: $oldDue,
@@ -1472,7 +1475,10 @@ class CustomerPaymentService
 
             $oldDue = (float) ($customer->due_amount ?? 0);
             $oldExpiry = $customer->expiry_date ? Carbon::parse($customer->expiry_date) : null;
-            $monthlyBill = (float) ($customer->monthly_bill ?? 0);
+            $invoicePayable = (float) ($invoice->total_payable ?? $invoice->total_amount ?? 0);
+            $monthlyBill = ($newDue <= 0 && $invoicePayable > 0)
+                ? $invoicePayable
+                : (float) ($customer->monthly_bill ?? 0);
 
             $policyResult = $this->policy->calculate(
                 oldDue: $oldDue,
