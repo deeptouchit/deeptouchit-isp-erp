@@ -157,13 +157,12 @@
                         <div class="flex items-center justify-between mb-1">
                             <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">{{ __('SMS Message Text (Plain Text)') }}</label>
                             <span class="text-[10.5px] font-mono text-slate-500">
-                                <span x-text="charCount">0</span> / 160 {{ __('chars') }}
+                                <span x-text="charCount">0</span> {{ __('chars') }}
                             </span>
                         </div>
                         <textarea id="templateSmsBody"
                                   name="sms_body"
                                   rows="3"
-                                  maxlength="160"
                                   x-model="activeTemplate.sms_body"
                                   @input="calculateSmsParts()"
                                   required
@@ -308,7 +307,7 @@
                     const end = textarea.selectionEnd;
                     const text = this.activeTemplate.sms_body || '';
                     const updated = text.substring(0, start) + tag + text.substring(end);
-                    this.activeTemplate.sms_body = updated.slice(0, 160);
+                    this.activeTemplate.sms_body = updated;
                     this.calculateSmsParts();
                 }
             }

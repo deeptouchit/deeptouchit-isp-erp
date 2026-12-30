@@ -55,7 +55,7 @@ class TenantSmsGatewayController extends Controller
         $template = TenantNotificationTemplate::where('tenant_id', $tenant->id)->findOrFail($id);
 
         $request->validate([
-            'sms_body' => 'nullable|string|max:160',
+            'sms_body' => 'nullable|string|max:500',
             'whatsapp_body' => 'nullable|string',
         ]);
 
