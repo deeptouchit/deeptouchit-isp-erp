@@ -607,6 +607,14 @@ return [
         'keywords'    => 'helpdesk support noc tickets ticketing complaints slow internet line disconnections fiber splicing onu replacement home visits field jobs new installation cable pulling reseller escalations sla performance analytics response resolution',
         'children'    => [
             [
+                'title'              => 'Live Chat Auto-Reply',
+                'route'              => 'tenant.tickets.auto-reply',
+                'active'             => ['tenant.tickets.auto-reply*'],
+                'permission'         => 'support.tickets_access',
+                'keywords'           => 'live chat auto reply ai gemini groq keyword welcome bot support automation',
+                'matrix_permissions' => ['support.tickets_access', 'support.tickets_manage'],
+            ],
+            [
                 'title'              => 'Support Tickets',
                 'route'              => 'tenant.tickets.index',
                 'active'             => ['tenant.tickets.index', 'tenant.tickets.show', 'tenant.tickets.create'],
@@ -645,14 +653,6 @@ return [
                 'permission'         => 'support.sla_access',
                 'keywords'           => 'sla performance analytics average response time ticket resolution rate engineer score kpi',
                 'matrix_permissions' => ['support.sla_access', 'support.sla'],
-            ],
-            [
-                'title'              => 'Live Chat Auto-Reply',
-                'route'              => 'tenant.tickets.auto-reply',
-                'active'             => ['tenant.tickets.auto-reply*'],
-                'permission'         => 'support.tickets_access',
-                'keywords'           => 'live chat auto reply ai gemini groq keyword welcome bot support automation',
-                'matrix_permissions' => ['support.tickets_access', 'support.tickets_manage'],
             ],
         ],
     ],
