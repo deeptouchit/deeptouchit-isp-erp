@@ -103,6 +103,7 @@
                             <th class="py-2 px-2.5 text-right">{{ __('Wholesale') }}</th>
                             <th class="py-2 px-2.5 text-right">{{ __('Direct') }}</th>
                             <th class="py-2 px-2.5 text-right font-bold text-emerald-800">{{ __('Total Rev') }}</th>
+                            <th class="py-2 px-2.5 text-right text-amber-700">{{ __('Reseller Comm.') }}</th>
                             <th class="py-2 px-2.5 text-right text-rose-700">{{ __('Expense') }}</th>
                             <th class="py-2 px-2.5 text-right font-bold text-cyan-900">{{ __('Net Profit') }}</th>
                             <th class="py-2 px-2.5 text-center">{{ __('MoM %') }}</th>
@@ -118,6 +119,7 @@
                                 <td class="py-1.5 px-2.5 text-right font-mono">@currency($row['wholesale_revenue'])</td>
                                 <td class="py-1.5 px-2.5 text-right font-mono">@currency($row['direct_revenue'])</td>
                                 <td class="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-800 bg-emerald-50/30">@currency($row['total_revenue'])</td>
+                                <td class="py-1.5 px-2.5 text-right font-mono font-medium text-amber-700">@currency($row['reseller_commission'] ?? 0)</td>
                                 <td class="py-1.5 px-2.5 text-right font-mono font-bold text-rose-700">@currency($row['total_expenses'])</td>
                                 <td class="py-1.5 px-2.5 text-right font-mono font-bold {{ $row['net_profit'] >= 0 ? 'text-cyan-900' : 'text-rose-600' }}">@currency($row['net_profit'])</td>
                                 <td class="py-1.5 px-2.5 text-center font-mono font-semibold {{ $row['growth_rate_pct'] >= 0 ? 'text-emerald-700' : 'text-rose-600' }}">

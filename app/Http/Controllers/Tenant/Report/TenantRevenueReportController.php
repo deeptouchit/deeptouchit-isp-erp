@@ -182,13 +182,14 @@ class TenantRevenueReportController extends Controller
         $gatewayMethods = ['bkash', 'nagad', 'rocket', 'sslcommerz', 'shurjopay', 'upay', 'aamarpay', 'stripe', 'online', 'pos', 'bkash_merchant', 'nagad_merchant', 'online_pgw'];
         $gatewayQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
             ->whereIn(DB::raw('LOWER(payment_method)'), $gatewayMethods)
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING'])
             ->whereBetween('paid_at', [$from, $to]);
         $scopeCustomerFilter($gatewayQuery);
         $periodGatewayRevenue = (float) $gatewayQuery->sum('amount');
 
         // E. Direct Revenues / Incomes
         $directIncomeQuery = TenantExpenseTransaction::where('tenant_id', $tenant->id)
-            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $directSource ? $q->whereNull('reseller_id') : $q)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
             ->where('type', 'INCOME')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()]);
@@ -209,32 +210,25 @@ class TenantRevenueReportController extends Controller
             $totalRevenue = $periodRetailRevenue + $periodWholesaleRevenue + $periodDirectIncome;
         }
 
-        // 4. Calculate Operating OPEX / Expenses in Period (General OPEX + Carrier Bandwidth COGS)
-        $expenseQuery = TenantExpenseTransaction::where('tenant_id', $tenant->id)
-            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $directSource ? $q->whereNull('reseller_id') : $q)
-            ->where('type', 'EXPENSE')
-            ->where('status', 'APPROVED')
-            ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()]);
-        $periodGeneralExpenses = (float) $expenseQuery->sum('amount');
+        // 4. Calculate Operating OPEX / Expenses in Period (matching Finance Expenses: General OPEX + Upstream + Staff Payroll/Advance)
+        $expenseBreakdown = $this->calculateOperatingExpenses($tenant->id, $from, $to, $resellerId, $directSource);
+        $periodGeneralExpenses = $expenseBreakdown['general'];
+        $periodCarrierCost = $expenseBreakdown['upstream'];
+        $periodExpenses = $expenseBreakdown['total'];
 
-        // Carrier Upstream COGS Cost (ISP HQ only)
-        $periodCarrierCost = 0.0;
-        if (!$resellerPortal && DB::getSchemaBuilder()->hasTable('tenant_carrier_payments')) {
-            $periodCarrierCost = (float) DB::table('tenant_carrier_payments')
-                ->where('tenant_id', $tenant->id)
-                ->whereBetween('payment_date', [$from->toDateString(), $to->toDateString()])
-                ->sum('amount');
-        }
-
-        $periodExpenses = $periodGeneralExpenses + $periodCarrierCost + $periodResellerCommission;
-
-        // Net Operating Profit
-        $netProfit = $totalRevenue - $periodExpenses;
+        // Net Operating Profit (Gross Revenue - Reseller Commission - Operating OPEX)
+        $netProfit = $totalRevenue - $periodResellerCommission - $periodExpenses;
         $profitMarginPct = $totalRevenue > 0 ? ($netProfit / $totalRevenue) * 100 : 0;
 
         // 5. Calculate Previous Period for MoM Growth Rate
         $prevRetailQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
-            ->whereBetween('paid_at', [$prevFrom, $prevTo]);
+            ->where(function ($q) use ($prevFrom, $prevTo): void {
+                $q->whereBetween('paid_at', [$prevFrom, $prevTo])
+                    ->orWhere(function ($fallback) use ($prevFrom, $prevTo): void {
+                        $fallback->whereNull('paid_at')->whereBetween('created_at', [$prevFrom, $prevTo]);
+                    });
+            })
+            ->whereNotIn('status', ['void', 'VOID', 'cancelled', 'CANCELLED', 'failed', 'FAILED', 'pending', 'PENDING']);
         $scopeCustomerFilter($prevRetailQuery);
         $prevRetail = (float) $prevRetailQuery->sum('amount');
         $prevWholesale = $resellerPortal
@@ -244,7 +238,7 @@ class TenantRevenueReportController extends Controller
                 ->whereBetween('paid_at', [$prevFrom, $prevTo])
                 ->sum('paid_amount');
         $prevDirect = (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
-            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $directSource ? $q->whereNull('reseller_id') : $q)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
             ->where('type', 'INCOME')
             ->where('status', 'APPROVED')
             ->whereBetween('transaction_date', [$prevFrom->toDateString(), $prevTo->toDateString()])
@@ -461,15 +455,10 @@ class TenantRevenueReportController extends Controller
             ->sum('amount');
 
         $totalRevenue = $periodRetailRevenue + $periodWholesaleRevenue + $periodDirectIncome;
-        $periodExpenses = (float) TenantExpenseTransaction::where('tenant_id', $tenant->id)
-            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
-            ->where('type', 'EXPENSE')
-            ->where('status', 'APPROVED')
-            ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
-            ->sum('amount');
-        $periodExpenses += $periodResellerCommission;
+        $expenseBreakdown = $this->calculateOperatingExpenses($tenant->id, $from, $to, $resellerId, false);
+        $periodExpenses = $expenseBreakdown['total'];
 
-        $netProfit = $totalRevenue - $periodExpenses;
+        $netProfit = $totalRevenue - $periodResellerCommission - $periodExpenses;
         $monthlyMatrix = $this->build12MonthMatrix($tenant->id, $resellerId);
         $currencySymbol = $tenant->currency_symbol ?? '৳';
 
@@ -529,6 +518,7 @@ class TenantRevenueReportController extends Controller
                 __('Wholesale Revenue'),
                 __('Direct Incomes'),
                 __('Total Revenue'),
+                __('Reseller Comm.'),
                 __('Operating OPEX'),
                 __('Net Profit'),
                 __('Profit Margin %'),
@@ -544,6 +534,7 @@ class TenantRevenueReportController extends Controller
                     $row['wholesale_revenue'],
                     $row['direct_revenue'],
                     $row['total_revenue'],
+                    $row['reseller_commission'],
                     $row['total_expenses'],
                     $row['net_profit'],
                     $row['profit_margin_pct'] . '%',
@@ -599,7 +590,7 @@ class TenantRevenueReportController extends Controller
 
             // Direct Revenue in Month
             $direct = (float) TenantExpenseTransaction::where('tenant_id', $tenantId)
-                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
+                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
                 ->where('type', 'INCOME')
                 ->where('status', 'APPROVED')
                 ->whereBetween('transaction_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
@@ -607,23 +598,11 @@ class TenantRevenueReportController extends Controller
 
             $totalRev = $retail + $wholesale + $direct;
 
-            // Operating OPEX + Carrier Cost in Month
-            $expenses = (float) TenantExpenseTransaction::where('tenant_id', $tenantId)
-                ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
-                ->where('type', 'EXPENSE')
-                ->where('status', 'APPROVED')
-                ->whereBetween('transaction_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-                ->sum('amount');
-            $expenses += $commission;
+            // Operating OPEX in Month (General OPEX + Upstream Bandwidth + Staff Payroll/Advance; commission kept separate)
+            $expenseBreakdown = $this->calculateOperatingExpenses($tenantId, $monthStart, $monthEnd, $resellerId, false);
+            $expenses = $expenseBreakdown['total'];
 
-            if ($resellerId === null && DB::getSchemaBuilder()->hasTable('tenant_carrier_payments')) {
-                $expenses += (float) DB::table('tenant_carrier_payments')
-                    ->where('tenant_id', $tenantId)
-                    ->whereBetween('payment_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-                    ->sum('amount');
-            }
-
-            $netProf = $totalRev - $expenses;
+            $netProf = $totalRev - $commission - $expenses;
             $marginPct = $totalRev > 0 ? round(($netProf / $totalRev) * 100, 1) : 0;
 
             // Active subscriber base in month
@@ -666,6 +645,69 @@ class TenantRevenueReportController extends Controller
         }
 
         return array_reverse(array_values($matrix));
+    }
+
+    /**
+     * Calculate Operating Expenses matching /admin/finance/expenses:
+     * General approved OPEX + Upstream Bandwidth payments + Staff Payroll/Advances (excluding reseller commission).
+     *
+     * @return array{general: float, upstream: float, payroll: float, total: float}
+     */
+    protected function calculateOperatingExpenses(
+        int $tenantId,
+        Carbon $from,
+        Carbon $to,
+        ?int $resellerId = null,
+        bool $directSource = false
+    ): array {
+        $general = (float) TenantExpenseTransaction::where('tenant_id', $tenantId)
+            ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId), fn ($q) => $q->whereNull('reseller_id'))
+            ->where('type', 'EXPENSE')
+            ->where('status', 'APPROVED')
+            ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
+            ->sum('amount');
+
+        $upstream = 0.0;
+        $payroll = 0.0;
+
+        if ($resellerId === null) {
+            if (Schema::hasTable('tenant_upstream_payments')) {
+                $upstream += (float) DB::table('tenant_upstream_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->whereBetween('paid_at', [$from, $to])
+                    ->sum('amount');
+            } elseif (Schema::hasTable('tenant_carrier_payments')) {
+                $upstream += (float) DB::table('tenant_carrier_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->whereBetween('payment_date', [$from->toDateString(), $to->toDateString()])
+                    ->sum('amount');
+            }
+
+            if (Schema::hasTable('tenant_staff_payrolls')) {
+                $payroll += (float) DB::table('tenant_staff_payrolls')
+                    ->where('tenant_id', $tenantId)
+                    ->where('paid_amount', '>', 0)
+                    ->where(function ($q) use ($from, $to): void {
+                        $q->whereBetween('paid_at', [$from, $to])
+                            ->orWhere(fn ($sub) => $sub->whereNull('paid_at')->whereBetween('updated_at', [$from, $to]));
+                    })
+                    ->sum('paid_amount');
+            }
+
+            if (Schema::hasTable('tenant_staff_advances')) {
+                $payroll += (float) DB::table('tenant_staff_advances')
+                    ->where('tenant_id', $tenantId)
+                    ->whereBetween('advance_date', [$from->toDateString(), $to->toDateString()])
+                    ->sum('amount');
+            }
+        }
+
+        return [
+            'general' => $general,
+            'upstream' => $upstream,
+            'payroll' => $payroll,
+            'total' => $general + $upstream + $payroll,
+        ];
     }
 
     /**

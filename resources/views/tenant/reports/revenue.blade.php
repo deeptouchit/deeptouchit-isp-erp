@@ -68,7 +68,7 @@
                 <span class="text-[13px] font-bold font-mono text-rose-700 leading-tight block">
                     @currency($periodExpenses)
                 </span>
-                <span class="text-[9px] text-slate-400 block truncate">{{ __('Commission included:') }} @currency($periodResellerCommission)</span>
+                <span class="text-[9px] text-slate-400 block truncate">{{ __('Reseller Comm.:') }} @currency($periodResellerCommission)</span>
             </div>
             <div class="w-6 h-6 rounded-md text-[10px] border border-rose-200 bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
                 <i class="fas fa-receipt"></i>
@@ -224,6 +224,7 @@
                         <th class="text-center font-semibold">{{ __('Wholesale') }}</th>
                         <th class="text-center font-semibold">{{ __('Direct') }}</th>
                         <th class="text-center font-semibold font-bold text-slate-900">{{ __('Total Rev') }}</th>
+                        <th class="text-center font-semibold text-amber-700">{{ __('Reseller Comm.') }}</th>
                         <th class="text-center font-semibold text-rose-700">{{ __('Expense') }}</th>
                         <th class="text-center font-semibold">{{ __('Net Profit') }}</th>
                         <th class="text-center font-semibold w-16">{{ __('Margin') }}</th>
@@ -259,6 +260,11 @@
                             {{-- Total Gross Revenue --}}
                             <td class="text-right font-mono font-bold text-emerald-700 bg-emerald-50/30">
                                 @currency($row['total_revenue'])
+                            </td>
+
+                            {{-- Reseller Commission --}}
+                            <td class="text-right font-mono font-medium text-amber-700 bg-amber-50/20">
+                                @currency($row['reseller_commission'] ?? 0)
                             </td>
 
                             {{-- Operating OPEX Expenses --}}
@@ -315,7 +321,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="12" class="text-center py-10 text-slate-400">
+                            <td colspan="13" class="text-center py-10 text-slate-400">
                                 <div class="max-w-xs mx-auto space-y-2">
                                     <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
                                         <i class="fas fa-chart-line text-slate-400"></i>
