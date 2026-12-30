@@ -201,9 +201,10 @@ class TenantCollectionReportController extends Controller
         $retailCollected = (float) $retailPaymentQuery->sum('amount');
         $retailDiscount = (float) $retailPaymentQuery->sum('discount');
 
-        // Retail Outstanding Dues
+        // Retail Outstanding Dues (prepaid rule: matches /admin/customers/due — active/non-closed with valid expiry & due_amount > 0)
         $retailDueQuery = TenantCustomer::where('tenant_id', $tenant->id)
             ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId));
+        $this->applyActiveDueScope($retailDueQuery);
         if ($zoneId !== 'all' && !empty($zoneId)) {
             $retailDueQuery->where('zone_id', (int)$zoneId);
         }
@@ -379,11 +380,13 @@ class TenantCollectionReportController extends Controller
             ->orderByDesc('total')
             ->get();
 
-        // 12. Top 5 Defaulters
-        $topDefaulters = TenantCustomer::where('tenant_id', $tenant->id)
+        // 12. Top 5 Defaulters (active prepaid due customers only, matching /admin/customers/due)
+        $topDefaultersQuery = TenantCustomer::where('tenant_id', $tenant->id)
             ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
             ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
-            ->where('due_amount', '>', 0)
+            ->where('due_amount', '>', 0);
+        $this->applyActiveDueScope($topDefaultersQuery);
+        $topDefaulters = $topDefaultersQuery
             ->with(['coverageZone', 'package'])
             ->orderByDesc('due_amount')
             ->take(5)
@@ -478,10 +481,11 @@ class TenantCollectionReportController extends Controller
 
         $totalCollected = $retailCollected + $wholesaleCollected + $directIncome;
 
-        $retailDue = (float) TenantCustomer::where('tenant_id', $tenant->id)
+        $retailDueQuery = TenantCustomer::where('tenant_id', $tenant->id)
             ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
-            ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
-            ->sum('due_amount');
+            ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId));
+        $this->applyActiveDueScope($retailDueQuery);
+        $retailDue = (float) $retailDueQuery->sum('due_amount');
         $wholesaleDue = ($resellerPortal || $collectorScopeId !== null)
             ? 0.0
             : (float) TenantResellerInvoice::where('tenant_id', $tenant->id)->where('payment_status', '!=', 'PAID')->sum('due_amount');
@@ -623,7 +627,7 @@ class TenantCollectionReportController extends Controller
             $activeCount = $customers->whereIn('status', ['active', 'online'])->count();
             $expiredCount = $customers->where('status', 'expired')->count();
             $totalBilled = (float) $customers->sum('monthly_bill');
-            $totalDue = (float) $customers->sum('due_amount');
+            $totalDue = (float) $customers->filter(fn ($c) => $this->isActiveDueCustomer($c))->sum('due_amount');
 
             $totalCollected = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
                 ->when($collectorScopeId !== null, fn ($q) => $q->where('collected_by', $collectorScopeId))
@@ -693,7 +697,7 @@ class TenantCollectionReportController extends Controller
                 ->where('assigned_collector_id', $user->id)
                 ->get();
             $assignedCount = $assignedCustomers->count();
-            $targetDue = (float) $assignedCustomers->sum('due_amount');
+            $targetDue = (float) $assignedCustomers->filter(fn ($c) => $this->isActiveDueCustomer($c))->sum('due_amount');
             $targetBilled = (float) $assignedCustomers->sum('monthly_bill');
 
             $paymentStats = TenantCustomerPayment::where('tenant_id', $tenantId)
@@ -760,7 +764,7 @@ class TenantCollectionReportController extends Controller
                 continue;
             }
             $totalBilled = (float) $customers->sum('monthly_bill');
-            $totalDue = (float) $customers->sum('due_amount');
+            $totalDue = (float) $customers->filter(fn ($c) => $this->isActiveDueCustomer($c))->sum('due_amount');
 
             $collected = (float) TenantCustomerPayment::where('tenant_id', $tenantId)
                 ->when($collectorScopeId !== null, fn ($q) => $q->where('collected_by', $collectorScopeId))
@@ -916,13 +920,45 @@ class TenantCollectionReportController extends Controller
     /**
      * Calculate Aging Dues (0-30, 31-60, 61-90, 90+ days)
      */
+    /**
+     * Scope query to genuine prepaid due customers matching /admin/customers/due:
+     * active/non-closed status, expiry_date null or >= today, and due_amount > 0.
+     */
+    protected function applyActiveDueScope($query): void
+    {
+        $query->whereNotIn('status', ['disabled', 'disconnected', 'archived', 'suspended'])
+            ->where(function ($eq): void {
+                $eq->whereNull('expiry_date')
+                    ->orWhereDate('expiry_date', '>=', Carbon::today());
+            })
+            ->where('due_amount', '>', 0);
+    }
+
+    protected function isActiveDueCustomer(TenantCustomer $customer): bool
+    {
+        if ((float) ($customer->due_amount ?? 0) <= 0) {
+            return false;
+        }
+
+        if (in_array(strtolower((string) ($customer->status ?? '')), ['disabled', 'disconnected', 'archived', 'suspended'], true)) {
+            return false;
+        }
+
+        if ($customer->expiry_date && Carbon::parse($customer->expiry_date)->startOfDay()->lt(Carbon::today())) {
+            return false;
+        }
+
+        return true;
+    }
+
     protected function calculateAgingDues(int $tenantId, ?int $resellerId = null, ?int $collectorScopeId = null): array
     {
-        $customersWithDue = TenantCustomer::where('tenant_id', $tenantId)
+        $agingQuery = TenantCustomer::where('tenant_id', $tenantId)
             ->when($resellerId !== null, fn ($q) => $q->where('reseller_id', $resellerId))
             ->when($collectorScopeId !== null, fn ($q) => $q->where('assigned_collector_id', $collectorScopeId))
-            ->where('due_amount', '>', 0)
-            ->get();
+            ->where('due_amount', '>', 0);
+        $this->applyActiveDueScope($agingQuery);
+        $customersWithDue = $agingQuery->get();
 
         $aging = [
             'current' => ['label' => __('0-30 Days (Current)'), 'amount' => 0.0, 'count' => 0, 'color' => 'emerald'],
