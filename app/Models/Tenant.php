@@ -12,6 +12,12 @@ class Tenant extends Model
 
     protected $guarded = ['id'];
 
+    protected $hidden = [
+        'mail_password',
+        'custom_log_api_token',
+        'domain_verification_token',
+    ];
+
     protected $casts = [
         'mail_enabled' => 'boolean',
         'platform_sms_enabled' => 'boolean',

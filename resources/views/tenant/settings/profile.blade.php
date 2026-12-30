@@ -85,16 +85,16 @@
             </div>
         </div>
 
-        {{-- Card 5: Mail Gateway Status --}}
+        {{-- Card 5: Currency --}}
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Mail Gateway') }}</span>
-                <span class="text-[13px] font-bold font-mono {{ $tenant->mail_enabled ? 'text-cyan-700' : 'text-slate-500' }} leading-tight block">
-                    {{ $stats['mail_status'] }}
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Currency') }}</span>
+                <span class="text-[13px] font-bold font-mono text-cyan-700 leading-tight block">
+                    {{ $stats['currency_code'] }}
                 </span>
             </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border {{ $tenant->mail_enabled ? 'border-cyan-200 bg-cyan-50 text-cyan-600' : 'border-slate-200 bg-slate-50 text-slate-400' }} flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-envelope-circle-check"></i>
+            <div class="w-6 h-6 rounded-md text-[10px] border border-cyan-200 bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-coins"></i>
             </div>
         </div>
 
@@ -112,8 +112,8 @@
         </div>
     </div>
 
-    {{-- 3. NAVIGATION TABS (5 Production Sections) --}}
-    <div class="flex items-center gap-1 border-b border-slate-200 bg-white px-3 pt-2 rounded-t-xl overflow-x-auto">
+    {{-- 3. NAVIGATION TABS (4 Production Sections) --}}
+    <div class="flex items-center gap-1 border-b border-slate-200 bg-white px-3 pt-2 rounded-t-lg overflow-x-auto">
         <button type="button" 
                 @click="activeTab = 'identity'"
                 class="h-[36px] px-3.5 text-xs font-semibold rounded-t-lg transition border-b-2 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
@@ -142,21 +142,14 @@
             <i class="fas fa-receipt text-xs"></i>
             <span>{{ __('4. Invoicing & Currency') }}</span>
         </button>
-        <button type="button" 
-                @click="activeTab = 'email'"
-                class="h-[36px] px-3.5 text-xs font-semibold rounded-t-lg transition border-b-2 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
-                :class="activeTab === 'email' ? 'border-cyan-600 text-cyan-700 bg-cyan-50/50' : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
-            <i class="fas fa-envelope-circle-check text-xs"></i>
-            <span>{{ __('5. Email Gateway (SMTP)') }}</span>
-        </button>
     </div>
 
     {{-- 4. PROFILE CONFIGURATION FORM --}}
-    <form id="profileForm" action="{{ route('tenant.settings.profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
+    <form id="profileForm" action="{{ route('tenant.settings.profile.update') }}" method="POST" enctype="multipart/form-data" novalidate class="space-y-3">
         @csrf
 
         {{-- TAB 1: COMPANY IDENTITY & BRANDING --}}
-        <div x-show="activeTab === 'identity'" class="bg-white p-5 rounded-b-xl border border-t-0 border-slate-200 shadow-xs space-y-4">
+        <div x-show="activeTab === 'identity'" class="bg-white p-5 rounded-b-lg border border-t-0 border-slate-200 shadow-xs space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {{-- Brand / Display Name --}}
                 <div>
@@ -189,15 +182,16 @@
                 {{-- Official Website URL --}}
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Official Website URL') }}</label>
-                    <input type="url" name="website" value="{{ old('website', $tenant->website) }}" placeholder="https://yourdomain.com" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-mono">
+                    <input type="url" name="website" value="{{ old('website', $tenant->website) }}" placeholder="https://yourdomain.com" class="h-[34px] w-full bg-slate-50 border @error('website') border-rose-500 @else border-slate-200 @enderror rounded-lg text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-mono">
                     <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Your public company website link (optional).') }}</span>
+                    @error('website') <span class="text-rose-600 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
                 </div>
             </div>
 
             {{-- Logos & Favicon Upload Grid --}}
             <div class="pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4">
                 {{-- Company Logo Upload --}}
-                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-4">
+                <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-200/80 flex items-start gap-4">
                     <div class="w-16 h-16 rounded-lg bg-white border border-slate-200 flex items-center justify-center p-1.5 shadow-2xs overflow-hidden flex-shrink-0">
                         @if($tenant->logo && (\Illuminate\Support\Facades\Storage::disk('public')->exists($tenant->logo) || file_exists(public_path('storage/' . $tenant->logo))))
                             <img src="{{ asset('storage/' . $tenant->logo) }}" alt="{{ __('Logo') }}" class="max-h-full max-w-full object-contain">
@@ -210,13 +204,14 @@
                     </div>
                     <div class="space-y-1.5 flex-1 min-w-0">
                         <span class="text-xs font-bold text-slate-800 block">{{ __('Company Logo') }}</span>
-                        <span class="text-[10px] text-slate-500 block">{{ __('Transparent PNG, SVG, or WebP recommended (Max 2MB).') }}</span>
-                        <input type="file" name="logo" accept="image/*" class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-cyan-50 file:text-cyan-700 hover:file:bg-cyan-100 cursor-pointer">
+                        <span class="text-[10px] text-slate-500 block">{{ __('PNG, JPG, or WebP recommended (Max 2MB).') }}</span>
+                        <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-cyan-50 file:text-cyan-700 hover:file:bg-cyan-100 cursor-pointer">
+                        @error('logo') <span class="text-rose-600 text-[11px] block">{{ $message }}</span> @enderror
                     </div>
                 </div>
 
                 {{-- Favicon Upload --}}
-                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-4">
+                <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-200/80 flex items-start gap-4">
                     <div class="w-16 h-16 rounded-lg bg-white border border-slate-200 flex items-center justify-center p-1.5 shadow-2xs overflow-hidden flex-shrink-0">
                         @if($tenant->favicon && (\Illuminate\Support\Facades\Storage::disk('public')->exists($tenant->favicon) || file_exists(public_path('storage/' . $tenant->favicon))))
                             <img src="{{ asset('storage/' . $tenant->favicon) }}" alt="{{ __('Favicon') }}" class="w-8 h-8 object-contain">
@@ -231,19 +226,21 @@
                         <span class="text-xs font-bold text-slate-800 block">{{ __('Browser Tab Icon (Favicon)') }}</span>
                         <span class="text-[10px] text-slate-500 block">{{ __('Square ICO, PNG, or WebP icon for browser tabs (Max 1MB).') }}</span>
                         <input type="file" name="favicon" accept="image/x-icon,image/png,image/webp" class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer">
+                        @error('favicon') <span class="text-rose-600 text-[11px] block">{{ $message }}</span> @enderror
                     </div>
                 </div>
             </div>
         </div>
 
         {{-- TAB 2: BTRC & LEGAL INFO --}}
-        <div x-show="activeTab === 'regulatory'" class="bg-white p-5 rounded-b-xl border border-t-0 border-slate-200 shadow-xs space-y-4">
+        <div x-show="activeTab === 'regulatory'" class="bg-white p-5 rounded-b-lg border border-t-0 border-slate-200 shadow-xs space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {{-- BTRC License Number --}}
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('BTRC License Number') }}</label>
-                    <input type="text" name="btrc_license_no" value="{{ old('btrc_license_no', $tenant->btrc_license_no) }}" placeholder="{{ __('e.g. BTRC/LL/ISP-NW/2021-042') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono text-indigo-700 font-bold focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    <input type="text" name="btrc_license_no" value="{{ old('btrc_license_no', $tenant->btrc_license_no) }}" placeholder="{{ __('Enter BTRC license number') }}" class="h-[34px] w-full bg-slate-50 border @error('btrc_license_no') border-rose-500 @else border-slate-200 @enderror rounded-lg text-xs px-3 font-mono text-indigo-700 font-bold focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                     <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Official ISP license registration code issued by BTRC.') }}</span>
+                    @error('btrc_license_no') <span class="text-rose-600 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
                 </div>
 
                 {{-- BTRC License Category --}}
@@ -295,7 +292,7 @@
         </div>
 
         {{-- TAB 3: CONTACT & OFFICE ADDRESS --}}
-        <div x-show="activeTab === 'contact'" class="bg-white p-5 rounded-b-xl border border-t-0 border-slate-200 shadow-xs space-y-4">
+        <div x-show="activeTab === 'contact'" class="bg-white p-5 rounded-b-lg border border-t-0 border-slate-200 shadow-xs space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {{-- Primary Contact Phone --}}
                 <div>
@@ -344,7 +341,7 @@
         </div>
 
         {{-- TAB 4: INVOICING, CURRENCY & LOCALIZATION --}}
-        <div x-show="activeTab === 'billing'" class="bg-white p-5 rounded-b-xl border border-t-0 border-slate-200 shadow-xs space-y-4">
+        <div x-show="activeTab === 'billing'" class="bg-white p-5 rounded-b-lg border border-t-0 border-slate-200 shadow-xs space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {{-- Currency Code --}}
                 <div>
@@ -381,106 +378,15 @@
             </div>
         </div>
 
-        {{-- TAB 5: EMAIL GATEWAY (SMTP) --}}
-        <div x-show="activeTab === 'email'" class="bg-white p-5 rounded-b-xl border border-t-0 border-slate-200 shadow-xs space-y-4">
-            {{-- Header & Enable Toggle --}}
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-600"></span>
-                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">{{ __('Outbound SMTP Mail Server Settings') }}</span>
-                </div>
-                <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 transition">
-                    <input type="checkbox" name="mail_enabled" value="1" {{ old('mail_enabled', $tenant->mail_enabled) ? 'checked' : '' }} class="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 cursor-pointer">
-                    <span class="text-xs font-bold text-slate-700">{{ __('Enable Email Gateway') }}</span>
-                </label>
-            </div>
-
-            {{-- SMTP Host, Port & Protocol --}}
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="md:col-span-2">
-                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('SMTP Host Server') }}</label>
-                    <input type="text" name="mail_host" x-model="smtpConfig.host" value="{{ old('mail_host', $tenant->mail_host) }}" placeholder="{{ __('e.g. smtp.gmail.com or mail.yourdomain.com') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Your mail server hostname (e.g. smtp.gmail.com or mail.isp.com).') }}</span>
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('SMTP Port') }}</label>
-                    <input type="number" name="mail_port" x-model="smtpConfig.port" value="{{ old('mail_port', $tenant->mail_port ?? 587) }}" placeholder="587" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Common Ports: 587 (TLS), 465 (SSL), 25') }}</span>
-                </div>
-            </div>
-
-            {{-- Encryption & Auth Credentials --}}
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Encryption Protocol') }}</label>
-                    <select name="mail_encryption" x-model="smtpConfig.encryption" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                        <option value="tls" {{ old('mail_encryption', $tenant->mail_encryption) === 'tls' ? 'selected' : '' }}>{{ __('TLS (Recommended - Port 587)') }}</option>
-                        <option value="ssl" {{ old('mail_encryption', $tenant->mail_encryption) === 'ssl' ? 'selected' : '' }}>{{ __('SSL (Port 465)') }}</option>
-                        <option value="none" {{ old('mail_encryption', $tenant->mail_encryption) === 'none' ? 'selected' : '' }}>{{ __('None / Plain (Port 25)') }}</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('SMTP Username / Email') }}</label>
-                    <input type="text" name="mail_username" x-model="smtpConfig.username" value="{{ old('mail_username', $tenant->mail_username) }}" placeholder="{{ __('e.g. billing@yourdomain.com') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('SMTP Password') }}</label>
-                    <div class="relative">
-                        <input :type="showPassword ? 'text' : 'password'" name="mail_password" x-model="smtpConfig.password" placeholder="{{ $tenant->mail_password ? '••••••••••••' : __('Enter SMTP password') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs pl-3 pr-8 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                        <button type="button" @click="showPassword = !showPassword" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
-                            <i :class="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'" class="text-xs"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            {{-- From Sender Header --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('From Sender Email Address') }}</label>
-                    <input type="email" name="mail_from_address" x-model="smtpConfig.fromAddress" value="{{ old('mail_from_address', $tenant->mail_from_address ?? $tenant->email) }}" placeholder="{{ __('e.g. noreply@yourdomain.com') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __("Email address visible in the 'From' header of sent emails.") }}</span>
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('From Sender Name') }}</label>
-                    <input type="text" name="mail_from_name" x-model="smtpConfig.fromName" value="{{ old('mail_from_name', $tenant->mail_from_name ?? $tenant->company_name) }}" placeholder="{{ __('e.g. SpeedNet Billing Department') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-3 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-                    <span class="text-[10px] text-slate-400 mt-0.5 block">{{ __('Company or department name visible to email recipients.') }}</span>
-                </div>
-            </div>
-
-            {{-- SMTP Live Test Dispatch Box --}}
-            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center text-xs flex-shrink-0">
-                        <i class="fas fa-paper-plane"></i>
-                    </div>
-                    <div>
-                        <span class="text-xs font-bold text-slate-800 block">{{ __('Test Outgoing Mail Connection') }}</span>
-                        <span class="text-[10px] text-slate-500 block">{{ __('Dispatch a real-time test email to verify your SMTP server setup.') }}</span>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <input type="email" x-model="testRecipientEmail" placeholder="{{ __('Recipient email address') }}" class="h-[34px] w-full sm:w-64 bg-white border border-slate-200 rounded-lg text-xs px-3 font-mono focus:border-cyan-500 focus:outline-hidden">
-                    <button type="button" @click="testSmtpConnection()" :disabled="testingSmtp" class="h-[34px] py-0 px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer flex-shrink-0 disabled:opacity-50">
-                        <i :class="testingSmtp ? 'fas fa-spinner fa-spin' : 'fas fa-vial'" class="text-xs"></i>
-                        <span x-text="testingSmtp ? @js(__('Testing...')) : @js(__('Send Test Email'))"></span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        {{-- Centered Submit Action Bar (AGENTS.md Rule 4) --}}
-        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
-            <span class="text-xs text-slate-500">{{ __('All updates apply instantly across customer invoices, money receipts, system notifications, and portals.') }}</span>
-            <button type="submit" class="h-[34px] py-0 px-5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center gap-2 cursor-pointer">
+        {{-- Centered Submit Action Bar --}}
+        <div class="bg-white p-3.5 rounded-lg border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+            <span class="text-xs text-slate-500">{{ __('All updates apply instantly across customer invoices, money receipts, and portals.') }}</span>
+            @if(auth()->user()?->hasPermission('settings.profile_edit') || auth()->user()?->hasPermission('settings.profile'))
+            <button type="submit" class="h-[34px] py-0 px-5 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center gap-2 cursor-pointer whitespace-nowrap">
                 <i class="fas fa-floppy-disk text-xs"></i>
                 <span>{{ __('Save Changes') }}</span>
             </button>
+            @endif
         </div>
     </form>
 
@@ -489,82 +395,19 @@
 
 @push('scripts')
 <script>
+    @php
+        $initialProfileTab = 'identity';
+        if ($errors->hasAny(['btrc_license_no', 'btrc_license_type', 'trade_license_no', 'tin_bin_no'])) {
+            $initialProfileTab = 'regulatory';
+        } elseif ($errors->hasAny(['phone', 'email', 'support_hotline', 'billing_phone', 'billing_email', 'address', 'contact_person', 'contact_person_designation'])) {
+            $initialProfileTab = 'contact';
+        } elseif ($errors->hasAny(['currency_code', 'currency_symbol', 'timezone', 'invoice_footer_notes'])) {
+            $initialProfileTab = 'billing';
+        }
+    @endphp
     function profileManager() {
         return {
-            activeTab: 'identity',
-            showPassword: false,
-            testingSmtp: false,
-            testRecipientEmail: @js($tenant->billing_email ?: $tenant->email),
-            smtpConfig: {
-                host: @js($tenant->mail_host),
-                port: @js((string) ($tenant->mail_port ?? 587)),
-                encryption: @js($tenant->mail_encryption ?? 'tls'),
-                username: @js($tenant->mail_username),
-                password: '',
-                fromAddress: @js($tenant->mail_from_address ?? $tenant->email),
-                fromName: @js($tenant->mail_from_name ?? $tenant->company_name)
-            },
-
-            testSmtpConnection() {
-                if (!this.testRecipientEmail) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: @js(__('Email Required')),
-                        text: @js(__('Please enter a valid recipient email address to receive the test email.')),
-                        confirmButtonColor: '#0891b2'
-                    });
-                    return;
-                }
-
-                this.testingSmtp = true;
-
-                fetch('{{ route('tenant.settings.profile.test-email') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        test_email: this.testRecipientEmail,
-                        mail_host: this.smtpConfig.host,
-                        mail_port: this.smtpConfig.port,
-                        mail_encryption: this.smtpConfig.encryption,
-                        mail_username: this.smtpConfig.username,
-                        mail_password: this.smtpConfig.password,
-                        mail_from_address: this.smtpConfig.fromAddress,
-                        mail_from_name: this.smtpConfig.fromName
-                    })
-                })
-                .then(res => res.json())
-                .then(data => {
-                    this.testingSmtp = false;
-                    if (data.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: @js(__('Test Email Sent!')),
-                            text: data.message,
-                            confirmButtonColor: '#0891b2'
-                        });
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: @js(__('Connection Failed')),
-                            text: data.message,
-                            confirmButtonColor: '#e11d48'
-                        });
-                    }
-                })
-                .catch(err => {
-                    this.testingSmtp = false;
-                    Swal.fire({
-                        icon: 'error',
-                        title: @js(__('Request Failed')),
-                        text: err.message || @js(__('Unable to connect to the server.')),
-                        confirmButtonColor: '#e11d48'
-                    });
-                });
-            }
+            activeTab: @js($initialProfileTab),
         };
     }
 </script>

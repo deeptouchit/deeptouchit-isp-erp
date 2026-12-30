@@ -40,13 +40,12 @@ class TenantProfileController extends Controller
      */
     protected function getTenant(): Tenant
     {
-        $tenantId = session('tenant_id') ?? auth()->user()?->tenant_id;
         $user = auth()->user();
         $tenant = $user?->tenant;
         if (!$tenant && $user?->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
         }
-        $tenantId = session("tenant_id");
+        $tenantId = session('tenant_id');
         if (!$tenant && $tenantId) {
             $tenant = Tenant::find($tenantId);
         }
@@ -73,11 +72,11 @@ class TenantProfileController extends Controller
         // 6 KPI Overview Cards for Settings Summary
         $stats = [
             'license_type' => $tenant->btrc_license_type ? __($tenant->btrc_license_type) : __('Nationwide ISP'),
-            'btrc_status' => !empty($tenant->btrc_license_no) ? __('Verified') : __('Pending'),
+            'btrc_status' => !empty($tenant->btrc_license_no) ? __('Added') : __('Pending'),
             'subscription_status' => __(ucfirst(strtolower($tenant->status ?? 'active'))),
             'trade_license' => !empty($tenant->trade_license_no) ? __('Registered') : __('N/A'),
             'support_line' => $tenant->support_hotline ? __('Active') : __('Not Set'),
-            'mail_status' => $tenant->mail_enabled ? __('Connected') : __('Disabled'),
+            'currency_code' => $tenant->currency_code ?: 'BDT',
         ];
 
         return view('tenant.settings.profile', compact('tenant', 'stats', 'currencySymbol'));
@@ -114,16 +113,7 @@ class TenantProfileController extends Controller
             'currency_symbol' => 'nullable|string|max:10',
             'timezone' => 'nullable|string|max:50',
             'invoice_footer_notes' => 'nullable|string|max:2000',
-            'mail_driver' => 'nullable|string|max:50',
-            'mail_host' => 'nullable|string|max:255',
-            'mail_port' => 'nullable|integer',
-            'mail_username' => 'nullable|string|max:255',
-            'mail_password' => 'nullable|string|max:255',
-            'mail_encryption' => 'nullable|string|max:50',
-            'mail_from_address' => 'nullable|email|max:255',
-            'mail_from_name' => 'nullable|string|max:255',
-            'mail_enabled' => 'nullable|boolean',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'favicon' => 'nullable|image|mimes:jpeg,png,ico,webp|max:1024',
         ]);
 
@@ -147,20 +137,7 @@ class TenantProfileController extends Controller
             'currency_symbol',
             'timezone',
             'invoice_footer_notes',
-            'mail_driver',
-            'mail_host',
-            'mail_port',
-            'mail_username',
-            'mail_encryption',
-            'mail_from_address',
-            'mail_from_name',
         ]);
-
-        $data['mail_enabled'] = $request->has('mail_enabled') ? (bool) $request->mail_enabled : false;
-
-        if ($request->filled('mail_password')) {
-            $data['mail_password'] = $request->mail_password;
-        }
 
         // Handle Logo Upload
         if ($request->hasFile('logo')) {
@@ -189,45 +166,12 @@ class TenantProfileController extends Controller
             'actor_id' => auth()->id() ?? 1,
             'actor_name' => auth()->user()?->name ?? __('Admin'),
             'event_type' => 'PROFILE_SETTINGS_UPDATED',
-            'description' => __('Updated Company Profile & Email Gateway Settings'),
+            'description' => __('Updated Company Profile & Branding Settings'),
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
 
-        return back()->with('success', __('Company profile and email settings updated successfully.'));
-    }
-
-    /**
-     * Test SMTP Email Connection
-     */
-    public function testEmailConnection(Request $request, \App\Services\Email\TenantMailService $mailService)
-    {
-        $tenant = $this->getTenant();
-        $testEmail = $request->input('test_email', $tenant->billing_email ?: $tenant->email);
-
-        if (empty($testEmail) || !filter_var($testEmail, FILTER_VALIDATE_EMAIL)) {
-            return response()->json([
-                'success' => false,
-                'message' => __('Please provide a valid test recipient email address.'),
-            ], 422);
-        }
-
-        // If user submitted form values to test immediately without saving
-        if ($request->filled('mail_host')) {
-            $tenant->mail_host = $request->mail_host;
-            $tenant->mail_port = $request->mail_port ?: 587;
-            $tenant->mail_username = $request->mail_username;
-            if ($request->filled('mail_password')) {
-                $tenant->mail_password = $request->mail_password;
-            }
-            $tenant->mail_encryption = $request->mail_encryption ?: 'tls';
-            $tenant->mail_from_address = $request->mail_from_address ?: $tenant->email;
-            $tenant->mail_from_name = $request->mail_from_name ?: $tenant->company_name;
-        }
-
-        $result = $mailService->testConnection($tenant, $testEmail);
-
-        return response()->json($result);
+        return back()->with('success', __('Company profile updated successfully.'));
     }
 
     /**
@@ -371,10 +315,13 @@ class TenantProfileController extends Controller
             'password' => ['required', 'string', app(\App\Services\Security\SecurityPolicyService::class)->passwordRule(), 'confirmed'],
         ]);
 
-        $user->update([
+        $user->forceFill([
             'password' => \Illuminate\Support\Facades\Hash::make($request->password),
             'password_changed_at' => now(),
-        ]);
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        $request->session()->regenerate(true);
 
         try {
             TenantActivityLog::create([

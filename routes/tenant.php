@@ -903,7 +903,6 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
         Route::middleware('permission:settings.profile_edit,settings.profile')->group(function () {
             Route::post('/profile', [TenantProfileController::class, 'update'])->name('profile.update');
-            Route::post('/profile/test-email', [TenantProfileController::class, 'testEmailConnection'])->name('profile.test-email');
         });
 
         // 1.B Tenant Public Portal Settings
