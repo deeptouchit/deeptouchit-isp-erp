@@ -221,7 +221,7 @@
                 <div>
                     <label for="ai_model" class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Model (Optional)') }}</label>
                     <input id="ai_model" type="text" name="ai_model" x-model="model"
-                           :placeholder="provider === 'groq' ? 'llama-3.1-8b-instant' : 'gemini-4-hydrogen'"
+                           :placeholder="provider === 'groq' ? 'llama-3.1-8b-instant' : 'gemini-3.5-flash-lite'"
                            class="w-full h-[34px] rounded-md border @error('ai_model') border-rose-500 @else border-slate-200 @enderror bg-slate-50 px-2.5 text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden">
                     @error('ai_model')<p class="text-[11px] text-rose-600">{{ $message }}</p>@enderror
                 </div>

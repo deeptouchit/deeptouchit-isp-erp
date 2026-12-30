@@ -350,15 +350,32 @@ class LiveChatAutoReplyService
 
     protected function usesInteractionsApi(string $model): bool
     {
-        $m = strtolower($model);
-
-        return str_starts_with($m, 'gemini-4-')
-            || str_contains($m, 'hydrogen')
-            || str_contains($m, 'helium');
+        return true;
     }
 
     protected function extractInteractionText(array $payload): string
     {
+        // Primary: Interactions API v1beta returns `steps` with `type: model_output`
+        $steps = $payload['steps'] ?? [];
+        if (is_array($steps)) {
+            foreach ($steps as $step) {
+                if (! is_array($step)) {
+                    continue;
+                }
+                if (($step['type'] ?? '') === 'model_output') {
+                    $content = $step['content'] ?? [];
+                    if (is_array($content)) {
+                        foreach ($content as $part) {
+                            if (is_array($part) && ($part['type'] ?? 'text') === 'text' && isset($part['text']) && is_string($part['text']) && trim($part['text']) !== '') {
+                                return trim($part['text']);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Secondary fallback: `outputs` shape
         $outputs = $payload['outputs'] ?? [];
         if (is_array($outputs)) {
             foreach ($outputs as $output) {
@@ -388,7 +405,7 @@ class LiveChatAutoReplyService
 
     protected function defaultModelFor(string $provider): string
     {
-        return $provider === 'groq' ? 'llama-3.1-8b-instant' : 'gemini-4-hydrogen';
+        return $provider === 'groq' ? 'llama-3.1-8b-instant' : 'gemini-3.5-flash-lite';
     }
 
     protected function replacePlaceholders(string $template, Tenant $tenant, ?TenantCustomer $customer): string
