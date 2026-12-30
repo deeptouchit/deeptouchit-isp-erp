@@ -44,7 +44,6 @@ use App\Http\Controllers\Tenant\Reseller\ResellerSubscriptionController;
 use App\Http\Controllers\Tenant\Reseller\ResellerWalletController;
 use App\Http\Controllers\Tenant\Settings\TenantAuditLogController;
 use App\Http\Controllers\Tenant\Settings\TenantAutomationController;
-use App\Http\Controllers\Tenant\Settings\TenantBackupController;
 use App\Http\Controllers\Tenant\Settings\TenantFaqController;
 use App\Http\Controllers\Tenant\Settings\TenantPaymentGatewayController;
 use App\Http\Controllers\Tenant\Settings\TenantPortalSettingController;
@@ -1011,24 +1010,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             ->whereNumber('id')
             ->name('rbac.assignments.update');
 
-        // 5. System Backup & Maintenance
-        Route::middleware('permission:settings.backup')->group(function () {
-            Route::controller(TenantBackupController::class)->group(function () {
-                Route::get('/backup', 'index')->name('backup');
-                Route::post('/backup/{id}/verify', 'verifySnapshot')->whereNumber('id')->name('backup.verify');
-                Route::get('/backup/{id}/download', 'download')->whereNumber('id')->name('backup.download');
-                Route::get('/backup/export', 'exportCsv')->name('backup.export');
-                Route::get('/backup/print', 'printReport')->name('backup.print');
-            });
-        });
-        Route::middleware('permission:settings.backup_manage')->group(function () {
-            Route::controller(TenantBackupController::class)->group(function () {
-                Route::post('/backup/snapshot', 'createSnapshot')->name('backup.snapshot');
-                Route::post('/backup/{id}/restore', 'restore')->whereNumber('id')->name('backup.restore');
-                Route::delete('/backup/{id}', 'destroy')->whereNumber('id')->name('backup.destroy');
-                Route::post('/backup/maintenance/{action}', 'runMaintenance')->name('backup.maintenance');
-            });
-        });
+        // System Backup & Maintenance removed from tenant panel (managed exclusively in Owner panel).
 
         // 6. Activity & Audit Trail
         Route::middleware('permission:settings.audit_logs')->group(function () {

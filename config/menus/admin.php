@@ -654,9 +654,9 @@ return [
         'title'       => 'Settings & Admin',
         'icon'        => 'fas fa-gear',
         'color'       => 'slate',
-        'active'      => ['tenant.settings.profile*', 'tenant.settings.portal*', 'tenant.settings.faqs*', 'tenant.settings.offers.*', 'tenant.settings.sms-gateway*', 'tenant.settings.whatsapp.*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation', 'tenant.settings.automation.print', 'tenant.settings.backup*'],
-        'permissions' => ['settings.profile_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access', 'settings.backup_access'],
-        'keywords'    => 'system settings administration company profile sms whatsapp gateway automation auto-cut backup maintenance',
+        'active'      => ['tenant.settings.profile*', 'tenant.settings.portal*', 'tenant.settings.faqs*', 'tenant.settings.offers.*', 'tenant.settings.sms-gateway*', 'tenant.settings.whatsapp.*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation', 'tenant.settings.automation.print'],
+        'permissions' => ['settings.profile_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access'],
+        'keywords'    => 'system settings administration company profile sms whatsapp gateway automation auto-cut',
         'children'    => [
             [
                 'title'              => 'Company Profile',
@@ -719,14 +719,6 @@ return [
                 'permission'         => 'settings.automation_access',
                 'matrix_permissions' => ['settings.automation_access', 'settings.automation', 'settings.automation_manage', 'settings.automation_run'],
                 'keywords'           => 'automation auto-cut rules auto suspend non-paid users grace days setting cron billing',
-            ],
-            [
-                'title'              => 'Backup & Restore',
-                'route'              => 'tenant.settings.backup',
-                'active'             => ['tenant.settings.backup*'],
-                'permission'         => 'settings.backup_access',
-                'matrix_permissions' => ['settings.backup_access', 'settings.backup', 'settings.backup_create', 'settings.backup_restore', 'settings.backup_delete', 'settings.backup_download'],
-                'keywords'           => 'system backup maintenance automated cloud local db database restore snapshot',
             ],
         ],
     ],
