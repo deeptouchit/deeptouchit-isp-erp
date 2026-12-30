@@ -41,6 +41,8 @@ class SmsTemplateRenderer
             ? number_format($amountValue, 0, '.', '')
             : number_format($amountValue, 2, '.', '');
 
+        $receiptNo = trim((string) ($payment->receipt_no ?: $payment->invoice?->invoice_no ?: ('PAY-' . $payment->id)));
+
         $body = (string) ($template->sms_body ?? $template->template_content ?? '');
         $tokens = [
             '{customer_name}' => $customer->name ?? '',
@@ -51,7 +53,7 @@ class SmsTemplateRenderer
             '{due_amount}' => number_format((float) $customer->due_amount, 2),
             '{balance}' => number_format((float) $customer->wallet_balance, 2),
             '{payment_method}' => $payment->payment_method_name ?? $payment->payment_method ?? '',
-            '{receipt_no}' => $payment->receipt_no ?? '',
+            '{receipt_no}' => $receiptNo,
             '{company_name}' => $tenant->company_name ?? $tenant->name ?? '',
             '{portal_url}' => $portalUrl,
             '{helpline}' => $tenant->phone ?? '',
@@ -105,6 +107,8 @@ class SmsTemplateRenderer
             return null;
         }
 
+        $receiptNo = trim((string) ($payment->receipt_no ?: $payment->invoice?->invoice_no ?: ('PAY-' . $payment->id)));
+
         $tokens = [
             '{customer_name}' => $customer->name ?? '',
             '{customer_id}' => $customer->customer_id ?? '',
@@ -114,7 +118,7 @@ class SmsTemplateRenderer
             '{due_amount}' => number_format((float) $customer->due_amount, 2),
             '{balance}' => number_format((float) $customer->wallet_balance, 2),
             '{payment_method}' => $payment->payment_method_name ?? $payment->payment_method ?? '',
-            '{receipt_no}' => $payment->receipt_no ?? '',
+            '{receipt_no}' => $receiptNo,
             '{company_name}' => $tenant->company_name ?? $tenant->name ?? '',
             '{portal_url}' => $portalUrl,
             '{helpline}' => $tenant->phone ?? '',

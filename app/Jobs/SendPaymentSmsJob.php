@@ -43,24 +43,26 @@ class SendPaymentSmsJob implements ShouldQueue
 
         $message = app(SmsTemplateRenderer::class)->renderPayment($payment);
 
-        // Non-blocking WhatsApp dispatch when template & plan allow it
-        try {
-            $waMessage = app(SmsTemplateRenderer::class)->renderWhatsAppPayment($payment);
-            $waPhone = trim((string) ($customer->whatsapp_number ?: $customer->phone));
-            if ($waMessage !== null && $waMessage !== '' && $waPhone !== '') {
-                SendWhatsAppMessageJob::dispatch(
-                    $tenant->id,
-                    $waPhone,
-                    $waMessage,
-                    'payment_success',
-                    $customer->id
-                );
+        // Non-blocking WhatsApp dispatch once on the first attempt only (never duplicate on SMS retries)
+        if ($this->attempts() <= 1) {
+            try {
+                $waMessage = app(SmsTemplateRenderer::class)->renderWhatsAppPayment($payment);
+                $waPhone = trim((string) ($customer->whatsapp_number ?: $customer->phone));
+                if ($waMessage !== null && $waMessage !== '' && $waPhone !== '') {
+                    SendWhatsAppMessageJob::dispatch(
+                        $tenant->id,
+                        $waPhone,
+                        $waMessage,
+                        'payment_success',
+                        $customer->id
+                    );
+                }
+            } catch (\Throwable $waException) {
+                Log::warning('Payment WhatsApp dispatch skipped.', [
+                    'payment_id' => $payment->id,
+                    'error' => $waException->getMessage(),
+                ]);
             }
-        } catch (\Throwable $waException) {
-            Log::warning('Payment WhatsApp dispatch skipped.', [
-                'payment_id' => $payment->id,
-                'error' => $waException->getMessage(),
-            ]);
         }
 
         if ($message === null || $message === '') {
@@ -69,6 +71,13 @@ class SendPaymentSmsJob implements ShouldQueue
 
         $result = SmsService::send($customer->phone, $message, tenantId: $tenant->id);
         if (empty($result['success'])) {
+            $errText = (string) ($result['error'] ?? $result['response'] ?? '');
+            if (stripos($errText, 'not whitelisted') !== false || str_contains($errText, '1032')) {
+                $this->fail(new \RuntimeException('Payment SMS blocked by provider IP whitelist: ' . $errText));
+
+                return;
+            }
+
             throw new \RuntimeException('Payment SMS provider did not confirm delivery.');
         }
 
