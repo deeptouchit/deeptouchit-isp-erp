@@ -188,15 +188,20 @@
             <select name="type" aria-label="{{ __('Filter by Type') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                 <option value="all">{{ __('All Transactions') }}</option>
                 <option value="INCOME" {{ request('type') === 'INCOME' ? 'selected' : '' }}>{{ __('Income') }}</option>
+                <option value="DIRECT_INCOME" {{ request('type') === 'DIRECT_INCOME' ? 'selected' : '' }}>{{ __('Direct Income') }}</option>
                 <option value="EXPENSE" {{ request('type') === 'EXPENSE' ? 'selected' : '' }}>{{ __('Expense') }}</option>
                 <option value="CUSTOMER_COLLECTION" {{ request('type') === 'CUSTOMER_COLLECTION' ? 'selected' : '' }}>{{ __('Customer Collection') }}</option>
                 <option value="WHOLESALE" {{ request('type') === 'WHOLESALE' ? 'selected' : '' }}>{{ __('Wholesale') }}</option>
+                <option value="UPSTREAM_PAYMENT" {{ request('type') === 'UPSTREAM_PAYMENT' ? 'selected' : '' }}>{{ __('Upstream Payment') }}</option>
+                <option value="STAFF_SALARY" {{ request('type') === 'STAFF_SALARY' ? 'selected' : '' }}>{{ __('Staff Salary') }}</option>
+                <option value="STAFF_ADVANCE" {{ request('type') === 'STAFF_ADVANCE' ? 'selected' : '' }}>{{ __('Staff Advance') }}</option>
             </select>
-            @if(!empty($allCategories) && $allCategories->count() > 0)
+            @php $catFilterList = $filterCategories ?? $allCategories ?? collect(); @endphp
+            @if($catFilterList->count() > 0)
                 @php
                     $reqType = strtoupper((string) request('type', 'all'));
-                    $incomeCats = $allCategories->filter(fn ($c) => strtoupper((string) $c->type) === 'INCOME');
-                    $expenseCats = $allCategories->filter(fn ($c) => strtoupper((string) $c->type) === 'EXPENSE');
+                    $incomeCats = $catFilterList->filter(fn ($c) => strtoupper((string) $c->type) === 'INCOME');
+                    $expenseCats = $catFilterList->filter(fn ($c) => strtoupper((string) $c->type) === 'EXPENSE');
                 @endphp
                 <select name="category_id" aria-label="{{ __('Filter by Category') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-44 flex-shrink-0">
                     <option value="all">{{ __('All Categories') }}</option>
@@ -250,13 +255,20 @@
                 <option value="CASH" {{ strtoupper((string) request('method', 'all')) === 'CASH' ? 'selected' : '' }}>{{ __('Cash') }}</option>
                 <option value="BKASH" {{ strtoupper((string) request('method', 'all')) === 'BKASH' ? 'selected' : '' }}>{{ __('bKash') }}</option>
                 <option value="NAGAD" {{ strtoupper((string) request('method', 'all')) === 'NAGAD' ? 'selected' : '' }}>{{ __('Nagad') }}</option>
-                <option value="BANK_TRANSFER" {{ strtoupper((string) request('method', 'all')) === 'BANK_TRANSFER' ? 'selected' : '' }}>{{ __('Bank Transfer') }}</option>
+                <option value="BANK_TRANSFER" {{ in_array(strtoupper((string) request('method', 'all')), ['BANK', 'BANK_TRANSFER'], true) ? 'selected' : '' }}>{{ __('Bank / Transfer') }}</option>
+                <option value="CARD" {{ strtoupper((string) request('method', 'all')) === 'CARD' ? 'selected' : '' }}>{{ __('Card') }}</option>
+                <option value="CHEQUE" {{ strtoupper((string) request('method', 'all')) === 'CHEQUE' ? 'selected' : '' }}>{{ __('Cheque') }}</option>
+                <option value="PETTY_CASH" {{ strtoupper((string) request('method', 'all')) === 'PETTY_CASH' ? 'selected' : '' }}>{{ __('Petty Cash') }}</option>
                 <option value="ONLINE" {{ strtoupper((string) request('method', 'all')) === 'ONLINE' ? 'selected' : '' }}>{{ __('Online PGW') }}</option>
+                <option value="OTHER" {{ strtoupper((string) request('method', 'all')) === 'OTHER' ? 'selected' : '' }}>{{ __('Other') }}</option>
             </select>
             <select name="status" aria-label="{{ __('Filter by Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">
                 <option value="all">{{ __('All Statuses') }}</option>
                 <option value="PAID" {{ strtoupper((string) request('status', 'all')) === 'PAID' ? 'selected' : '' }}>{{ __('Paid') }}</option>
+                <option value="PARTIAL" {{ strtoupper((string) request('status', 'all')) === 'PARTIAL' ? 'selected' : '' }}>{{ __('Partial') }}</option>
+                <option value="APPROVED" {{ strtoupper((string) request('status', 'all')) === 'APPROVED' ? 'selected' : '' }}>{{ __('Approved') }}</option>
                 <option value="PENDING" {{ strtoupper((string) request('status', 'all')) === 'PENDING' ? 'selected' : '' }}>{{ __('Pending') }}</option>
+                <option value="REJECTED" {{ strtoupper((string) request('status', 'all')) === 'REJECTED' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
                 <option value="CANCELLED" {{ strtoupper((string) request('status', 'all')) === 'CANCELLED' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
             </select>
             <select name="month" aria-label="{{ __('Filter by Month') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full sm:w-36">

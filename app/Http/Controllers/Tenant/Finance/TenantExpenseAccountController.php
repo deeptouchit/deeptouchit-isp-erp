@@ -76,9 +76,20 @@ class TenantExpenseAccountController extends Controller
             ->orderBy('name')
             ->get();
 
+        // Filter dropdown includes active categories AND inactive categories with historical vouchers
+        $filterCategories = $this->accountQuery(TenantExpenseCategory::class, $tenant->id)
+            ->withCount('transactions')
+            ->where(function ($q): void {
+                $q->where('is_active', true)
+                    ->orWhereHas('transactions');
+            })
+            ->orderBy('type')
+            ->orderBy('name')
+            ->get();
+
         // 1. Transaction Type Filter
         $selectedType = strtoupper((string) $request->input('type', 'all'));
-        if (! in_array($selectedType, ['ALL', 'EXPENSE', 'INCOME', 'DIRECT_INCOME', 'CUSTOMER_COLLECTION', 'WHOLESALE'], true)) {
+        if (! in_array($selectedType, ['ALL', 'EXPENSE', 'INCOME', 'DIRECT_INCOME', 'CUSTOMER_COLLECTION', 'WHOLESALE', 'UPSTREAM_PAYMENT', 'STAFF_SALARY', 'STAFF_ADVANCE'], true)) {
             $selectedType = 'ALL';
         }
         $selectedType = $selectedType === 'ALL' ? 'all' : $selectedType;
@@ -86,16 +97,22 @@ class TenantExpenseAccountController extends Controller
         // 2. Category Filter
         $selectedCategory = $request->input('category_id', 'all');
         if ($selectedCategory !== 'all' && (! ctype_digit((string) $selectedCategory)
-            || ! $allCategories->contains('id', (int) $selectedCategory))) {
+            || ! $filterCategories->contains('id', (int) $selectedCategory))) {
             $selectedCategory = 'all';
         }
 
         // 3. Payment Method Filter
         $selectedMethod = strtolower((string) $request->input('method', $request->input('payment_method', 'all')));
+        $methodVariants = match ($selectedMethod) {
+            'bank', 'bank_transfer' => ['bank', 'bank_transfer'],
+            'all', '' => [],
+            default => [$selectedMethod],
+        };
+        $methodVariantsUpper = array_map('strtoupper', $methodVariants);
 
         // 4. Status Filter
         $selectedStatus = strtoupper((string) $request->input('status', 'all'));
-        if (! in_array($selectedStatus, ['ALL', 'DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'PAID', 'CANCELLED'], true)) {
+        if (! in_array($selectedStatus, ['ALL', 'DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'PAID', 'PARTIAL', 'CANCELLED'], true)) {
             $selectedStatus = 'ALL';
         }
         $selectedStatus = $selectedStatus === 'ALL' ? 'all' : $selectedStatus;
@@ -181,7 +198,7 @@ class TenantExpenseAccountController extends Controller
             if ($selectedType === 'EXPENSE') $vQ->where('type', 'EXPENSE');
             if (in_array($selectedType, ['INCOME', 'DIRECT_INCOME'], true)) $vQ->where('type', 'INCOME');
             if ($selectedCategory !== 'all') $vQ->where('category_id', (int) $selectedCategory);
-            if ($selectedMethod !== 'all') $vQ->where('payment_method', strtoupper($selectedMethod));
+            if (!empty($methodVariantsUpper)) $vQ->whereIn('payment_method', $methodVariantsUpper);
             if ($selectedStatus !== 'all') $vQ->where('status', strtoupper($selectedStatus));
             if ($dateFrom) $vQ->whereDate('transaction_date', '>=', $dateFrom);
             if ($dateTo) $vQ->whereDate('transaction_date', '<=', $dateTo);
@@ -244,8 +261,8 @@ class TenantExpenseAccountController extends Controller
                       });
                 });
             }
-            if ($selectedMethod !== 'all') {
-                $pQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
+            if (!empty($methodVariants)) {
+                $pQ->whereIn(DB::raw('LOWER(payment_method)'), $methodVariants);
             }
             if ($selectedResellerId === 'direct') {
                 $pQ->whereNull('reseller_id')->whereHas('customer', fn ($cq) => $cq->whereNull('reseller_id'));
@@ -366,12 +383,12 @@ class TenantExpenseAccountController extends Controller
 
         // Stream D: Upstream Bandwidth & Carrier Disbursements (COGS Expense)
         $isResellerFiltered = $selectedResellerId !== 'all' && $selectedResellerId !== '' && $selectedResellerId !== 'direct';
-        $needUpstream = in_array($selectedType, ['all', 'EXPENSE']) && ($selectedCategory === 'all') && !$isResellerFiltered;
+        $needUpstream = in_array($selectedType, ['all', 'EXPENSE', 'UPSTREAM_PAYMENT'], true) && ($selectedCategory === 'all') && !$isResellerFiltered;
         if ($needUpstream) {
             $uQ = $this->accountQuery(TenantUpstreamPayment::class, $tenant->id)->with('provider');
             if ($dateFrom) $uQ->whereDate('paid_at', '>=', $dateFrom);
             if ($dateTo) $uQ->whereDate('paid_at', '<=', $dateTo);
-            if ($selectedMethod !== 'all') $uQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
+            if (!empty($methodVariants)) $uQ->whereIn(DB::raw('LOWER(payment_method)'), $methodVariants);
             if ($search) {
                 $uQ->where(function ($q) use ($search) {
                     $q->where('voucher_no', 'like', "%{$search}%")
@@ -410,14 +427,15 @@ class TenantExpenseAccountController extends Controller
         }
 
         // Stream E: Staff Salary Payroll & Advance Disbursements (Auto-Synced Expense)
-        $needStaffPayroll = !$resellerPortal && in_array($selectedType, ['all', 'EXPENSE']) && ($selectedCategory === 'all') && !$isResellerFiltered;
+        $needStaffPayroll = !$resellerPortal && in_array($selectedType, ['all', 'EXPENSE', 'STAFF_SALARY'], true) && ($selectedCategory === 'all') && !$isResellerFiltered;
+        $needStaffAdvance = !$resellerPortal && in_array($selectedType, ['all', 'EXPENSE', 'STAFF_ADVANCE'], true) && ($selectedCategory === 'all') && !$isResellerFiltered;
         if ($needStaffPayroll && Schema::hasTable('tenant_staff_payroll_payments')) {
             $sppQ = TenantStaffPayrollPayment::with(['user', 'payroll'])
                 ->where('tenant_id', $tenant->id)
                 ->where('amount', '>', 0);
             if ($dateFrom) $sppQ->whereDate('payment_date', '>=', $dateFrom);
             if ($dateTo) $sppQ->whereDate('payment_date', '<=', $dateTo);
-            if ($selectedMethod !== 'all') $sppQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
+            if (!empty($methodVariants)) $sppQ->whereIn(DB::raw('LOWER(payment_method)'), $methodVariants);
             if ($search) {
                 $sppQ->where(function ($q) use ($search) {
                     $q->where('voucher_no', 'like', "%{$search}%")
@@ -431,8 +449,8 @@ class TenantExpenseAccountController extends Controller
                 $salaryMonth = $spp->payroll?->salary_month ?? ($dateObj ? $dateObj->format('Y-m') : '');
                 $entries->push((object)[
                     'id' => $spp->id,
-                    'raw_id' => $spp->payroll_id,
-                    'source' => 'staff_payroll',
+                    'raw_id' => $spp->id,
+                    'source' => 'staff_payroll_payment',
                     'voucher_no' => $spp->voucher_no ?: ('SAL-' . $spp->payroll_id),
                     'type' => 'EXPENSE',
                     'category_name' => __('Staff Salary'),
@@ -503,12 +521,12 @@ class TenantExpenseAccountController extends Controller
             }
         }
 
-        if ($needStaffPayroll && Schema::hasTable('tenant_staff_advances')) {
+        if ($needStaffAdvance && Schema::hasTable('tenant_staff_advances')) {
             $saQ = TenantStaffAdvance::with('user')
                 ->where('tenant_id', $tenant->id);
             if ($dateFrom) $saQ->whereDate('advance_date', '>=', $dateFrom);
             if ($dateTo) $saQ->whereDate('advance_date', '<=', $dateTo);
-            if ($selectedMethod !== 'all') $saQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
+            if (!empty($methodVariants)) $saQ->whereIn(DB::raw('LOWER(payment_method)'), $methodVariants);
             if ($search) {
                 $saQ->where(function ($q) use ($search) {
                     $q->where('voucher_no', 'like', "%{$search}%")
@@ -603,6 +621,7 @@ class TenantExpenseAccountController extends Controller
             'vouchers',
             'sortedEntries',
             'allCategories',
+            'filterCategories',
             'allResellers',
             'selectedResellerId',
             'selectedType',
@@ -1030,6 +1049,49 @@ class TenantExpenseAccountController extends Controller
             ]);
         }
 
+        // Case D1: Staff Salary Payroll Installment Payment
+        if ($source === 'staff_payroll_payment') {
+            $spp = TenantStaffPayrollPayment::with(['user', 'payer', 'payroll'])
+                ->where('tenant_id', $tenant->id)
+                ->findOrFail($id);
+
+            return response()->json([
+                'success' => true,
+                'voucher' => [
+                    'id' => $spp->id,
+                    'source' => 'staff_payroll_payment',
+                    'voucher_no' => $spp->voucher_no ?: ('SAL-' . $spp->payroll_id),
+                    'type' => 'EXPENSE',
+                    'type_badge' => ['label' => __('Staff Salary'), 'class' => 'bg-rose-50 text-rose-700 border-rose-200', 'icon' => 'fa-money-check-dollar'],
+                    'category_name' => __('Staff Salary'),
+                    'category_code' => 'PAYROLL',
+                    'title' => __('Salary Payment - :name (:month)', ['name' => $spp->user?->name ?? __('Staff'), 'month' => $spp->payroll?->salary_month ?? '']),
+                    'amount' => (float) $spp->amount,
+                    'payment_method' => strtoupper($spp->payment_method ?: 'CASH'),
+                    'account_name' => __('HRM Payroll'),
+                    'payee_payer' => $spp->user?->name ?? __('Staff'),
+                    'reference_no' => $spp->reference_no ?: ($spp->payroll?->voucher_no ?? '--'),
+                    'transaction_date' => $spp->payment_date ? Carbon::parse($spp->payment_date)->translatedFormat('d M, Y') : '--',
+                    'status' => strtoupper($spp->payroll?->status ?: 'PAID'),
+                    'status_badge' => [
+                        'label' => ($spp->payroll?->status ?? 'paid') === 'paid' ? __('Paid') : __('Partial'),
+                        'class' => ($spp->payroll?->status ?? 'paid') === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200',
+                        'icon' => ($spp->payroll?->status ?? 'paid') === 'paid' ? 'fa-check-circle' : 'fa-clock',
+                    ],
+                    'creator_name' => $spp->payer?->name ?: __('HR / Admin'),
+                    'approver_name' => __('Auto-Synced'),
+                    'notes' => $spp->notes ?: __('Auto-synced from Staff Salary & Payroll module'),
+                    'created_at' => $spp->created_at ? $spp->created_at->translatedFormat('d M, Y h:i A') : '--',
+                ],
+                'tenant' => [
+                    'name' => $tenant->company_name ?? $tenant->name,
+                    'phone' => $tenant->phone ?? '--',
+                    'email' => $tenant->email ?? '--',
+                    'address' => $tenant->address ?? '--',
+                ],
+            ]);
+        }
+
         // Case D: Staff Salary Payroll Payment
         if ($source === 'staff_payroll') {
             $sp = TenantStaffPayroll::with(['user', 'payer'])
@@ -1223,159 +1285,40 @@ class TenantExpenseAccountController extends Controller
      */
     public function exportCsv(Request $request): StreamedResponse
     {
-        if ($this->resellerAccountPortal()) {
-            $entries = $this->expenseReport($request)['sortedEntries'];
+        $entries = $this->expenseReport($request)['sortedEntries'];
+        $fileName = 'income_expense_' . now()->format('Ymd_His') . '.csv';
 
-            return response()->streamDownload(function () use ($entries) {
-                $file = fopen('php://output', 'w');
-                fputcsv($file, [__('Voucher No'), __('Date'), __('Type'), __('Category'), __('Description'), __('Amount'), __('Payment Method'), __('Status')]);
-                foreach ($entries as $entry) {
-                    fputcsv($file, [$entry->voucher_no, $entry->transaction_date, $entry->type, $entry->category_name,
-                        $entry->title, $entry->amount, $entry->payment_method, $entry->status]);
-                }
-                fclose($file);
-            }, 'income_expense_' . now()->format('Ymd_His') . '.csv');
-        }
-
-        $tenant = $this->getTenant();
-
-        $query = $this->accountQuery(TenantExpenseTransaction::class, $tenant->id)
-            ->with(['category', 'creator', 'approver']);
-
-        $type = $request->input('type');
-        if (!empty($type) && $type !== 'all' && in_array(strtoupper($type), ['EXPENSE', 'INCOME'])) {
-            $query->where('type', strtoupper($type));
-        }
-
-        $categoryId = $request->input('category_id');
-        if (!empty($categoryId) && $categoryId !== 'all') {
-            $query->where('category_id', (int) $categoryId);
-        }
-
-        $method = $request->input('method', $request->input('payment_method'));
-        if (!empty($method) && $method !== 'all') {
-            $query->where('payment_method', strtoupper($method));
-        }
-
-        $status = strtoupper((string) $request->input('status', 'all'));
-        if ($status !== 'ALL' && in_array($status, ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'PAID', 'CANCELLED'], true)) {
-            $query->where('status', $status);
-        }
-
-        $resellerId = $request->input('reseller_id', 'all');
-        if ($resellerId === 'direct') {
-            $query->whereNull('reseller_id');
-        } elseif ($resellerId !== 'all' && $resellerId !== '' && ctype_digit((string) $resellerId)) {
-            $query->where('reseller_id', (int) $resellerId);
-        }
-
-        $search = trim((string) $request->input('search', ''));
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('voucher_no', 'like', "%{$search}%")
-                    ->orWhere('title', 'like', "%{$search}%")
-                    ->orWhere('payee_payer', 'like', "%{$search}%")
-                    ->orWhere('reference_no', 'like', "%{$search}%")
-                    ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$search}%"));
-            });
-        }
-
-        $period = $request->input('period', '');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
-        $selectedMonthNum = $request->has('month') ? (string) $request->input('month') : '';
-        $selectedYear = $request->has('year') ? (string) $request->input('year') : '';
-
-        if (!empty($dateFrom) || !empty($dateTo)) {
-            // Use explicit date range
-        } elseif (!empty($period) && $period !== 'custom' && $period !== 'all') {
-            switch ($period) {
-                case 'today':
-                    $dateFrom = Carbon::today()->toDateString();
-                    $dateTo = Carbon::today()->toDateString();
-                    break;
-                case 'yesterday':
-                    $dateFrom = Carbon::yesterday()->toDateString();
-                    $dateTo = Carbon::yesterday()->toDateString();
-                    break;
-                case 'this_week':
-                    $dateFrom = Carbon::now()->startOfWeek()->toDateString();
-                    $dateTo = Carbon::now()->endOfWeek()->toDateString();
-                    break;
-                case 'this_month':
-                    $dateFrom = Carbon::now()->startOfMonth()->toDateString();
-                    $dateTo = Carbon::now()->endOfMonth()->toDateString();
-                    break;
-                case 'last_month':
-                    $dateFrom = Carbon::now()->subMonthNoOverflow()->startOfMonth()->toDateString();
-                    $dateTo = Carbon::now()->subMonthNoOverflow()->endOfMonth()->toDateString();
-                    break;
-            }
-        } elseif ($selectedYear !== '' && $selectedYear !== 'all' && $selectedMonthNum !== '' && $selectedMonthNum !== 'all') {
-            try {
-                $monthCarbon = Carbon::createFromDate((int) $selectedYear, (int) $selectedMonthNum, 1);
-                $dateFrom = $monthCarbon->copy()->startOfMonth()->toDateString();
-                $dateTo = $monthCarbon->copy()->endOfMonth()->toDateString();
-            } catch (\Throwable) {}
-        } elseif ($selectedYear !== '' && $selectedYear !== 'all' && $selectedMonthNum === 'all') {
-            try {
-                $yearCarbon = Carbon::createFromDate((int) $selectedYear, 1, 1);
-                $dateFrom = $yearCarbon->copy()->startOfYear()->toDateString();
-                $dateTo = $yearCarbon->copy()->endOfYear()->toDateString();
-            } catch (\Throwable) {}
-        }
-
-        if ($dateFrom) $query->whereDate('transaction_date', '>=', $dateFrom);
-        if ($dateTo) $query->whereDate('transaction_date', '<=', $dateTo);
-
-        $vouchers = $query->orderBy('transaction_date', 'desc')->get();
-        $fileName = 'income_expense_vouchers_' . date('Y_m_d_His') . '.csv';
-        $currency = $tenant->currency_symbol ?? '৳';
-
-        return response()->streamDownload(function () use ($vouchers, $currency) {
-            $handle = fopen('php://output', 'w');
-            fputcsv($handle, [
+        return response()->streamDownload(function () use ($entries): void {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, [
                 __('Voucher No'),
+                __('Entry Date'),
+                __('Expense Date'),
+                __('Source'),
                 __('Type'),
-                __('Date'),
                 __('Category'),
-                __('Account / Head'),
-                __('Description / Title'),
-                __('Payee / Payer'),
-                __('Amount (:currency)', ['currency' => $currency]),
+                __('Description'),
+                __('Amount'),
                 __('Payment Method'),
-                __('Account Name'),
-                __('Reference No'),
                 __('Status'),
-                __('Created By'),
-                __('Approved By'),
-                __('Notes'),
             ]);
-
-            foreach ($vouchers as $v) {
-                fputcsv($handle, [
-                    $v->voucher_no,
-                    $v->type === 'INCOME' ? __('Income') : __('Expense'),
-                    $v->transaction_date ? Carbon::parse($v->transaction_date)->format('Y-m-d') : '',
-                    $v->category?->name ?? __('General'),
-                    $v->category?->code ?? '',
-                    $v->title,
-                    $v->payee_payer ?? '',
-                    $v->amount,
-                    $v->payment_method,
-                    $v->account_name ?? '',
-                    $v->reference_no ?? '',
-                    $v->status,
-                    $v->creator?->name ?? __('System'),
-                    $v->approver?->name ?? '',
-                    $v->notes ?? '',
+            foreach ($entries as $entry) {
+                fputcsv($file, [
+                    $entry->voucher_no,
+                    $entry->created_at_formatted ?? ($entry->original?->created_at?->format('Y-m-d H:i') ?? ''),
+                    $entry->transaction_date,
+                    $entry->source,
+                    $entry->type,
+                    $entry->category_name,
+                    $entry->title,
+                    $entry->amount,
+                    $entry->payment_method,
+                    $entry->status,
                 ]);
             }
-
-            fclose($handle);
+            fclose($file);
         }, $fileName, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 
