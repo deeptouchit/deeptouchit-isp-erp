@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\TenantActivityLog;
 use App\Models\TenantStaffAdvance;
 use App\Models\TenantStaffPayroll;
+use App\Models\TenantStaffPayrollPayment;
 use App\Models\TenantStaffSalaryProfile;
 use App\Models\User;
 use Carbon\Carbon;
@@ -60,7 +61,7 @@ class TenantStaffPayrollController extends Controller
 
         $pendingAdvancesByUser = TenantStaffAdvance::where('tenant_id', $tenant->id)
             ->where('status', 'pending')
-            ->selectRaw('user_id, SUM(amount) as total_advance')
+            ->selectRaw('user_id, SUM(GREATEST(0, amount - deducted_amount)) as total_advance')
             ->groupBy('user_id')
             ->pluck('total_advance', 'user_id');
 
@@ -91,7 +92,7 @@ class TenantStaffPayrollController extends Controller
             'total_paid' => (float) $allMonthPayrolls->sum('paid_amount'),
             'total_due' => (float) $allMonthPayrolls->sum('due_amount'),
             'total_advance_deducted' => (float) $allMonthPayrolls->sum('advance_deduction'),
-            'pending_advances' => (float) TenantStaffAdvance::where('tenant_id', $tenant->id)->where('status', 'pending')->sum('amount'),
+            'pending_advances' => (float) TenantStaffAdvance::where('tenant_id', $tenant->id)->where('status', 'pending')->selectRaw('SUM(GREATEST(0, amount - deducted_amount)) as total')->value('total'),
         ];
 
         $recentAdvances = TenantStaffAdvance::with(['user:id,name,designation', 'creator:id,name'])
@@ -165,6 +166,8 @@ class TenantStaffPayrollController extends Controller
         $created = 0;
 
         DB::transaction(function () use ($tenant, $month, $staffMembers, $profiles, &$created): void {
+            Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+
             foreach ($staffMembers as $staff) {
                 $profile = $profiles->get($staff->id);
                 if (! $profile) {
@@ -187,12 +190,30 @@ class TenantStaffPayrollController extends Controller
                 $pendingAdvances = TenantStaffAdvance::where('tenant_id', $tenant->id)
                     ->where('user_id', $staff->id)
                     ->where('status', 'pending')
+                    ->orderBy('advance_date')
+                    ->orderBy('id')
                     ->lockForUpdate()
                     ->get();
 
-                $advanceTotal = (float) $pendingAdvances->sum('amount');
-                $advanceDeduction = min($gross, $advanceTotal);
-                $netPayable = max(0, $gross - $advanceDeduction);
+                $remainingCapacity = $gross;
+                $advanceDeduction = 0.0;
+                $deductionPlan = [];
+
+                foreach ($pendingAdvances as $adv) {
+                    if ($remainingCapacity <= 0.009) {
+                        break;
+                    }
+                    $advRemaining = max(0.0, round((float) $adv->amount - (float) ($adv->deducted_amount ?? 0), 2));
+                    if ($advRemaining <= 0.009) {
+                        continue;
+                    }
+                    $take = min($advRemaining, $remainingCapacity);
+                    $advanceDeduction = round($advanceDeduction + $take, 2);
+                    $remainingCapacity = round($remainingCapacity - $take, 2);
+                    $deductionPlan[] = ['advance' => $adv, 'take' => $take];
+                }
+
+                $netPayable = max(0, round($gross - $advanceDeduction, 2));
 
                 $payroll = TenantStaffPayroll::create([
                     'tenant_id' => $tenant->id,
@@ -213,9 +234,15 @@ class TenantStaffPayrollController extends Controller
                     'paid_by' => $netPayable <= 0 ? Auth::id() : null,
                 ]);
 
-                if ($advanceDeduction > 0 && $advanceTotal <= $gross) {
-                    TenantStaffAdvance::whereIn('id', $pendingAdvances->pluck('id'))
-                        ->update(['status' => 'deducted', 'deducted_payroll_id' => $payroll->id]);
+                foreach ($deductionPlan as $row) {
+                    $adv = $row['advance'];
+                    $newDeducted = round((float) ($adv->deducted_amount ?? 0) + $row['take'], 2);
+                    $isFullyDeducted = $newDeducted + 0.009 >= (float) $adv->amount;
+                    $adv->update([
+                        'deducted_amount' => min((float) $adv->amount, $newDeducted),
+                        'status' => $isFullyDeducted ? 'deducted' : 'pending',
+                        'deducted_payroll_id' => $payroll->id,
+                    ]);
                 }
 
                 $created++;
@@ -247,18 +274,27 @@ class TenantStaffPayrollController extends Controller
         ]);
 
         $staff = $this->eligibleStaffQuery($tenant->id)->findOrFail($validated['user_id']);
+        if ($staff->status !== 'active') {
+            $err = __('Cannot issue advance to an inactive staff member.');
+            return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
+        }
 
-        $advance = TenantStaffAdvance::create([
-            'tenant_id' => $tenant->id,
-            'user_id' => $staff->id,
-            'voucher_no' => TenantStaffAdvance::generateVoucherNo($tenant->id),
-            'amount' => $validated['amount'],
-            'advance_date' => $validated['advance_date'],
-            'payment_method' => $validated['payment_method'],
-            'reason' => $validated['reason'] ?? null,
-            'status' => 'pending',
-            'created_by' => Auth::id(),
-        ]);
+        $advance = DB::transaction(function () use ($tenant, $staff, $validated) {
+            Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+
+            return TenantStaffAdvance::create([
+                'tenant_id' => $tenant->id,
+                'user_id' => $staff->id,
+                'voucher_no' => TenantStaffAdvance::generateVoucherNo($tenant->id),
+                'amount' => $validated['amount'],
+                'deducted_amount' => 0,
+                'advance_date' => $validated['advance_date'],
+                'payment_method' => $validated['payment_method'],
+                'reason' => $validated['reason'] ?? null,
+                'status' => 'pending',
+                'created_by' => Auth::id(),
+            ]);
+        });
 
         $this->logActivity($tenant->id, 'staff_advance_issued', "Issued advance {$advance->voucher_no} ({$advance->amount}) to {$staff->name}", $request);
 
@@ -282,7 +318,7 @@ class TenantStaffPayrollController extends Controller
         ]);
 
         $advance = TenantStaffAdvance::where('tenant_id', $tenant->id)->findOrFail($id);
-        if ($advance->status === 'deducted') {
+        if ($advance->status === 'deducted' || (float) ($advance->deducted_amount ?? 0) > 0) {
             $err = __('Cannot edit an advance that has already been deducted from payroll.');
             return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
         }
@@ -307,7 +343,7 @@ class TenantStaffPayrollController extends Controller
     {
         $tenant = $this->getTenant();
         $advance = TenantStaffAdvance::where('tenant_id', $tenant->id)->findOrFail($id);
-        if ($advance->status === 'deducted') {
+        if ($advance->status === 'deducted' || (float) ($advance->deducted_amount ?? 0) > 0) {
             $err = __('Cannot delete an advance that has already been deducted from payroll.');
             return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
         }
@@ -333,6 +369,7 @@ class TenantStaffPayrollController extends Controller
             'advance_deduction' => 'nullable|numeric|min:0',
             'other_deduction' => 'nullable|numeric|min:0',
             'paid_amount' => 'nullable|numeric|min:0',
+            'payment_date' => 'nullable|date',
             'payment_method' => 'required|in:CASH,BKASH,NAGAD,BANK',
             'notes' => 'nullable|string|max:500',
         ]);
@@ -353,30 +390,55 @@ class TenantStaffPayrollController extends Controller
         $bonus = (float) ($validated['commission_bonus'] ?? 0);
         $advDeduct = (float) ($validated['advance_deduction'] ?? 0);
         $otherDeduct = (float) ($validated['other_deduction'] ?? 0);
-        $net = max(0, $basic + $allowance + $bonus - $advDeduct - $otherDeduct);
-        $paid = min($net, (float) ($validated['paid_amount'] ?? 0));
-        $due = max(0, $net - $paid);
+        $net = max(0, round($basic + $allowance + $bonus - $advDeduct - $otherDeduct, 2));
+        $paid = round((float) ($validated['paid_amount'] ?? 0), 2);
+        if ($paid > $net + 0.009) {
+            $err = __('Paid amount cannot exceed net payable amount.');
+            return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err, 'errors' => ['paid_amount' => [$err]]], 422) : back()->withErrors(['paid_amount' => $err])->withInput();
+        }
+        $due = max(0, round($net - $paid, 2));
         $status = $due <= 0.009 ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid');
+        $paymentDate = $validated['payment_date'] ?? Carbon::today()->toDateString();
 
-        $payroll = TenantStaffPayroll::create([
-            'tenant_id' => $tenant->id,
-            'user_id' => $staff->id,
-            'salary_month' => $validated['salary_month'],
-            'voucher_no' => TenantStaffPayroll::generateVoucherNo($tenant->id),
-            'basic_salary' => $basic,
-            'allowance' => $allowance,
-            'commission_bonus' => $bonus,
-            'advance_deduction' => $advDeduct,
-            'other_deduction' => $otherDeduct,
-            'net_payable' => $net,
-            'paid_amount' => $paid,
-            'due_amount' => $due,
-            'payment_method' => $validated['payment_method'],
-            'status' => $status,
-            'paid_at' => $paid > 0 ? now() : null,
-            'paid_by' => $paid > 0 ? Auth::id() : null,
-            'notes' => $validated['notes'] ?? null,
-        ]);
+        $payroll = DB::transaction(function () use ($tenant, $staff, $validated, $basic, $allowance, $bonus, $advDeduct, $otherDeduct, $net, $paid, $due, $status, $paymentDate) {
+            Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+
+            $payroll = TenantStaffPayroll::create([
+                'tenant_id' => $tenant->id,
+                'user_id' => $staff->id,
+                'salary_month' => $validated['salary_month'],
+                'voucher_no' => TenantStaffPayroll::generateVoucherNo($tenant->id),
+                'basic_salary' => $basic,
+                'allowance' => $allowance,
+                'commission_bonus' => $bonus,
+                'advance_deduction' => $advDeduct,
+                'other_deduction' => $otherDeduct,
+                'net_payable' => $net,
+                'paid_amount' => $paid,
+                'due_amount' => $due,
+                'payment_method' => $validated['payment_method'],
+                'status' => $status,
+                'paid_at' => $paid > 0 ? Carbon::parse($paymentDate) : null,
+                'paid_by' => $paid > 0 ? Auth::id() : null,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            if ($paid > 0) {
+                TenantStaffPayrollPayment::create([
+                    'tenant_id' => $tenant->id,
+                    'payroll_id' => $payroll->id,
+                    'user_id' => $staff->id,
+                    'voucher_no' => TenantStaffPayrollPayment::generateVoucherNo($tenant->id, $payroll->voucher_no),
+                    'amount' => $paid,
+                    'payment_date' => $paymentDate,
+                    'payment_method' => $validated['payment_method'],
+                    'notes' => $validated['notes'] ?? null,
+                    'paid_by' => Auth::id(),
+                ]);
+            }
+
+            return $payroll;
+        });
 
         $this->logActivity($tenant->id, 'staff_payroll_created', "Manually created payroll {$payroll->voucher_no} for {$staff->name} ({$validated['salary_month']})", $request);
 
@@ -405,9 +467,14 @@ class TenantStaffPayrollController extends Controller
         $bonus = (float) ($validated['commission_bonus'] ?? 0);
         $advDeduct = (float) ($validated['advance_deduction'] ?? 0);
         $otherDeduct = (float) ($validated['other_deduction'] ?? 0);
-        $net = max(0, $basic + $allowance + $bonus - $advDeduct - $otherDeduct);
-        $paid = min($net, (float) ($validated['paid_amount'] ?? $payroll->paid_amount));
-        $due = max(0, $net - $paid);
+        $net = max(0, round($basic + $allowance + $bonus - $advDeduct - $otherDeduct, 2));
+        $alreadyPaid = round((float) $payroll->paid_amount, 2);
+        if ($alreadyPaid > 0 && $net + 0.009 < $alreadyPaid) {
+            $err = __('Net payable cannot be reduced below the already paid amount.');
+            return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
+        }
+        $paid = $alreadyPaid;
+        $due = max(0, round($net - $paid, 2));
         $status = $due <= 0.009 ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid');
 
         $payroll->update([
@@ -436,12 +503,16 @@ class TenantStaffPayrollController extends Controller
     {
         $tenant = $this->getTenant();
         $payroll = TenantStaffPayroll::where('tenant_id', $tenant->id)->findOrFail($id);
+        if ((float) $payroll->paid_amount > 0) {
+            $err = __('Cannot delete a payroll sheet that already has payments recorded.');
+            return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
+        }
 
         DB::transaction(function () use ($tenant, $payroll): void {
             // Restore any advances linked to this payroll back to pending
             TenantStaffAdvance::where('tenant_id', $tenant->id)
                 ->where('deducted_payroll_id', $payroll->id)
-                ->update(['status' => 'pending', 'deducted_payroll_id' => null]);
+                ->update(['status' => 'pending', 'deducted_amount' => 0, 'deducted_payroll_id' => null]);
 
             $payroll->delete();
         });
@@ -457,11 +528,15 @@ class TenantStaffPayrollController extends Controller
         $tenant = $this->getTenant();
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0.01',
+            'payment_date' => 'nullable|date',
             'payment_method' => 'required|in:CASH,BKASH,NAGAD,BANK',
+            'reference_no' => 'nullable|string|max:100',
             'commission_bonus' => 'nullable|numeric|min:0',
             'other_deduction' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string|max:500',
         ]);
+
+        $paymentDate = $validated['payment_date'] ?? Carbon::today()->toDateString();
 
         DB::beginTransaction();
         try {
@@ -473,11 +548,34 @@ class TenantStaffPayrollController extends Controller
             $commissionBonus = isset($validated['commission_bonus']) ? (float) $validated['commission_bonus'] : (float) $payroll->commission_bonus;
             $otherDeduction = isset($validated['other_deduction']) ? (float) $validated['other_deduction'] : (float) $payroll->other_deduction;
 
-            $netPayable = max(0, (float) $payroll->basic_salary + (float) $payroll->allowance + $commissionBonus - (float) $payroll->advance_deduction - $otherDeduction);
-            $newPaid = min($netPayable, (float) $payroll->paid_amount + (float) $validated['amount']);
-            $newDue = max(0, $netPayable - $newPaid);
+            $netPayable = max(0, round((float) $payroll->basic_salary + (float) $payroll->allowance + $commissionBonus - (float) $payroll->advance_deduction - $otherDeduction, 2));
+            $currentDue = max(0, round($netPayable - (float) $payroll->paid_amount, 2));
+            $payAmount = round((float) $validated['amount'], 2);
 
+            if ($payAmount > $currentDue + 0.009) {
+                DB::rollBack();
+                $err = __('Payment amount cannot exceed the due amount (:due).', ['due' => number_format($currentDue, 2)]);
+                return $request->wantsJson()
+                    ? response()->json(['success' => false, 'message' => $err, 'errors' => ['amount' => [$err]]], 422)
+                    : back()->withErrors(['amount' => $err])->withInput();
+            }
+
+            $newPaid = round((float) $payroll->paid_amount + $payAmount, 2);
+            $newDue = max(0, round($netPayable - $newPaid, 2));
             $status = $newDue <= 0.009 ? 'paid' : ($newPaid > 0 ? 'partial' : 'unpaid');
+
+            $payment = TenantStaffPayrollPayment::create([
+                'tenant_id' => $tenant->id,
+                'payroll_id' => $payroll->id,
+                'user_id' => $payroll->user_id,
+                'voucher_no' => TenantStaffPayrollPayment::generateVoucherNo($tenant->id, $payroll->voucher_no),
+                'amount' => $payAmount,
+                'payment_date' => $paymentDate,
+                'payment_method' => $validated['payment_method'],
+                'reference_no' => $validated['reference_no'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+                'paid_by' => Auth::id(),
+            ]);
 
             $payroll->update([
                 'commission_bonus' => $commissionBonus,
@@ -487,18 +585,18 @@ class TenantStaffPayrollController extends Controller
                 'due_amount' => $newDue,
                 'payment_method' => $validated['payment_method'],
                 'status' => $status,
-                'paid_at' => now(),
+                'paid_at' => Carbon::parse($paymentDate),
                 'paid_by' => Auth::id(),
                 'notes' => $validated['notes'] ?? $payroll->notes,
             ]);
 
-            $this->logActivity($tenant->id, 'staff_salary_paid', "Paid {$validated['amount']} on payroll {$payroll->voucher_no} ({$payroll->user?->name})", $request);
+            $this->logActivity($tenant->id, 'staff_salary_paid', "Paid {$payAmount} ({$payment->voucher_no}) on payroll {$payroll->voucher_no} ({$payroll->user?->name})", $request);
 
             DB::commit();
 
-            $msg = __('Salary payment recorded for :name (:voucher).', ['name' => $payroll->user?->name ?? __('Staff'), 'voucher' => $payroll->voucher_no]);
+            $msg = __('Salary payment recorded for :name (:voucher).', ['name' => $payroll->user?->name ?? __('Staff'), 'voucher' => $payment->voucher_no]);
             if ($request->wantsJson()) {
-                return response()->json(['success' => true, 'message' => $msg, 'payroll' => $payroll->fresh()]);
+                return response()->json(['success' => true, 'message' => $msg, 'payroll' => $payroll->fresh('payments'), 'payment' => $payment]);
             }
 
             return back()->with('success', $msg);
@@ -515,7 +613,7 @@ class TenantStaffPayrollController extends Controller
     public function payslip(int $id): View
     {
         $tenant = $this->getTenant();
-        $payroll = TenantStaffPayroll::with(['user', 'payer'])
+        $payroll = TenantStaffPayroll::with(['user', 'payer', 'payments.payer'])
             ->where('tenant_id', $tenant->id)
             ->findOrFail($id);
 

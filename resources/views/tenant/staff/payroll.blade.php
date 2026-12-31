@@ -589,6 +589,16 @@
                         </select>
                     </div>
                 </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Payment Date') }} <span class="text-rose-500">*</span></label>
+                        <input type="date" name="payment_date" x-model="payForm.payment_date" required class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Reference No') }}</label>
+                        <input type="text" name="reference_no" x-model="payForm.reference_no" placeholder="{{ __('Optional') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 font-mono">
+                    </div>
+                </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Notes') }}</label>
                     <input type="text" name="notes" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
@@ -618,7 +628,7 @@ function staffPayrollManager() {
         profileForm: { user_id: '', name: '', basic_salary: '', monthly_allowance: 0, joining_date: '', payment_method: 'CASH', payment_account: '' },
         advanceForm: { id: '', user_id: '', amount: '', advance_date: '{{ date('Y-m-d') }}', payment_method: 'CASH', reason: '' },
         payrollForm: { id: '', user_id: '', name: '', salary_month: '{{ $selectedMonth }}', basic_salary: 0, allowance: 0, commission_bonus: 0, advance_deduction: 0, other_deduction: 0, paid_amount: 0, payment_method: 'CASH', notes: '' },
-        payForm: { id: '', name: '', amount: '', bonus: 0, deduction: 0, method: 'CASH' },
+        payForm: { id: '', name: '', amount: '', payment_date: '{{ date('Y-m-d') }}', reference_no: '', bonus: 0, deduction: 0, method: 'CASH' },
         switchTab(tab) {
             this.closeActionMenu();
             this.activeTab = tab;
@@ -669,7 +679,7 @@ function staffPayrollManager() {
             this.payrollModal = true;
         },
         openPayModal(data) {
-            this.payForm = { id: data.id, name: data.name, amount: data.due, bonus: data.bonus || 0, deduction: data.deduction || 0, method: data.method || 'CASH' };
+            this.payForm = { id: data.id, name: data.name, amount: data.due, payment_date: '{{ date('Y-m-d') }}', reference_no: '', bonus: data.bonus || 0, deduction: data.deduction || 0, method: data.method || 'CASH' };
             this.payModal = true;
         }
     };

@@ -11,6 +11,7 @@ use App\Models\TenantReseller;
 use App\Models\TenantResellerInvoice;
 use App\Models\TenantStaffAdvance;
 use App\Models\TenantStaffPayroll;
+use App\Models\TenantStaffPayrollPayment;
 use App\Models\TenantUpstreamPayment;
 use App\Models\TenantActivityLog;
 use App\Models\User;
@@ -410,7 +411,47 @@ class TenantExpenseAccountController extends Controller
 
         // Stream E: Staff Salary Payroll & Advance Disbursements (Auto-Synced Expense)
         $needStaffPayroll = !$resellerPortal && in_array($selectedType, ['all', 'EXPENSE']) && ($selectedCategory === 'all') && !$isResellerFiltered;
-        if ($needStaffPayroll && Schema::hasTable('tenant_staff_payrolls')) {
+        if ($needStaffPayroll && Schema::hasTable('tenant_staff_payroll_payments')) {
+            $sppQ = TenantStaffPayrollPayment::with(['user', 'payroll'])
+                ->where('tenant_id', $tenant->id)
+                ->where('amount', '>', 0);
+            if ($dateFrom) $sppQ->whereDate('payment_date', '>=', $dateFrom);
+            if ($dateTo) $sppQ->whereDate('payment_date', '<=', $dateTo);
+            if ($selectedMethod !== 'all') $sppQ->whereRaw('LOWER(payment_method) = ?', [strtolower($selectedMethod)]);
+            if ($search) {
+                $sppQ->where(function ($q) use ($search) {
+                    $q->where('voucher_no', 'like', "%{$search}%")
+                        ->orWhere('reference_no', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+                });
+            }
+
+            foreach ($sppQ->get() as $spp) {
+                $dateObj = $spp->payment_date ? Carbon::parse($spp->payment_date) : $spp->created_at;
+                $salaryMonth = $spp->payroll?->salary_month ?? ($dateObj ? $dateObj->format('Y-m') : '');
+                $entries->push((object)[
+                    'id' => $spp->id,
+                    'raw_id' => $spp->payroll_id,
+                    'source' => 'staff_payroll',
+                    'voucher_no' => $spp->voucher_no ?: ('SAL-' . $spp->payroll_id),
+                    'type' => 'EXPENSE',
+                    'category_name' => __('Staff Salary'),
+                    'title' => __('Salary Payment - :name (:month)', ['name' => $spp->user?->name ?? __('Staff'), 'month' => $salaryMonth]),
+                    'amount' => (float) $spp->amount,
+                    'payment_method' => strtoupper($spp->payment_method ?: 'CASH'),
+                    'status' => strtoupper($spp->payroll?->status ?: 'PAID'),
+                    'status_badge' => [
+                        'label' => ($spp->payroll?->status ?? 'paid') === 'paid' ? __('Paid') : __('Partial'),
+                        'class' => ($spp->payroll?->status ?? 'paid') === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200',
+                        'icon' => ($spp->payroll?->status ?? 'paid') === 'paid' ? 'fa-check-circle' : 'fa-clock',
+                    ],
+                    'transaction_date' => $dateObj ? $dateObj->format('Y-m-d') : null,
+                    'sort_timestamp' => $spp->created_at ? $spp->created_at->timestamp : ($dateObj ? $dateObj->timestamp : 0),
+                    'is_voucher' => false,
+                    'original' => $spp,
+                ]);
+            }
+        } elseif ($needStaffPayroll && Schema::hasTable('tenant_staff_payrolls')) {
             $spQ = TenantStaffPayroll::with('user')
                 ->where('tenant_id', $tenant->id)
                 ->where('paid_amount', '>', 0);

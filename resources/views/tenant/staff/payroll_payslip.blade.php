@@ -57,6 +57,30 @@
                 <tr class="total"><td>{{ __('Due Amount') }}</td><td class="right">@currency($payroll->due_amount)</td></tr>
             </tbody>
         </table>
+        @if($payroll->relationLoaded('payments') && $payroll->payments->count() > 0)
+            <table style="margin-top:16px;">
+                <thead>
+                    <tr>
+                        <th>{{ __('Date') }}</th>
+                        <th>{{ __('Voucher') }}</th>
+                        <th>{{ __('Method') }}</th>
+                        <th>{{ __('Reference') }}</th>
+                        <th class="right">{{ __('Amount') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($payroll->payments as $pmt)
+                        <tr>
+                            <td>{{ $pmt->payment_date?->format('d M Y') }}</td>
+                            <td style="font-family:monospace;">{{ $pmt->voucher_no }}</td>
+                            <td>{{ $pmt->payment_method }}</td>
+                            <td>{{ $pmt->reference_no ?: '-' }}</td>
+                            <td class="right">@currency($pmt->amount)</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
         <div class="sign">
             <div>{{ __('Prepared By') }} ({{ $payroll->payer?->name ?? '-' }})</div>
             <div>{{ __('Employee Signature') }}</div>

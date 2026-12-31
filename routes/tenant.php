@@ -412,19 +412,25 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::get('/commissions', [TenantStaffCommissionController::class, 'commissions'])->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions');
         Route::get('/commissions/{id}/print', [TenantStaffCommissionController::class, 'printCommissionStatement'])->whereNumber('id')->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions.print');
 
-        Route::middleware('permission:staff.access,staff.edit')->prefix('payroll')->name('payroll.')->group(function () {
-            Route::controller(TenantStaffPayrollController::class)->group(function () {
+        Route::prefix('payroll')->name('payroll.')->controller(TenantStaffPayrollController::class)->group(function () {
+            Route::middleware('permission:staff.access,staff.view,staff.edit')->group(function () {
                 Route::get('/', 'index')->name('index');
+                Route::get('/{id}/payslip', 'payslip')->whereNumber('id')->name('payslip');
+            });
+            Route::middleware('permission:staff.edit')->group(function () {
                 Route::post('/profile', 'saveSalaryProfile')->name('profile');
                 Route::post('/generate', 'generate')->name('generate');
                 Route::post('/store', 'storePayroll')->name('store');
                 Route::put('/{id}', 'updatePayroll')->whereNumber('id')->name('update');
-                Route::delete('/{id}', 'destroyPayroll')->whereNumber('id')->name('destroy');
                 Route::post('/advance', 'storeAdvance')->name('advance');
                 Route::put('/advance/{id}', 'updateAdvance')->whereNumber('id')->name('advance.update');
-                Route::delete('/advance/{id}', 'destroyAdvance')->whereNumber('id')->name('advance.destroy');
+            });
+            Route::middleware('permission:staff.edit,billing.expenses_create')->group(function () {
                 Route::post('/{id}/pay', 'pay')->whereNumber('id')->name('pay');
-                Route::get('/{id}/payslip', 'payslip')->whereNumber('id')->name('payslip');
+            });
+            Route::middleware('permission:staff.edit,staff.delete')->group(function () {
+                Route::delete('/{id}', 'destroyPayroll')->whereNumber('id')->name('destroy');
+                Route::delete('/advance/{id}', 'destroyAdvance')->whereNumber('id')->name('advance.destroy');
             });
         });
 
