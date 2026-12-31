@@ -13,7 +13,11 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Salary & Payroll') }}</h1>
         </div>
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <a href="{{ route('tenant.staff.payroll.export', ['month' => $selectedMonth, 'status' => $statusFilter, 'search' => $search]) }}" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-md text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
+                <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
+                <span>{{ __('Export CSV') }}</span>
+            </a>
             <button type="button" @click="openAdvanceModal()" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-md text-[11px] sm:text-xs font-semibold transition whitespace-nowrap cursor-pointer">
                 <i class="fas fa-hand-holding-dollar text-[11px]"></i>
                 <span>{{ __('Give Advance') }}</span>
@@ -22,7 +26,7 @@
                 <i class="fas fa-plus text-[11px]"></i>
                 <span>{{ __('Add Payroll') }}</span>
             </button>
-            <form method="POST" action="{{ route('tenant.staff.payroll.generate') }}" class="m-0">
+            <form x-ref="generateForm" method="POST" action="{{ route('tenant.staff.payroll.generate') }}" @submit.prevent="confirmGenerate()" class="m-0">
                 @csrf
                 <input type="hidden" name="salary_month" value="{{ $selectedMonth }}">
                 <button type="submit" class="w-full h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
@@ -32,6 +36,14 @@
             </form>
         </div>
     </div>
+
+    @if($errors->any())
+        <div class="bg-rose-50 border border-rose-200 text-rose-700 rounded-md px-3 py-2 text-xs space-y-0.5">
+            @foreach($errors->all() as $err)
+                <div><i class="fas fa-circle-exclamation mr-1"></i> {{ $err }}</div>
+            @endforeach
+        </div>
+    @endif
 
     {{-- 2. KPI Strip (6 Compact Cards) --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
@@ -87,7 +99,7 @@
                 class="flex-1 sm:flex-initial h-[32px] px-3 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer">
             <i class="fas fa-file-invoice-dollar text-[11px]"></i>
             <span>{{ __('Monthly Payroll Sheet') }}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono" :class="activeTab === 'payroll' ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'">{{ $payrolls->count() }}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono" :class="activeTab === 'payroll' ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'">{{ $payrolls->total() }}</span>
         </button>
         <button type="button"
                 @click="switchTab('setup')"
@@ -103,7 +115,7 @@
                 class="flex-1 sm:flex-initial h-[32px] px-3 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer">
             <i class="fas fa-hand-holding-dollar text-[11px]"></i>
             <span>{{ __('Recent Staff Advances') }}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono" :class="activeTab === 'advances' ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'">{{ $recentAdvances->count() }}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono" :class="activeTab === 'advances' ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'">{{ $recentAdvances->total() }}</span>
         </button>
     </div>
 
@@ -118,6 +130,11 @@
                 <option value="unpaid" {{ $statusFilter === 'unpaid' ? 'selected' : '' }}>{{ __('Unpaid') }}</option>
                 <option value="partial" {{ $statusFilter === 'partial' ? 'selected' : '' }}>{{ __('Partial') }}</option>
                 <option value="paid" {{ $statusFilter === 'paid' ? 'selected' : '' }}>{{ __('Paid') }}</option>
+            </select>
+            <select name="per_page" onchange="this.form.submit()" class="h-[34px] sm:w-28 bg-slate-50 border border-slate-200 rounded-md px-2 text-xs focus:bg-white focus:border-cyan-500 focus:outline-none">
+                @foreach([15, 20, 50, 100] as $pp)
+                    <option value="{{ $pp }}" {{ ($perPage ?? 20) == $pp ? 'selected' : '' }}>{{ $pp }} / {{ __('page') }}</option>
+                @endforeach
             </select>
             <div class="flex items-center gap-1.5">
                 <button type="submit" class="h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md text-xs font-semibold transition whitespace-nowrap cursor-pointer">{{ __('Filter') }}</button>
@@ -198,6 +215,11 @@
                     </tbody>
                 </table>
             </div>
+            @if($payrolls->hasPages())
+                <div class="px-3 py-2 border-t border-slate-200 bg-slate-50/60">
+                    {{ $payrolls->links() }}
+                </div>
+            @endif
         </div>
     </div>
 
@@ -213,6 +235,7 @@
                         <th class="text-center">{{ __('Allowance') }}</th>
                         <th class="text-center">{{ __('Pending Advance') }}</th>
                         <th class="text-center">{{ __('Method') }}</th>
+                        <th class="text-center no-sort">{{ __('Status') }}</th>
                         <th class="text-center no-sort w-14">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -240,6 +263,9 @@
                             <td class="text-right font-mono text-amber-700 whitespace-nowrap">@currency($pendingAdv)</td>
                             <td class="text-center font-mono whitespace-nowrap">{{ $prof?->payment_method ?? 'CASH' }}</td>
                             <td class="text-center whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $staff->status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200' }}">{{ strtoupper($staff->status ?? 'active') }}</span>
+                            </td>
+                            <td class="text-center whitespace-nowrap">
                                 <button type="button" @click.stop="openActionMenu($event, {{ json_encode($sPayload) }})" class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center transition cursor-pointer" aria-label="{{ __('Action') }}">
                                     <i class="fas fa-ellipsis-vertical text-xs"></i>
                                 </button>
@@ -252,59 +278,85 @@
     </div>
 
     {{-- TAB 3: Recent Staff Advances --}}
-    <div x-show="activeTab === 'advances'" x-cloak class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-        <div class="m-[3px] overflow-x-auto">
-            <table class="saas-table">
-                <thead>
-                    <tr>
-                        <th class="text-center">{{ __('Date') }}</th>
-                        <th class="text-center">{{ __('Voucher') }}</th>
-                        <th class="text-center">{{ __('Staff Name') }}</th>
-                        <th class="text-center">{{ __('Reason') }}</th>
-                        <th class="text-center">{{ __('Method') }}</th>
-                        <th class="text-center">{{ __('Amount') }}</th>
-                        <th class="text-center no-sort">{{ __('Status') }}</th>
-                        <th class="text-center no-sort w-14">{{ __('Action') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($recentAdvances as $adv)
-                        @php
-                            $aPayload = [
-                                'kind' => 'advance',
-                                'id' => $adv->id,
-                                'user_id' => $adv->user_id,
-                                'amount' => (float) $adv->amount,
-                                'advance_date' => $adv->advance_date?->format('Y-m-d') ?? date('Y-m-d'),
-                                'payment_method' => $adv->payment_method,
-                                'reason' => $adv->reason ?? '',
-                                'status' => $adv->status,
-                                'delete_url' => route('tenant.staff.payroll.advance.destroy', $adv->id),
-                            ];
-                        @endphp
+    <div x-show="activeTab === 'advances'" x-cloak class="space-y-3">
+        <form method="GET" action="{{ route('tenant.staff.payroll.index') }}" class="bg-white p-2.5 rounded-md border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center gap-2">
+            <input type="hidden" name="tab" value="advances">
+            <input type="hidden" name="month" value="{{ $selectedMonth }}">
+            <input type="text" name="adv_search" value="{{ $advanceSearch ?? '' }}" placeholder="{{ __('Search staff, voucher or reason...') }}" class="h-[34px] flex-1 bg-slate-50 border border-slate-200 rounded-md px-3 text-xs focus:bg-white focus:border-cyan-500 focus:outline-none">
+            <select name="adv_status" class="h-[34px] sm:w-36 bg-slate-50 border border-slate-200 rounded-md px-2.5 text-xs focus:bg-white focus:border-cyan-500 focus:outline-none">
+                <option value="all" {{ ($advanceStatus ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Status') }}</option>
+                <option value="pending" {{ ($advanceStatus ?? 'all') === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
+                <option value="deducted" {{ ($advanceStatus ?? 'all') === 'deducted' ? 'selected' : '' }}>{{ __('Deducted') }}</option>
+            </select>
+            <div class="flex items-center gap-1.5">
+                <button type="submit" class="h-[34px] px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md text-xs font-semibold transition whitespace-nowrap cursor-pointer">{{ __('Filter') }}</button>
+                <a href="{{ route('tenant.staff.payroll.index', ['tab' => 'advances', 'month' => $selectedMonth]) }}" class="h-[34px] px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-md text-xs font-semibold inline-flex items-center transition whitespace-nowrap">{{ __('Reset') }}</a>
+            </div>
+        </form>
+
+        <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
+            <div class="m-[3px] overflow-x-auto">
+                <table class="saas-table">
+                    <thead>
                         <tr>
-                            <td class="text-center font-mono whitespace-nowrap">{{ $adv->advance_date?->format('d M Y') }}</td>
-                            <td class="text-center font-mono whitespace-nowrap">{{ $adv->voucher_no }}</td>
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ $adv->user?->name ?? '-' }}</td>
-                            <td class="text-left text-slate-600 whitespace-nowrap">{{ $adv->reason ?: '-' }}</td>
-                            <td class="text-center font-mono whitespace-nowrap">{{ $adv->payment_method }}</td>
-                            <td class="text-right font-mono font-semibold text-amber-700 whitespace-nowrap">@currency($adv->amount)</td>
-                            <td class="text-center whitespace-nowrap">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $adv->status === 'deducted' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200' }}">{{ strtoupper($adv->status) }}</span>
-                            </td>
-                            <td class="text-center whitespace-nowrap">
-                                <button type="button" @click.stop="openActionMenu($event, {{ json_encode($aPayload) }})" class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center transition cursor-pointer" aria-label="{{ __('Action') }}">
-                                    <i class="fas fa-ellipsis-vertical text-xs"></i>
-                                </button>
-                            </td>
+                            <th class="text-center">{{ __('Date') }}</th>
+                            <th class="text-center">{{ __('Voucher') }}</th>
+                            <th class="text-center">{{ __('Staff Name') }}</th>
+                            <th class="text-center">{{ __('Reason') }}</th>
+                            <th class="text-center">{{ __('Method') }}</th>
+                            <th class="text-center">{{ __('Amount') }}</th>
+                            <th class="text-center">{{ __('Remaining') }}</th>
+                            <th class="text-center no-sort">{{ __('Status') }}</th>
+                            <th class="text-center no-sort w-14">{{ __('Action') }}</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="8" class="text-center py-8 text-slate-400 text-xs">{{ __('No advance records found.') }}</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @forelse($recentAdvances as $adv)
+                            @php
+                                $remainingAdv = max(0, (float) $adv->amount - (float) ($adv->deducted_amount ?? 0));
+                                $aPayload = [
+                                    'kind' => 'advance',
+                                    'id' => $adv->id,
+                                    'user_id' => $adv->user_id,
+                                    'amount' => (float) $adv->amount,
+                                    'deducted_amount' => (float) ($adv->deducted_amount ?? 0),
+                                    'advance_date' => $adv->advance_date?->format('Y-m-d') ?? date('Y-m-d'),
+                                    'payment_method' => $adv->payment_method,
+                                    'reason' => $adv->reason ?? '',
+                                    'status' => $adv->status,
+                                    'delete_url' => route('tenant.staff.payroll.advance.destroy', $adv->id),
+                                ];
+                            @endphp
+                            <tr>
+                                <td class="text-center font-mono whitespace-nowrap">{{ $adv->advance_date?->format('d M Y') }}</td>
+                                <td class="text-center font-mono whitespace-nowrap">{{ $adv->voucher_no }}</td>
+                                <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ $adv->user?->name ?? '-' }}</td>
+                                <td class="text-left text-slate-600 whitespace-nowrap">{{ $adv->reason ?: '-' }}</td>
+                                <td class="text-center font-mono whitespace-nowrap">{{ $adv->payment_method }}</td>
+                                <td class="text-right font-mono font-semibold text-slate-800 whitespace-nowrap">@currency($adv->amount)</td>
+                                <td class="text-right font-mono font-semibold {{ $remainingAdv > 0 ? 'text-amber-700' : 'text-emerald-700' }} whitespace-nowrap">@currency($remainingAdv)</td>
+                                <td class="text-center whitespace-nowrap">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $adv->status === 'deducted' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200' }}">{{ strtoupper($adv->status) }}</span>
+                                </td>
+                                <td class="text-center whitespace-nowrap">
+                                    <button type="button" @click.stop="openActionMenu($event, {{ json_encode($aPayload) }})" class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center transition cursor-pointer" aria-label="{{ __('Action') }}">
+                                        <i class="fas fa-ellipsis-vertical text-xs"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="9" class="text-center py-8 text-slate-400 text-xs">{{ __('No advance records found.') }}</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @if($recentAdvances->hasPages())
+                <div class="px-3 py-2 border-t border-slate-200 bg-slate-50/60">
+                    {{ $recentAdvances->links() }}
+                </div>
+            @endif
         </div>
     </div>
 
@@ -318,7 +370,7 @@
         <template x-if="actionMenu.item && actionMenu.item.kind === 'payroll'">
             <div class="py-0.5">
                 <template x-if="actionMenu.item.due_amount > 0">
-                    <button type="button" @click="openPayModal({ id: actionMenu.item.id, name: actionMenu.item.name, due: actionMenu.item.due_amount, bonus: actionMenu.item.commission_bonus, deduction: actionMenu.item.other_deduction, method: actionMenu.item.payment_method }); closeActionMenu()" class="w-full px-3 py-2 text-left hover:bg-emerald-50 text-emerald-700 font-medium flex items-center gap-2 cursor-pointer">
+                    <button type="button" @click="openPayModal({ id: actionMenu.item.id, name: actionMenu.item.name, basic: actionMenu.item.basic_salary, allowance: actionMenu.item.allowance, advance: actionMenu.item.advance_deduction, already_paid: actionMenu.item.paid_amount, due: actionMenu.item.due_amount, bonus: actionMenu.item.commission_bonus, deduction: actionMenu.item.other_deduction, method: actionMenu.item.payment_method }); closeActionMenu()" class="w-full px-3 py-2 text-left hover:bg-emerald-50 text-emerald-700 font-medium flex items-center gap-2 cursor-pointer">
                         <i class="fas fa-money-bill-wave w-3.5 text-center"></i>
                         <span>{{ __('Pay Salary') }}</span>
                     </button>
@@ -331,14 +383,16 @@
                     <i class="fas fa-pen-to-square w-3.5 text-center"></i>
                     <span>{{ __('Edit') }}</span>
                 </button>
-                <form method="POST" :action="actionMenu.item.delete_url" onsubmit="return confirm(@js(__('Delete this payroll sheet? Any linked advances will be restored to pending.')))" class="m-0">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
-                        <i class="fas fa-trash-alt w-3.5 text-center"></i>
-                        <span>{{ __('Delete') }}</span>
-                    </button>
-                </form>
+                <template x-if="actionMenu.item.paid_amount <= 0">
+                    <form :ref="'delPay' + actionMenu.item.id" method="POST" :action="actionMenu.item.delete_url" @submit.prevent="confirmDelete($event.target, @js(__('Delete this payroll sheet? Any linked advances will be restored to pending.')))" class="m-0">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
+                            <i class="fas fa-trash-alt w-3.5 text-center"></i>
+                            <span>{{ __('Delete') }}</span>
+                        </button>
+                    </form>
+                </template>
             </div>
         </template>
 
@@ -365,14 +419,16 @@
                             <i class="fas fa-pen-to-square w-3.5 text-center"></i>
                             <span>{{ __('Edit') }}</span>
                         </button>
-                        <form method="POST" :action="actionMenu.item.delete_url" onsubmit="return confirm(@js(__('Delete this advance record?')))" class="m-0">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
-                                <i class="fas fa-trash-alt w-3.5 text-center"></i>
-                                <span>{{ __('Delete') }}</span>
-                            </button>
-                        </form>
+                        <template x-if="!actionMenu.item.deducted_amount || actionMenu.item.deducted_amount <= 0">
+                            <form method="POST" :action="actionMenu.item.delete_url" @submit.prevent="confirmDelete($event.target, @js(__('Delete this advance record?')))" class="m-0">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
+                                    <i class="fas fa-trash-alt w-3.5 text-center"></i>
+                                    <span>{{ __('Delete') }}</span>
+                                </button>
+                            </form>
+                        </template>
                     </div>
                 </template>
                 <template x-if="actionMenu.item.status !== 'pending'">
@@ -492,7 +548,7 @@
                 <div class="grid grid-cols-2 gap-3" x-show="!payrollForm.id">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Staff') }} <span class="text-rose-500">*</span></label>
-                        <select name="user_id" x-model="payrollForm.user_id" :required="!payrollForm.id" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
+                        <select name="user_id" x-model="payrollForm.user_id" @change="onPayrollStaffChange()" :required="!payrollForm.id" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
                             <option value="">{{ __('Select Staff') }}</option>
                             @foreach($staffList as $staff)
                                 <option value="{{ $staff->id }}">{{ $staff->name }}</option>
@@ -547,9 +603,13 @@
                         <input type="text" name="notes" x-model="payrollForm.notes" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
                     </div>
                 </div>
+                <div class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-md flex items-center justify-between text-xs font-mono">
+                    <span class="text-slate-600 font-sans">{{ __('Net Payable') }}: <strong class="font-mono text-slate-900" x-text="payrollNetPreview.toFixed(2)"></strong></span>
+                    <span class="text-slate-600 font-sans">{{ __('Due') }}: <strong class="font-mono text-rose-700" x-text="payrollDuePreview.toFixed(2)"></strong></span>
+                </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" @click="payrollModal = false" class="h-[34px] px-3 border border-slate-300 rounded-md text-slate-700 cursor-pointer">{{ __('Cancel') }}</button>
-                    <button type="submit" class="h-[34px] px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md font-semibold cursor-pointer" x-text="payrollForm.id ? @js(__('Update')) : @js(__('Save'))"></button>
+                    <button type="submit" :disabled="submitting" class="h-[34px] px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md font-semibold cursor-pointer disabled:opacity-50" x-text="payrollForm.id ? @js(__('Update')) : @js(__('Save'))"></button>
                 </div>
             </form>
         </div>
@@ -603,9 +663,13 @@
                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Notes') }}</label>
                     <input type="text" name="notes" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
                 </div>
+                <div class="px-3 py-2 bg-emerald-50/70 border border-emerald-200 rounded-md flex items-center justify-between text-xs font-mono">
+                    <span class="text-slate-700 font-sans">{{ __('Due') }}: <strong class="font-mono text-slate-900" x-text="payCurrentDue.toFixed(2)"></strong></span>
+                    <span class="text-slate-700 font-sans">{{ __('Remaining') }}: <strong class="font-mono" :class="payRemainingDue > 0 ? 'text-rose-700' : 'text-emerald-700'" x-text="payRemainingDue.toFixed(2)"></strong></span>
+                </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" @click="payModal = false" class="h-[34px] px-3 border border-slate-300 rounded-md text-slate-700 cursor-pointer">{{ __('Cancel') }}</button>
-                    <button type="submit" class="h-[34px] px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md font-semibold cursor-pointer">{{ __('Confirm Payment') }}</button>
+                    <button type="submit" :disabled="submitting" class="h-[34px] px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md font-semibold cursor-pointer disabled:opacity-50">{{ __('Confirm Payment') }}</button>
                 </div>
             </form>
         </div>
@@ -620,6 +684,8 @@ function staffPayrollManager() {
     const initialTab = new URLSearchParams(window.location.search).get('tab');
     return {
         activeTab: ['payroll', 'setup', 'advances'].includes(initialTab) ? initialTab : 'payroll',
+        staffPresets: @js($staffPresetMap ?? []),
+        submitting: false,
         actionMenu: { open: false, item: null, top: '0px', bottom: 'auto', right: '0px', left: 'auto' },
         profileModal: false,
         advanceModal: false,
@@ -628,7 +694,73 @@ function staffPayrollManager() {
         profileForm: { user_id: '', name: '', basic_salary: '', monthly_allowance: 0, joining_date: '', payment_method: 'CASH', payment_account: '' },
         advanceForm: { id: '', user_id: '', amount: '', advance_date: '{{ date('Y-m-d') }}', payment_method: 'CASH', reason: '' },
         payrollForm: { id: '', user_id: '', name: '', salary_month: '{{ $selectedMonth }}', basic_salary: 0, allowance: 0, commission_bonus: 0, advance_deduction: 0, other_deduction: 0, paid_amount: 0, payment_method: 'CASH', notes: '' },
-        payForm: { id: '', name: '', amount: '', payment_date: '{{ date('Y-m-d') }}', reference_no: '', bonus: 0, deduction: 0, method: 'CASH' },
+        payForm: { id: '', name: '', basic: 0, allowance: 0, advance: 0, already_paid: 0, amount: '', payment_date: '{{ date('Y-m-d') }}', reference_no: '', bonus: 0, deduction: 0, method: 'CASH' },
+        get payrollNetPreview() {
+            const g = (parseFloat(this.payrollForm.basic_salary) || 0) + (parseFloat(this.payrollForm.allowance) || 0) + (parseFloat(this.payrollForm.commission_bonus) || 0);
+            const d = (parseFloat(this.payrollForm.advance_deduction) || 0) + (parseFloat(this.payrollForm.other_deduction) || 0);
+            return Math.max(0, g - d);
+        },
+        get payrollDuePreview() {
+            return Math.max(0, this.payrollNetPreview - (parseFloat(this.payrollForm.paid_amount) || 0));
+        },
+        get payCurrentDue() {
+            const net = Math.max(0, (parseFloat(this.payForm.basic) || 0) + (parseFloat(this.payForm.allowance) || 0) + (parseFloat(this.payForm.bonus) || 0) - (parseFloat(this.payForm.advance) || 0) - (parseFloat(this.payForm.deduction) || 0));
+            return Math.max(0, net - (parseFloat(this.payForm.already_paid) || 0));
+        },
+        get payRemainingDue() {
+            return Math.max(0, this.payCurrentDue - (parseFloat(this.payForm.amount) || 0));
+        },
+        onPayrollStaffChange() {
+            const preset = this.staffPresets[this.payrollForm.user_id];
+            if (!preset) return;
+            this.payrollForm.basic_salary = preset.basic_salary ?? 0;
+            this.payrollForm.allowance = preset.monthly_allowance ?? 0;
+            this.payrollForm.advance_deduction = Math.min(
+                (parseFloat(preset.basic_salary) || 0) + (parseFloat(preset.monthly_allowance) || 0),
+                parseFloat(preset.pending_advance) || 0
+            );
+            this.payrollForm.payment_method = preset.payment_method || 'CASH';
+        },
+        confirmGenerate() {
+            const form = this.$refs.generateForm;
+            if (typeof Swal === 'undefined') {
+                form.submit();
+                return;
+            }
+            Swal.fire({
+                title: @js(__('Generate Payroll?')),
+                text: @js(__('Generate payroll sheets for active staff with salary profiles for :month?', ['month' => $selectedMonth])),
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#0891b2',
+                confirmButtonText: @js(__('Generate')),
+                cancelButtonText: @js(__('Cancel')),
+            }).then((res) => {
+                if (res.isConfirmed) {
+                    this.submitting = true;
+                    form.submit();
+                }
+            });
+        },
+        confirmDelete(form, message) {
+            if (typeof Swal === 'undefined') {
+                form.submit();
+                return;
+            }
+            Swal.fire({
+                title: @js(__('Are you sure?')),
+                text: message,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e11d48',
+                confirmButtonText: @js(__('Yes, Delete')),
+                cancelButtonText: @js(__('Cancel')),
+            }).then((res) => {
+                if (res.isConfirmed) {
+                    form.submit();
+                }
+            });
+        },
         switchTab(tab) {
             this.closeActionMenu();
             this.activeTab = tab;
@@ -679,7 +811,20 @@ function staffPayrollManager() {
             this.payrollModal = true;
         },
         openPayModal(data) {
-            this.payForm = { id: data.id, name: data.name, amount: data.due, payment_date: '{{ date('Y-m-d') }}', reference_no: '', bonus: data.bonus || 0, deduction: data.deduction || 0, method: data.method || 'CASH' };
+            this.payForm = {
+                id: data.id,
+                name: data.name,
+                basic: data.basic || 0,
+                allowance: data.allowance || 0,
+                advance: data.advance || 0,
+                already_paid: data.already_paid || 0,
+                amount: data.due,
+                payment_date: '{{ date('Y-m-d') }}',
+                reference_no: '',
+                bonus: data.bonus || 0,
+                deduction: data.deduction || 0,
+                method: data.method || 'CASH'
+            };
             this.payModal = true;
         }
     };

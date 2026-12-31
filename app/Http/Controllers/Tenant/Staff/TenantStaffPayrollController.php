@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantStaffPayrollController extends Controller
 {
@@ -50,10 +51,14 @@ class TenantStaffPayrollController extends Controller
         }
         $statusFilter = strtolower((string) $request->input('status', 'all'));
         $search = trim((string) $request->input('search', ''));
+        $perPage = (int) $request->input('per_page', 20);
+        if (! in_array($perPage, [15, 20, 50, 100], true)) {
+            $perPage = 20;
+        }
 
         $staffList = $this->eligibleStaffQuery($tenant->id)
             ->orderBy('name')
-            ->get(['id', 'name', 'role', 'designation', 'phone', 'status']);
+            ->get(['id', 'staff_id', 'name', 'role', 'designation', 'phone', 'status']);
 
         $profiles = TenantStaffSalaryProfile::where('tenant_id', $tenant->id)
             ->get()
@@ -65,7 +70,21 @@ class TenantStaffPayrollController extends Controller
             ->groupBy('user_id')
             ->pluck('total_advance', 'user_id');
 
-        $payrollQuery = TenantStaffPayroll::with(['user:id,name,role,designation,phone', 'payer:id,name'])
+        $staffPresetMap = $staffList->mapWithKeys(function ($staff) use ($profiles, $pendingAdvancesByUser): array {
+            $prof = $profiles->get($staff->id);
+
+            return [
+                $staff->id => [
+                    'basic_salary' => (float) ($prof?->basic_salary ?? 0),
+                    'monthly_allowance' => (float) ($prof?->monthly_allowance ?? 0),
+                    'pending_advance' => (float) ($pendingAdvancesByUser->get($staff->id) ?? 0),
+                    'payment_method' => $prof?->payment_method ?: 'CASH',
+                    'status' => $staff->status,
+                ],
+            ];
+        });
+
+        $payrollQuery = TenantStaffPayroll::with(['user:id,staff_id,name,role,designation,phone', 'payer:id,name'])
             ->where('tenant_id', $tenant->id)
             ->where('salary_month', $selectedMonth);
 
@@ -76,11 +95,11 @@ class TenantStaffPayrollController extends Controller
         if ($search !== '') {
             $payrollQuery->where(function ($q) use ($search): void {
                 $q->where('voucher_no', 'like', "%{$search}%")
-                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"));
+                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")->orWhere('staff_id', 'like', "%{$search}%"));
             });
         }
 
-        $payrolls = $payrollQuery->orderBy('id', 'desc')->get();
+        $payrolls = $payrollQuery->orderBy('id', 'desc')->paginate($perPage)->withQueryString();
 
         $allMonthPayrolls = TenantStaffPayroll::where('tenant_id', $tenant->id)
             ->where('salary_month', $selectedMonth)
@@ -95,24 +114,41 @@ class TenantStaffPayrollController extends Controller
             'pending_advances' => (float) TenantStaffAdvance::where('tenant_id', $tenant->id)->where('status', 'pending')->selectRaw('SUM(GREATEST(0, amount - deducted_amount)) as total')->value('total'),
         ];
 
-        $recentAdvances = TenantStaffAdvance::with(['user:id,name,designation', 'creator:id,name'])
-            ->where('tenant_id', $tenant->id)
+        $advanceSearch = trim((string) $request->input('adv_search', ''));
+        $advanceStatus = strtolower((string) $request->input('adv_status', 'all'));
+        $advQuery = TenantStaffAdvance::with(['user:id,name,designation', 'creator:id,name'])
+            ->where('tenant_id', $tenant->id);
+        if (in_array($advanceStatus, ['pending', 'deducted'], true)) {
+            $advQuery->where('status', $advanceStatus);
+        }
+        if ($advanceSearch !== '') {
+            $advQuery->where(function ($q) use ($advanceSearch): void {
+                $q->where('voucher_no', 'like', "%{$advanceSearch}%")
+                    ->orWhere('reason', 'like', "%{$advanceSearch}%")
+                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$advanceSearch}%"));
+            });
+        }
+        $recentAdvances = $advQuery
             ->orderByDesc('advance_date')
             ->orderByDesc('id')
-            ->take(20)
-            ->get();
+            ->paginate($perPage, ['*'], 'adv_page')
+            ->withQueryString();
 
         return view('tenant.staff.payroll', compact(
             'tenant',
             'selectedMonth',
             'statusFilter',
             'search',
+            'perPage',
             'staffList',
             'profiles',
             'pendingAdvancesByUser',
+            'staffPresetMap',
             'payrolls',
             'stats',
-            'recentAdvances'
+            'recentAdvances',
+            'advanceSearch',
+            'advanceStatus'
         ));
     }
 
@@ -610,10 +646,81 @@ class TenantStaffPayrollController extends Controller
         }
     }
 
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $tenant = $this->getTenant();
+        $selectedMonth = (string) $request->input('month', Carbon::now()->format('Y-m'));
+        if (! preg_match('/^\d{4}-\d{2}$/', $selectedMonth)) {
+            $selectedMonth = Carbon::now()->format('Y-m');
+        }
+        $statusFilter = strtolower((string) $request->input('status', 'all'));
+        $search = trim((string) $request->input('search', ''));
+
+        $query = TenantStaffPayroll::with('user:id,staff_id,name,designation,phone')
+            ->where('tenant_id', $tenant->id)
+            ->where('salary_month', $selectedMonth);
+
+        if (in_array($statusFilter, ['unpaid', 'partial', 'paid'], true)) {
+            $query->where('status', $statusFilter);
+        }
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('voucher_no', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"));
+            });
+        }
+
+        $rows = $query->orderBy('id', 'asc')->get();
+        $fileName = 'staff_payroll_' . $selectedMonth . '.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                __('Voucher'),
+                __('Staff ID'),
+                __('Staff Name'),
+                __('Designation'),
+                __('Month'),
+                __('Basic Salary'),
+                __('Allowance'),
+                __('Bonus'),
+                __('Advance Deducted'),
+                __('Other Deduction'),
+                __('Net Payable'),
+                __('Paid Amount'),
+                __('Due Amount'),
+                __('Payment Method'),
+                __('Status'),
+            ]);
+            foreach ($rows as $p) {
+                fputcsv($out, [
+                    $p->voucher_no,
+                    $p->user?->staff_id ?? '',
+                    $p->user?->name ?? '',
+                    $p->user?->designation ?? '',
+                    $p->salary_month,
+                    $p->basic_salary,
+                    $p->allowance,
+                    $p->commission_bonus,
+                    $p->advance_deduction,
+                    $p->other_deduction,
+                    $p->net_payable,
+                    $p->paid_amount,
+                    $p->due_amount,
+                    $p->payment_method,
+                    strtoupper($p->status),
+                ]);
+            }
+            fclose($out);
+        }, $fileName, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     public function payslip(int $id): View
     {
         $tenant = $this->getTenant();
-        $payroll = TenantStaffPayroll::with(['user', 'payer', 'payments.payer'])
+        $payroll = TenantStaffPayroll::with(['user:id,staff_id,name,designation,role,phone,email', 'payer:id,name', 'payments.payer:id,name'])
             ->where('tenant_id', $tenant->id)
             ->findOrFail($id);
 

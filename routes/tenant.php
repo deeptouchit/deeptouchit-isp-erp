@@ -415,6 +415,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::prefix('payroll')->name('payroll.')->controller(TenantStaffPayrollController::class)->group(function () {
             Route::middleware('permission:staff.access,staff.view,staff.edit')->group(function () {
                 Route::get('/', 'index')->name('index');
+                Route::get('/export', 'exportCsv')->name('export');
                 Route::get('/{id}/payslip', 'payslip')->whereNumber('id')->name('payslip');
             });
             Route::middleware('permission:staff.edit')->group(function () {
