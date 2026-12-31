@@ -21,7 +21,7 @@
 | **Phase 2** | Collector, Parser & Reliable Storage | `COMPLETED` | `ip_connection_logs`, `IpLogParserService`, `ip-log:collect` ও `ip-log:prune` তৈরি |
 | **Phase 3** | Tenant Search & Audit Trail | `COMPLETED` | `TenantBtrcReportController`-এ `ip_connection_logs` সার্চ ও ডাইনামিক `nat_logs` যুক্ত |
 | **Phase 4** | BTRC Report & Verification | `COMPLETED` | `logServerHealth` ও BTRC NAT Log কোয়েরি ইন্টিগ্রেটেড |
-| **Phase 5** | Production Deployment & Monitoring | `PENDING` | Phase 4 শেষে |
+| **Phase 5** | Production Deployment & Monitoring | `COMPLETED` | `isp-ip-log-collector` systemd সার্ভিস (`5514/udp`) `active` |
 
 ---
 

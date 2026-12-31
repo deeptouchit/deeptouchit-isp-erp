@@ -263,11 +263,17 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
     Route::prefix('resellers')->name('resellers.')->group(function () {
         // 2. Subscriptions & Billing (Panel Licenses & Renewals)
         Route::controller(ResellerSubscriptionController::class)->group(function () {
-            Route::get('/subscriptions', 'index')->middleware('permission:resellers.subscriptions_access,resellers.subscriptions')->name('subscriptions');
-            Route::post('/subscriptions/renew', 'renew')->middleware('permission:resellers.subscriptions_manage,resellers.subscriptions_access,resellers.subscriptions')->name('subscriptions.renew');
-            Route::post('/subscriptions/generate-bills', 'generateMonthlyBills')->middleware('permission:resellers.subscriptions_manage,resellers.subscriptions_access,resellers.subscriptions')->name('subscriptions.generate-bills');
-            Route::post('/subscriptions/update-charge', 'updatePanelCharge')->middleware('permission:resellers.subscriptions_manage,resellers.subscriptions_access,resellers.subscriptions')->name('subscriptions.update-charge');
-            Route::post('/subscriptions/{id}/toggle-status', 'togglePanelStatus')->whereNumber('id')->middleware('permission:resellers.subscriptions_manage,resellers.subscriptions_access,resellers.subscriptions')->name('subscriptions.toggle-status');
+            Route::middleware('permission:resellers.subscriptions_access,resellers.subscriptions')->group(function () {
+                Route::get('/subscriptions', 'index')->name('subscriptions');
+                Route::get('/subscriptions/{id}/details', 'details')->whereNumber('id')->name('subscriptions.details');
+            });
+            Route::middleware('permission:resellers.subscriptions_manage')->group(function () {
+                Route::post('/subscriptions/renew', 'renew')->name('subscriptions.renew');
+                Route::post('/subscriptions/generate-bills', 'generateMonthlyBills')->name('subscriptions.generate-bills');
+                Route::post('/subscriptions/update-charge', 'updatePanelCharge')->name('subscriptions.update-charge');
+                Route::post('/subscriptions/{id}/toggle-status', 'togglePanelStatus')->whereNumber('id')->name('subscriptions.toggle-status');
+                Route::delete('/subscriptions/invoices/{id}', 'destroyInvoice')->whereNumber('id')->name('subscriptions.invoices.destroy');
+            });
         });
 
         // 3. Invoices & Receipts (Subscription & Bandwidth Invoices)

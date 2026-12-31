@@ -8713,5 +8713,21 @@
     "Account category ':name' updated successfully.": "Account category ':name' updated successfully.",
     "সরকারি লাইনের বিল": "Government Line Bill",
     "ঋণ পরিশোধ": "Loan Repayment",
-    "সামাজিক কার্যক্রম": "Social Activities"
+    "সামাজিক কার্যক্রম": "Social Activities",
+    "Search reseller licenses": "Search reseller licenses",
+    "Filter by Panel Status": "Filter by Panel Status",
+    "Expiring Soon (≤ 7d)": "Expiring Soon (≤ 7d)",
+    "Filter by Billing Model": "Filter by Billing Model",
+    "Software & Hosting": "Software & Hosting",
+    "Software & Hosting Charge": "Software & Hosting Charge",
+    "Service Charge": "Service Charge",
+    "SMS / Customer": "SMS / Customer",
+    "SMS Rate": "SMS Rate",
+    "Auto-deduct from reseller wallet if balance is sufficient": "Auto-deduct from reseller wallet if balance is sufficient",
+    "Subscription Invoice History": "Subscription Invoice History",
+    "No panel invoices found.": "No panel invoices found.",
+    "Delete Unpaid Invoice?": "Delete Unpaid Invoice?",
+    "Are you sure you want to block/expire this reseller panel?": "Are you sure you want to block/expire this reseller panel?",
+    "Activate access for this reseller panel?": "Activate access for this reseller panel?",
+    "Confirm Status Change": "Confirm Status Change"
 }

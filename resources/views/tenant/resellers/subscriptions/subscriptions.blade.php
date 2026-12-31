@@ -40,7 +40,18 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">{{ __('Panel Licenses') }}</h1>
         </div>
-
+        @if(auth()->user()?->hasPermission('resellers.subscriptions_manage'))
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <button type="button" @click="openRenewModal()" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
+                <i class="fas fa-arrows-rotate text-[10px]"></i>
+                <span>{{ __('Renew License') }}</span>
+            </button>
+            <button type="button" @click="openBulkBillModal()" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-md text-[11px] sm:text-xs font-semibold transition whitespace-nowrap cursor-pointer">
+                <i class="fas fa-wand-magic-sparkles text-cyan-600 text-[10px]"></i>
+                <span>{{ __('Generate Invoices') }}</span>
+            </button>
+        </div>
+        @endif
     </div>
 
     {{-- 2. KPI Summary Strip (Strict AGENTS.md Rule 2.B: Strictly 6 Cards) --}}
@@ -131,7 +142,7 @@
             <select name="panel_status" aria-label="{{ __('Filter by Panel Status') }}" class="h-[34px] w-full md:w-44 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden font-normal shrink-0">
                 <option value="">{{ __('All Panel Statuses') }}</option>
                 <option value="active" {{ request('panel_status') === 'active' ? 'selected' : '' }}>{{ __('Active Licenses') }}</option>
-                <option value="expiring_soon" {{ request('panel_status') === 'expiring_soon' ? 'selected' : '' }}>{{ __('Expiring Soon (= 7d)') }}</option>
+                <option value="expiring_soon" {{ request('panel_status') === 'expiring_soon' ? 'selected' : '' }}>{{ __('Expiring Soon (≤ 7d)') }}</option>
                 <option value="expired" {{ request('panel_status') === 'expired' ? 'selected' : '' }}>{{ __('Expired Panels') }}</option>
                 <option value="grace_period" {{ request('panel_status') === 'grace_period' ? 'selected' : '' }}>{{ __('Grace Period') }}</option>
             </select>
@@ -200,6 +211,8 @@
                                 'mobile' => $res->mobile,
                                 'monthly_panel_charge' => (float)$res->monthly_panel_charge,
                                 'service_charge' => (float)($res->service_charge ?? 0),
+                                'sms_per_customer' => (int)($res->sms_per_customer ?? 0),
+                                'sms_charge' => (float)($res->sms_charge ?? 0),
                                 'panel_expiry_date' => $res->panel_expiry_date ? substr((string)$res->panel_expiry_date, 0, 10) : null,
                                 'panel_billing_status' => $res->panel_billing_status,
                                 'wallet_balance' => (float)$res->wallet_balance,
@@ -580,7 +593,7 @@
              x-transition:leave="transition ease-in duration-100"
              x-transition:leave-start="transform opacity-100 scale-100"
              x-transition:leave-end="transform opacity-0 scale-95"
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden">
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-2xl overflow-hidden">
             
             {{-- Soft Natural Header --}}
             <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
@@ -618,6 +631,27 @@
                            step="0.01" min="0" 
                            x-model="editSettingsForm.service_charge" 
                            class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">
+                            {{ __('SMS / Customer') }}
+                        </label>
+                        <input type="number"
+                               step="1" min="0" max="100"
+                               x-model="editSettingsForm.sms_per_customer"
+                               class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">
+                            {{ __('SMS Rate') }} ({{ $currencySymbol ?? '৳' }})
+                        </label>
+                        <input type="number"
+                               step="0.01" min="0"
+                               x-model="editSettingsForm.sms_charge"
+                               class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
+                    </div>
                 </div>
 
                 <div>
@@ -678,7 +712,7 @@
              x-transition:leave="transition ease-in duration-100"
              x-transition:leave-start="transform opacity-100 scale-100"
              x-transition:leave-end="transform opacity-0 scale-95"
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden">
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-2xl overflow-hidden">
             
             {{-- Soft Natural Header --}}
             <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
@@ -714,6 +748,11 @@
                            x-model="bulkBillForm.billing_month" 
                            class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-cyan-500 outline-hidden transition" />
                 </div>
+
+                <label class="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer select-none">
+                    <input type="checkbox" x-model="bulkBillForm.auto_deduct_wallet" class="rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                    <span class="text-[11px] text-slate-700 font-medium">{{ __('Auto-deduct from reseller wallet if balance is sufficient') }}</span>
+                </label>
             </div>
 
             {{-- Modal Footer --}}
@@ -752,7 +791,7 @@
              x-transition:leave="transition ease-in duration-100"
              x-transition:leave-start="transform opacity-100 scale-100"
              x-transition:leave-end="transform opacity-0 scale-95"
-             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-md overflow-hidden">
+             class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-2xl overflow-hidden">
             
             {{-- Soft Natural Header --}}
             <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
@@ -807,6 +846,63 @@
                               x-text="panelStatusLabel(detailsItem?.panel_billing_status)"></span>
                     </div>
                 </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div class="p-2 bg-slate-50 rounded-md border border-slate-200 flex items-center justify-between text-[11px]">
+                        <span class="text-slate-500">{{ __('Total Customers') }}</span>
+                        <span class="font-mono font-bold text-slate-900" x-text="detailsMeta.customer_count"></span>
+                    </div>
+                    <div class="p-2 bg-rose-50/70 rounded-md border border-rose-200 flex items-center justify-between text-[11px]">
+                        <span class="text-rose-700">{{ __('Total Due') }}</span>
+                        <span class="font-mono font-bold text-rose-700" x-text="formatCurrency(detailsMeta.total_due)"></span>
+                    </div>
+                </div>
+
+                <div class="pt-1 space-y-1.5">
+                    <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">{{ __('Subscription Invoice History') }}</div>
+                    <div class="border border-slate-200 rounded-md overflow-x-auto max-h-56">
+                        <table class="saas-table">
+                            <thead>
+                                <tr>
+                                    <th class="text-center">{{ __('Invoice') }}</th>
+                                    <th class="text-center">{{ __('Month') }}</th>
+                                    <th class="text-center">{{ __('Amount') }}</th>
+                                    <th class="text-center">{{ __('Due') }}</th>
+                                    <th class="text-center no-sort">{{ __('Status') }}</th>
+                                    <th class="text-center no-sort w-14">{{ __('Action') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-if="detailsLoading">
+                                    <tr><td colspan="6" class="text-center py-4 text-slate-400 text-[11px]">{{ __('Loading...') }}</td></tr>
+                                </template>
+                                <template x-if="!detailsLoading && detailsMeta.invoices.length === 0">
+                                    <tr><td colspan="6" class="text-center py-4 text-slate-400 text-[11px]">{{ __('No panel invoices found.') }}</td></tr>
+                                </template>
+                                <template x-for="inv in detailsMeta.invoices" :key="inv.id">
+                                    <tr>
+                                        <td class="text-center font-mono whitespace-nowrap" x-text="inv.invoice_no"></td>
+                                        <td class="text-center whitespace-nowrap" x-text="inv.billing_month"></td>
+                                        <td class="text-right font-mono whitespace-nowrap" x-text="formatCurrency(inv.amount)"></td>
+                                        <td class="text-right font-mono whitespace-nowrap" :class="inv.due_amount > 0 ? 'text-rose-700 font-semibold' : 'text-slate-500'" x-text="formatCurrency(inv.due_amount)"></td>
+                                        <td class="text-center whitespace-nowrap">
+                                            <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold border"
+                                                  :class="inv.payment_status === 'PAID' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'"
+                                                  x-text="inv.payment_status"></span>
+                                        </td>
+                                        <td class="text-center whitespace-nowrap">
+                                            <template x-if="inv.paid_amount <= 0 && inv.payment_status !== 'PAID'">
+                                                <button type="button" @click="deleteUnpaidInvoice(inv)" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-semibold cursor-pointer">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </template>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
             <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end">
@@ -839,6 +935,8 @@ function panelLicensesManager() {
         },
         selectedResellerMeta: null,
         detailsItem: null,
+        detailsLoading: false,
+        detailsMeta: { customer_count: 0, total_due: 0, invoices: [] },
         renewForm: {
             reseller_id: '',
             months: 1,
@@ -851,11 +949,15 @@ function panelLicensesManager() {
             resellerName: '',
             monthly_panel_charge: 0,
             service_charge: 0,
+            sms_per_customer: 0,
+            sms_charge: 0,
             panel_expiry_date: '',
             panel_billing_status: 'ACTIVE'
         },
         bulkBillForm: {
-            billing_month: '{{ date('Y-m') }}'
+            reseller_id: null,
+            billing_month: '{{ date('Y-m') }}',
+            auto_deduct_wallet: false
         },
         i18n: {
             setExpiredBlock: @js(__('Set to Expired / Block')),
@@ -1037,6 +1139,8 @@ function panelLicensesManager() {
             this.editSettingsForm.resellerName = `${item.name} (${item.code})`;
             this.editSettingsForm.monthly_panel_charge = item.monthly_panel_charge || 0;
             this.editSettingsForm.service_charge = item.service_charge || 0;
+            this.editSettingsForm.sms_per_customer = item.sms_per_customer ?? 0;
+            this.editSettingsForm.sms_charge = item.sms_charge ?? 0;
             this.editSettingsForm.panel_expiry_date = item.panel_expiry_date ? String(item.panel_expiry_date).substring(0, 10) : '';
             this.editSettingsForm.panel_billing_status = item.panel_billing_status || 'ACTIVE';
             this.modals.editSettings = true;
@@ -1072,6 +1176,7 @@ function panelLicensesManager() {
         openBulkBillModal(item = null) {
             this.bulkBillForm.reseller_id = item?.id || null;
             this.bulkBillForm.billing_month = '{{ date('Y-m') }}';
+            this.bulkBillForm.auto_deduct_wallet = false;
             this.modals.bulkBill = true;
         },
 
@@ -1104,8 +1209,26 @@ function panelLicensesManager() {
 
         async togglePanelStatus(item) {
             const newStatus = item.panel_billing_status === 'ACTIVE' ? 'EXPIRED' : 'ACTIVE';
+            const confirmMsg = newStatus === 'EXPIRED'
+                ? @js(__('Are you sure you want to block/expire this reseller panel?'))
+                : @js(__('Activate access for this reseller panel?'));
+
+            if (typeof Swal !== 'undefined') {
+                const resConfirm = await Swal.fire({
+                    title: @js(__('Confirm Status Change')),
+                    text: confirmMsg,
+                    icon: newStatus === 'EXPIRED' ? 'warning' : 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: newStatus === 'EXPIRED' ? '#e11d48' : '#0891b2',
+                    confirmButtonText: @js(__('Confirm')),
+                    cancelButtonText: @js(__('Cancel')),
+                });
+                if (!resConfirm.isConfirmed) return;
+            }
+
             try {
-                const res = await fetch(`/admin/resellers/subscriptions/${item.id}/toggle-status`, {
+                const baseUrl = `{{ route('tenant.resellers.subscriptions') }}`;
+                const res = await fetch(`${baseUrl}/${item.id}/toggle-status`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1126,9 +1249,63 @@ function panelLicensesManager() {
             }
         },
 
-        openDetailsModal(item) {
+        async openDetailsModal(item) {
             this.detailsItem = item;
+            this.detailsMeta = { customer_count: 0, total_due: 0, invoices: [] };
+            this.detailsLoading = true;
             this.modals.details = true;
+            try {
+                const baseUrl = `{{ route('tenant.resellers.subscriptions') }}`;
+                const res = await fetch(`${baseUrl}/${item.id}/details`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    this.detailsMeta = {
+                        customer_count: data.customer_count || 0,
+                        total_due: data.total_due || 0,
+                        invoices: data.invoices || []
+                    };
+                }
+            } catch (e) {
+                this.showToast(this.i18n.statusNetworkError, 'error');
+            } finally {
+                this.detailsLoading = false;
+            }
+        },
+
+        async deleteUnpaidInvoice(inv) {
+            if (typeof Swal !== 'undefined') {
+                const ok = await Swal.fire({
+                    title: @js(__('Delete Unpaid Invoice?')),
+                    text: inv.invoice_no,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#e11d48',
+                    confirmButtonText: @js(__('Yes, Delete')),
+                    cancelButtonText: @js(__('Cancel')),
+                });
+                if (!ok.isConfirmed) return;
+            }
+            try {
+                const baseUrl = `{{ route('tenant.resellers.subscriptions') }}`;
+                const res = await fetch(`${baseUrl}/invoices/${inv.id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    this.showToast(data.message, 'success');
+                    this.openDetailsModal(this.detailsItem);
+                } else {
+                    this.showToast(data.message || this.i18n.statusUpdateError, 'error');
+                }
+            } catch (e) {
+                this.showToast(this.i18n.statusNetworkError, 'error');
+            }
         }
     };
 }

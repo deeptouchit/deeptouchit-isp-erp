@@ -8725,5 +8725,21 @@
     "Account category ':name' updated successfully.": "অ্যাকাউন্ট ক্যাটাগরি ':name' সফলভাবে আপডেট হয়েছে।",
     "সরকারি লাইনের বিল": "সরকারি লাইনের বিল",
     "ঋণ পরিশোধ": "ঋণ পরিশোধ",
-    "সামাজিক কার্যক্রম": "সামাজিক কার্যক্রম"
+    "সামাজিক কার্যক্রম": "সামাজিক কার্যক্রম",
+    "Search reseller licenses": "রিসেলার লাইসেন্স খুঁজুন",
+    "Filter by Panel Status": "প্যানেল স্ট্যাটাস অনুযায়ী ফিল্টার",
+    "Expiring Soon (≤ 7d)": "মেয়াদ শেষ হচ্ছে (≤ ৭ দিন)",
+    "Filter by Billing Model": "বিলিং মডেল অনুযায়ী ফিল্টার",
+    "Software & Hosting": "সফটওয়্যার ও হোস্টিং",
+    "Software & Hosting Charge": "সফটওয়্যার ও হোস্টিং চার্জ",
+    "Service Charge": "সার্ভিস চার্জ",
+    "SMS / Customer": "SMS / গ্রাহক",
+    "SMS Rate": "SMS রেট",
+    "Auto-deduct from reseller wallet if balance is sufficient": "ব্যালেন্স পর্যাপ্ত হলে রিসেলার ওয়ালেট থেকে স্বয়ংক্রিয়ভাবে কাটুন",
+    "Subscription Invoice History": "সাবস্ক্রিপশন ইনভয়েস ইতিহাস",
+    "No panel invoices found.": "কোনো প্যানেল ইনভয়েস পাওয়া যায়নি।",
+    "Delete Unpaid Invoice?": "বকেয়া ইনভয়েস মুছে ফেলবেন?",
+    "Are you sure you want to block/expire this reseller panel?": "আপনি কি নিশ্চিত যে এই রিসেলার প্যানেলটি ব্লক/মেয়াদোত্তীর্ণ করতে চান?",
+    "Activate access for this reseller panel?": "এই রিসেলার প্যানেলের অ্যাক্সেস চালু করবেন?",
+    "Confirm Status Change": "স্ট্যাটাস পরিবর্তন নিশ্চিত করুন"
 }

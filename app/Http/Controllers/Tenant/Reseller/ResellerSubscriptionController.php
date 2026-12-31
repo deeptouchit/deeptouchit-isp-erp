@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Tenant\Reseller;
 
 use App\Http\Controllers\Controller;
+use App\Models\TenantActivityLog;
+use App\Models\TenantCustomer;
 use App\Models\TenantReseller;
 use App\Models\TenantResellerInvoice;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ResellerSubscriptionController extends Controller
@@ -31,8 +35,24 @@ class ResellerSubscriptionController extends Controller
         $billingType = $request->input('billing_type');
         $perPage = (int) $request->input('per_page', 20);
 
-        // 1. Fetch All Resellers for filter dropdown & KPI sums (lightweight columns)
-        $allResellers = TenantReseller::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'code', 'panel_billing_status', 'monthly_panel_charge']);
+        // 1. Fetch All Resellers for filter dropdown & KPI sums (include expiry & service charge for accurate KPIs)
+        $allResellers = TenantReseller::where('tenant_id', $tenant->id)
+            ->orderBy('name')
+            ->get([
+                'id',
+                'name',
+                'code',
+                'status',
+                'billing_type',
+                'panel_billing_status',
+                'panel_expiry_date',
+                'monthly_panel_charge',
+                'service_charge',
+                'sms_per_customer',
+                'sms_charge',
+                'wallet_balance',
+                'credit_limit',
+            ]);
 
         // 2. Query Resellers for Licenses Grid
         $resellerQuery = TenantReseller::where('tenant_id', $tenant->id);
@@ -81,7 +101,7 @@ class ResellerSubscriptionController extends Controller
         $resellers = $resellerQuery->orderBy('panel_expiry_date', 'asc')->paginate($perPage)->withQueryString();
 
         // 3. Calculate 6-Card Metric KPIs
-        $totalMonthlyMRR = (float) $allResellers->sum('monthly_panel_charge');
+        $totalMonthlyMRR = (float) $allResellers->sum(fn ($r) => (float) $r->monthly_panel_charge + (float) ($r->service_charge ?? 0));
         $activePanelsCount = $allResellers->where('panel_billing_status', 'ACTIVE')
             ->filter(fn($r) => empty($r->panel_expiry_date) || Carbon::parse($r->panel_expiry_date)->gte($today))
             ->count();
@@ -97,8 +117,13 @@ class ResellerSubscriptionController extends Controller
         $gracePeriodCount = $allResellers->where('panel_billing_status', 'GRACE_PERIOD')->count();
         $totalResellersCount = $allResellers->count();
 
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $currencyPosition = $tenant->currency_position ?? 'left';
+
         return view('tenant.resellers.subscriptions.subscriptions', compact(
             'tenant',
+            'currencySymbol',
+            'currencyPosition',
             'resellers',
             'allResellers',
             'totalMonthlyMRR',
@@ -128,42 +153,37 @@ class ResellerSubscriptionController extends Controller
         }
 
         $validated = $request->validate([
-            'reseller_id' => 'required|exists:tenant_resellers,id',
+            'reseller_id' => ['required', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
             'months' => 'required|integer|min:1|max:36',
             'amount' => 'required|numeric|min:0',
             'payment_method' => 'required|in:WALLET_DEDUCT,CASH,BANK,BKASH,NAGAD,DUE',
             'notes' => 'nullable|string|max:255',
         ]);
 
-        $reseller = TenantReseller::where('tenant_id', $tenant->id)
-            ->findOrFail($validated['reseller_id']);
-
         $months = (int) $validated['months'];
-        $amount = (float) $validated['amount'];
+        $amount = round((float) $validated['amount'], 2);
         $method = $validated['payment_method'];
-
-        // If paying via wallet, check balance
-        if ($method === 'WALLET_DEDUCT') {
-            $available = (float) $reseller->wallet_balance + (float) $reseller->credit_limit;
-            if ($available < $amount) {
-                if ($request->wantsJson()) {
-                    $currencySymbol = $tenant->currency_symbol ?? '৳';
-                    return response()->json([
-                        'success' => false,
-                        'message' => __('Insufficient wallet balance. Available: :available, Required: :required', [
-                            'available' => $currencySymbol . number_format($available, 2),
-                            'required' => $currencySymbol . number_format($amount, 2),
-                        ]),
-                    ], 422);
-                }
-                return back()->with('error', __('Insufficient wallet balance for :name.', ['name' => $reseller->name]));
-            }
-        }
 
         DB::beginTransaction();
         try {
-            // Deduct from wallet if applicable
+            $reseller = TenantReseller::where('tenant_id', $tenant->id)
+                ->lockForUpdate()
+                ->findOrFail($validated['reseller_id']);
+
             if ($method === 'WALLET_DEDUCT' && $amount > 0) {
+                $available = (float) $reseller->wallet_balance + (float) $reseller->credit_limit;
+                if ($available < $amount) {
+                    DB::rollBack();
+                    $currencySymbol = $tenant->currency_symbol ?? '৳';
+                    $insufficientMsg = __('Insufficient wallet balance. Available: :available, Required: :required', [
+                        'available' => $currencySymbol . number_format($available, 2),
+                        'required' => $currencySymbol . number_format($amount, 2),
+                    ]);
+                    if ($request->wantsJson()) {
+                        return response()->json(['success' => false, 'message' => $insufficientMsg], 422);
+                    }
+                    return back()->with('error', $insufficientMsg);
+                }
                 $reseller->decrement('wallet_balance', $amount);
             }
 
@@ -184,6 +204,8 @@ class ResellerSubscriptionController extends Controller
             // Create Invoice Record
             $invoiceNo = TenantResellerInvoice::generateInvoiceNo($tenant->id);
             $isPaid = ($method !== 'DUE');
+            $hostingPart = round((float) $reseller->monthly_panel_charge * $months, 2);
+            $servicePart = round((float) ($reseller->service_charge ?? 0) * $months, 2);
 
             $invoice = TenantResellerInvoice::create([
                 'tenant_id' => $tenant->id,
@@ -192,6 +214,9 @@ class ResellerSubscriptionController extends Controller
                 'billing_month' => Carbon::today()->startOfMonth()->toDateString(),
                 'type' => 'PANEL_SOFTWARE_FEE',
                 'amount' => $amount,
+                'subtotal' => $amount,
+                'software_hosting_charge' => $hostingPart,
+                'service_charge' => $servicePart,
                 'paid_amount' => $isPaid ? $amount : 0.00,
                 'due_amount' => $isPaid ? 0.00 : $amount,
                 'payment_status' => $isPaid ? 'PAID' : 'UNPAID',
@@ -203,6 +228,18 @@ class ResellerSubscriptionController extends Controller
                     'months' => $months,
                     'date' => $periodEnd,
                 ]),
+            ]);
+
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id,
+                'actor_type' => User::class,
+                'actor_id' => Auth::id(),
+                'actor_name' => Auth::user()?->name,
+                'event_type' => 'reseller.subscription.renewed',
+                'description' => "Renewed panel license for {$reseller->name} ({$months}m, {$invoiceNo}, amount {$amount}, {$method})",
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => ['reseller_id' => $reseller->id, 'invoice_id' => $invoice->id, 'months' => $months, 'amount' => $amount],
             ]);
 
             DB::commit();
@@ -251,17 +288,15 @@ class ResellerSubscriptionController extends Controller
         $monthDate = Carbon::createFromFormat('Y-m', $validated['billing_month'])->startOfMonth();
         $autoDeduct = !empty($validated['auto_deduct_wallet']);
 
-        $resellers = TenantReseller::where('tenant_id', $tenant->id)
-            ->where('status', 'active')
-            ->where('monthly_panel_charge', '>', 0)
-            ->when(!empty($validated['reseller_id']), fn ($q) => $q->where('id', $validated['reseller_id']))
-            ->get();
-
-        $generatedCount = 0;
-        $totalBilled = 0;
-
         DB::beginTransaction();
         try {
+            $resellers = TenantReseller::where('tenant_id', $tenant->id)
+                ->where('status', 'active')
+                ->where('monthly_panel_charge', '>', 0)
+                ->when(!empty($validated['reseller_id']), fn ($q) => $q->where('id', $validated['reseller_id']))
+                ->lockForUpdate()
+                ->get();
+
             foreach ($resellers as $reseller) {
                 // Check if already billed for this month
                 $alreadyBilled = TenantResellerInvoice::where('tenant_id', $tenant->id)
@@ -319,6 +354,18 @@ class ResellerSubscriptionController extends Controller
                 $totalBilled += $charge;
             }
 
+            TenantActivityLog::create([
+                'tenant_id' => $tenant->id,
+                'actor_type' => User::class,
+                'actor_id' => Auth::id(),
+                'actor_name' => Auth::user()?->name,
+                'event_type' => 'reseller.subscription.bills_generated',
+                'description' => "Generated {$generatedCount} monthly panel invoices for {$monthDate->format('Y-m')} (total {$totalBilled})",
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => ['month' => $monthDate->format('Y-m'), 'count' => $generatedCount, 'total' => $totalBilled, 'auto_deduct_wallet' => $autoDeduct],
+            ]);
+
             DB::commit();
 
             $currencySymbol = $tenant->currency_symbol ?? '৳';
@@ -358,9 +405,11 @@ class ResellerSubscriptionController extends Controller
         }
 
         $validated = $request->validate([
-            'reseller_id' => 'required|exists:tenant_resellers,id',
+            'reseller_id' => ['required', Rule::exists('tenant_resellers', 'id')->where('tenant_id', $tenant->id)],
             'monthly_panel_charge' => 'required|numeric|min:0',
             'service_charge' => 'nullable|numeric|min:0',
+            'sms_per_customer' => 'nullable|integer|min:0|max:100',
+            'sms_charge' => 'nullable|numeric|min:0',
             'panel_expiry_date' => 'nullable|date',
             'panel_billing_status' => 'nullable|in:ACTIVE,EXPIRED,GRACE_PERIOD',
         ]);
@@ -369,6 +418,8 @@ class ResellerSubscriptionController extends Controller
         $reseller->update([
             'monthly_panel_charge' => $validated['monthly_panel_charge'],
             'service_charge' => $validated['service_charge'] ?? ($reseller->service_charge ?? 0),
+            'sms_per_customer' => $validated['sms_per_customer'] ?? ($reseller->sms_per_customer ?? 0),
+            'sms_charge' => $validated['sms_charge'] ?? ($reseller->sms_charge ?? 0),
             'panel_expiry_date' => $validated['panel_expiry_date'] ?? $reseller->panel_expiry_date,
             'panel_billing_status' => $validated['panel_billing_status'] ?? $reseller->panel_billing_status,
         ]);
@@ -388,6 +439,97 @@ class ResellerSubscriptionController extends Controller
         return response()->json([
             'success' => true,
             'message' => __("Panel subscription settings updated for ':name'!", ['name' => $reseller->name]),
+        ]);
+    }
+
+    /**
+     * Full subscription details and invoice history for a reseller.
+     */
+    public function details(int $id): JsonResponse
+    {
+        $tenant = Auth::user()?->tenant;
+        if (!$tenant) {
+            abort(403, __('Unauthorized.'));
+        }
+
+        $reseller = TenantReseller::where('tenant_id', $tenant->id)->findOrFail($id);
+        $customerCount = TenantCustomer::where('tenant_id', $tenant->id)
+            ->where('reseller_id', $reseller->id)
+            ->count();
+
+        $invoices = TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->where('reseller_id', $reseller->id)
+            ->where('type', 'PANEL_SOFTWARE_FEE')
+            ->orderByDesc('billing_month')
+            ->orderByDesc('id')
+            ->take(25)
+            ->get()
+            ->map(fn ($inv) => [
+                'id' => $inv->id,
+                'invoice_no' => $inv->invoice_no,
+                'billing_month' => $inv->billing_month ? Carbon::parse($inv->billing_month)->format('M Y') : '--',
+                'amount' => (float) $inv->amount,
+                'paid_amount' => (float) $inv->paid_amount,
+                'due_amount' => (float) $inv->due_amount,
+                'payment_status' => strtoupper((string) $inv->payment_status),
+                'payment_method' => $inv->payment_method ?: '--',
+                'period_end' => $inv->period_end ? Carbon::parse($inv->period_end)->format('d M, Y') : '--',
+            ]);
+
+        $totalDue = (float) TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->where('reseller_id', $reseller->id)
+            ->where('type', 'PANEL_SOFTWARE_FEE')
+            ->sum('due_amount');
+
+        return response()->json([
+            'success' => true,
+            'customer_count' => $customerCount,
+            'total_due' => $totalDue,
+            'invoices' => $invoices,
+        ]);
+    }
+
+    /**
+     * Safely delete an UNPAID panel software fee invoice.
+     */
+    public function destroyInvoice(Request $request, int $id): JsonResponse
+    {
+        $tenant = Auth::user()?->tenant;
+        if (!$tenant) {
+            abort(403, __('Unauthorized.'));
+        }
+
+        $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
+            ->where('type', 'PANEL_SOFTWARE_FEE')
+            ->findOrFail($id);
+
+        if ((float) $invoice->paid_amount > 0 || strtoupper((string) $invoice->payment_status) === 'PAID') {
+            return response()->json([
+                'success' => false,
+                'message' => __('Cannot delete a paid or partially paid invoice.'),
+            ], 422);
+        }
+
+        $invNo = $invoice->invoice_no;
+        $invAmt = $invoice->amount;
+        $resellerId = $invoice->reseller_id;
+        $invoice->delete();
+
+        TenantActivityLog::create([
+            'tenant_id' => $tenant->id,
+            'actor_type' => User::class,
+            'actor_id' => Auth::id(),
+            'actor_name' => Auth::user()?->name,
+            'event_type' => 'reseller.subscription.invoice_deleted',
+            'description' => "Deleted unpaid panel invoice {$invNo} (amount {$invAmt})",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'metadata' => ['reseller_id' => $resellerId, 'invoice_no' => $invNo, 'amount' => $invAmt],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Unpaid invoice :invoice deleted.', ['invoice' => $invNo]),
         ]);
     }
 
