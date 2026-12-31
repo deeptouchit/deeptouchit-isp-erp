@@ -284,7 +284,8 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
-                        <th class="w-40 text-center font-semibold">{{ __('DATE') }}</th>
+                        <th class="w-40 text-center font-semibold">{{ __('ENTRY DATE') }}</th>
+                        <th class="w-28 text-center font-semibold">{{ __('EXPENSE DATE') }}</th>
                         <th class="w-44 text-center font-semibold">{{ __('ACCOUNT HEAD') }}</th>
                         <th class="w-24 text-center font-semibold">{{ __('TYPE') }}</th>
                         <th class="text-center font-semibold">{{ __('DESCRIPTION / PARTICULARS') }}</th>
@@ -304,6 +305,11 @@
                                 <button type="button" @click="viewVoucher({{ $v->raw_id ?? $v->id }}, '{{ $v->source ?? 'voucher' }}')" class="font-mono text-[11px] font-semibold {{ $v->type === 'INCOME' ? 'text-emerald-700 hover:text-emerald-600' : 'text-rose-700 hover:text-rose-600' }} hover:underline cursor-pointer">
                                     {{ $v->created_at_formatted ?? ($v->original?->created_at?->format('d M Y, h:i A') ?? $v->transaction_date ?? '—') }}
                                 </button>
+                            </td>
+
+                            {{-- Transaction / Expense Date --}}
+                            <td class="text-center font-mono text-[11px] text-slate-700 whitespace-nowrap">
+                                {{ $v->transaction_date ? \Carbon\Carbon::parse($v->transaction_date)->format('d M Y') : '—' }}
                             </td>
 
                             {{-- Account Head / Category --}}
@@ -354,7 +360,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-10 text-slate-400">
+                            <td colspan="9" class="text-center py-10 text-slate-400">
                                 <div class="max-w-xs mx-auto space-y-2">
                                     <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
                                         <i class="fas fa-money-bill-transfer text-slate-400"></i>

@@ -8670,5 +8670,7 @@
     "AI connection test succeeded.": "AI connection test succeeded.",
     "Empty response from Gemini Interactions API.": "Empty response from Gemini Interactions API.",
     "Empty response from Gemini.": "Empty response from Gemini.",
-    "Empty response from Groq.": "Empty response from Groq."
+    "Empty response from Groq.": "Empty response from Groq.",
+    "ENTRY DATE": "ENTRY DATE",
+    "EXPENSE DATE": "EXPENSE DATE"
 }

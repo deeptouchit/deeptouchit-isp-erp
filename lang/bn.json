@@ -8686,5 +8686,7 @@
     "AI connection test succeeded.": "AI সংযোগ পরীক্ষা সফল হয়েছে।",
     "Empty response from Gemini Interactions API.": "Gemini Interactions API থেকে কোনো উত্তর পাওয়া যায়নি।",
     "Empty response from Gemini.": "Gemini থেকে কোনো উত্তর পাওয়া যায়নি।",
-    "Empty response from Groq.": "Groq থেকে কোনো উত্তর পাওয়া যায়নি।"
+    "Empty response from Groq.": "Groq থেকে কোনো উত্তর পাওয়া যায়নি।",
+    "ENTRY DATE": "এন্ট্রির তারিখ",
+    "EXPENSE DATE": "খরচের তারিখ"
 }
