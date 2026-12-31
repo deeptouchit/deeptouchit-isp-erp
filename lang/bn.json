@@ -8747,5 +8747,8 @@
     "Monthly Total": "মাসিক মোট",
     "Due Balance": "বকেয়া ব্যালেন্স",
     "Days Left": "বাকি দিন",
-    "Wallet": "ওয়ালেট"
+    "Wallet": "ওয়ালেট",
+    "Your reseller panel license has expired. You are currently in a 1-day grace period—please renew before access is suspended.": "আপনার রিসেলার প্যানেলের মেয়াদ শেষ হয়েছে। আপনি বর্তমানে ১ দিনের গ্রেস পিরিয়ডে আছেন—অ্যাক্সেস বন্ধ হওয়ার আগেই দ্রুত রিনিউ করুন।",
+    "Until :date": ":date পর্যন্ত",
+    "Renew Now": "এখনই রিনিউ করুন"
 }

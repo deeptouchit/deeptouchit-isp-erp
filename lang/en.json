@@ -8735,5 +8735,8 @@
     "Monthly Total": "Monthly Total",
     "Due Balance": "Due Balance",
     "Days Left": "Days Left",
-    "Wallet": "Wallet"
+    "Wallet": "Wallet",
+    "Your reseller panel license has expired. You are currently in a 1-day grace period—please renew before access is suspended.": "Your reseller panel license has expired. You are currently in a 1-day grace period—please renew before access is suspended.",
+    "Until :date": "Until :date",
+    "Renew Now": "Renew Now"
 }

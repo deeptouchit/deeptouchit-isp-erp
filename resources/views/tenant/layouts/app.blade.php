@@ -58,6 +58,37 @@
         {{-- Main Body Canvas --}}
         <main class="flex-1 p-3 sm:p-5 bg-slate-100/70 pb-16 lg:pb-6">
             <div class="w-full space-y-3 sm:space-y-4">
+                @php
+                    $layoutReseller = (auth()->check() && auth()->user()?->reseller_id) ? auth()->user()->reseller : null;
+                    $layoutShowGraceBanner = false;
+                    $layoutGraceEnd = null;
+                    if ($layoutReseller) {
+                        $lpStatus = strtoupper((string) $layoutReseller->panel_billing_status);
+                        $lpExpiry = $layoutReseller->panel_expiry_date ? \Carbon\Carbon::parse($layoutReseller->panel_expiry_date)->startOfDay() : null;
+                        $lpToday = \Carbon\Carbon::today();
+                        if ($lpStatus === 'GRACE_PERIOD' || ($lpExpiry && $lpToday->gt($lpExpiry) && $lpToday->lte($lpExpiry->copy()->addDay()))) {
+                            $layoutShowGraceBanner = true;
+                            $layoutGraceEnd = $lpExpiry ? $lpExpiry->copy()->addDay()->format('d M Y') : null;
+                        }
+                    }
+                @endphp
+                @if($layoutShowGraceBanner)
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 bg-amber-50 border border-amber-300 rounded-md text-amber-900 text-xs shadow-2xs">
+                        <div class="flex items-start sm:items-center gap-2 min-w-0">
+                            <i class="fas fa-triangle-exclamation text-amber-600 mt-0.5 sm:mt-0 flex-shrink-0"></i>
+                            <span>
+                                {{ __('Your reseller panel license has expired. You are currently in a 1-day grace period—please renew before access is suspended.') }}
+                                @if($layoutGraceEnd)
+                                    <strong class="font-mono">({{ __('Until :date', ['date' => $layoutGraceEnd]) }})</strong>
+                                @endif
+                            </span>
+                        </div>
+                        <a href="{{ route('tenant.resellers.renew') }}" class="h-[30px] px-3 bg-amber-600 hover:bg-amber-700 text-white rounded-md text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition">
+                            <i class="fas fa-arrows-rotate text-[10px]"></i>
+                            <span>{{ __('Renew Now') }}</span>
+                        </a>
+                    </div>
+                @endif
                 @yield('content')
             </div>
         </main>

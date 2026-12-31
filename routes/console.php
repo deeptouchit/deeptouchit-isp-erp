@@ -11,7 +11,7 @@ Schedule::call(function () {
     $now = now();
     $currentDay = (int) $now->day;
     $currentTime = $now->format('H:i');
-    $billingMonth = $now->format('Y-m');
+    $monthDate = $now->copy()->startOfMonth();
 
     $settingsList = \App\Models\TenantAutomationSetting::where('reseller_invoices_enabled', true)
         ->where('reseller_invoice_day', $currentDay)
@@ -23,54 +23,129 @@ Schedule::call(function () {
             continue;
         }
 
-        $resellers = \App\Models\TenantReseller::where('tenant_id', $setting->tenant_id)
-            ->where('status', 'active')
-            ->where('monthly_panel_charge', '>', 0)
-            ->get();
+        $tenant = \App\Models\Tenant::find($setting->tenant_id);
+        if (!$tenant) {
+            continue;
+        }
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
 
-        foreach ($resellers as $reseller) {
-            $exists = \App\Models\TenantResellerInvoice::where('tenant_id', $setting->tenant_id)
-                ->where('reseller_id', $reseller->id)
-                ->where('invoice_type', 'PANEL_SUBSCRIPTION')
-                ->where('billing_month', $billingMonth)
-                ->exists();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($setting, $monthDate, $now, $currencySymbol): void {
+            $resellers = \App\Models\TenantReseller::where('tenant_id', $setting->tenant_id)
+                ->where('status', 'active')
+                ->where('monthly_panel_charge', '>', 0)
+                ->lockForUpdate()
+                ->get();
 
-            if ($exists) {
-                continue;
-            }
+            foreach ($resellers as $reseller) {
+                $exists = \App\Models\TenantResellerInvoice::where('tenant_id', $setting->tenant_id)
+                    ->where('reseller_id', $reseller->id)
+                    ->where('type', 'PANEL_SOFTWARE_FEE')
+                    ->whereDate('billing_month', $monthDate->toDateString())
+                    ->exists();
 
-            $amount = (float) $reseller->monthly_panel_charge;
-            \App\Models\TenantResellerInvoice::create([
-                'tenant_id'      => $setting->tenant_id,
-                'reseller_id'    => $reseller->id,
-                'invoice_number' => 'RINV-' . date('Ym') . '-' . strtoupper(\Illuminate\Support\Str::random(5)),
-                'invoice_type'   => 'PANEL_SUBSCRIPTION',
-                'billing_month'  => $billingMonth,
-                'issue_date'     => $now->toDateString(),
-                'due_date'       => $now->copy()->addDays(5)->toDateString(),
-                'subtotal'       => $amount,
-                'tax_amount'     => 0,
-                'total_amount'   => $amount,
-                'paid_amount'    => 0,
-                'due_amount'     => $amount,
-                'status'         => 'unpaid',
-                'notes'          => 'Automated monthly panel license charge for ' . $billingMonth,
-            ]);
+                if ($exists) {
+                    continue;
+                }
 
-            if (!empty($reseller->mobile)) {
-                try {
-                    \App\Services\Sms\SmsService::send(
-                        $reseller->mobile,
-                        "Dear {$reseller->name}, your monthly reseller panel invoice of BDT " . number_format($amount, 2) . " for {$billingMonth} has been generated. Please pay before due date.",
-                        tenantId: $setting->tenant_id
-                    );
-                } catch (\Throwable $e) {
-                    Log::warning('Reseller invoice SMS failed: ' . $e->getMessage());
+                $softwareHostingCharge = (float) $reseller->monthly_panel_charge;
+                $userCount = \App\Models\TenantCustomer::where('tenant_id', $setting->tenant_id)
+                    ->where('reseller_id', $reseller->id)
+                    ->count();
+                $billedSmsCount = $userCount * (int) ($reseller->sms_per_customer ?? 0);
+                $smsUnitPrice = (float) ($reseller->sms_charge ?? 0);
+                $smsCharge = round($billedSmsCount * $smsUnitPrice, 2);
+                $serviceCharge = (float) ($reseller->service_charge ?? 0);
+                $amount = round($softwareHostingCharge + $smsCharge + $serviceCharge, 2);
+                $invoiceNo = \App\Models\TenantResellerInvoice::generateInvoiceNo($setting->tenant_id);
+
+                $invoice = \App\Models\TenantResellerInvoice::create([
+                    'tenant_id' => $setting->tenant_id,
+                    'reseller_id' => $reseller->id,
+                    'invoice_no' => $invoiceNo,
+                    'type' => 'PANEL_SOFTWARE_FEE',
+                    'billing_month' => $monthDate->toDateString(),
+                    'subtotal' => $amount,
+                    'amount' => $amount,
+                    'software_hosting_charge' => $softwareHostingCharge,
+                    'sms_charge' => $smsCharge,
+                    'service_charge' => $serviceCharge,
+                    'billed_users_count' => $userCount,
+                    'billed_sms_count' => $billedSmsCount,
+                    'sms_unit_price' => $smsUnitPrice,
+                    'vat_tax' => 0,
+                    'paid_amount' => 0,
+                    'due_amount' => $amount,
+                    'payment_status' => 'UNPAID',
+                    'period_start' => $monthDate->toDateString(),
+                    'period_end' => $monthDate->copy()->endOfMonth()->toDateString(),
+                    'due_date' => $now->copy()->addDays(1)->toDateString(),
+                    'notes' => 'Automated monthly panel license charge for ' . $monthDate->format('F Y'),
+                ]);
+
+                \App\Models\TenantActivityLog::create([
+                    'tenant_id' => $setting->tenant_id,
+                    'actor_type' => 'system',
+                    'actor_id' => null,
+                    'actor_name' => 'Automation Scheduler',
+                    'event_type' => 'reseller.subscription.auto_invoice',
+                    'description' => "Auto-generated panel invoice {$invoiceNo} for {$reseller->name} ({$amount})",
+                    'metadata' => ['reseller_id' => $reseller->id, 'invoice_id' => $invoice->id, 'amount' => $amount],
+                ]);
+
+                if (!empty($reseller->mobile)) {
+                    try {
+                        \App\Services\Sms\SmsService::send(
+                            $reseller->mobile,
+                            "Dear {$reseller->name}, your monthly reseller panel invoice ({$invoiceNo}) of {$currencySymbol}" . number_format($amount, 2) . " for {$monthDate->format('F Y')} has been generated. Please pay before due date.",
+                            tenantId: $setting->tenant_id
+                        );
+                    } catch (\Throwable $e) {
+                        Log::warning('Reseller invoice SMS failed: ' . $e->getMessage());
+                    }
                 }
             }
-        }
+        });
     }
-})->everyMinute()->name('resellers:generate-panel-invoices')->withoutOverlapping();
+})->timezone(config('app.timezone', 'Asia/Dhaka'))->everyMinute()->name('resellers:generate-panel-invoices')->withoutOverlapping();
+
+// Enforce 1-day grace period and auto-expire overdue reseller panel licenses
+Schedule::call(function () {
+    $today = \Carbon\Carbon::today();
+
+    \App\Models\TenantReseller::whereNotNull('panel_expiry_date')
+        ->whereIn('panel_billing_status', ['ACTIVE', 'GRACE_PERIOD'])
+        ->chunkById(100, function ($resellers) use ($today): void {
+            foreach ($resellers as $reseller) {
+                $expiry = \Carbon\Carbon::parse($reseller->panel_expiry_date)->startOfDay();
+                $graceEnd = $expiry->copy()->addDay(); // 1-day grace period
+                $currentStatus = strtoupper((string) $reseller->panel_billing_status);
+
+                if ($today->gt($graceEnd) && $currentStatus !== 'EXPIRED') {
+                    $reseller->update(['panel_billing_status' => 'EXPIRED']);
+                    \App\Models\TenantActivityLog::create([
+                        'tenant_id' => $reseller->tenant_id,
+                        'actor_type' => 'system',
+                        'actor_id' => null,
+                        'actor_name' => 'Automation Scheduler',
+                        'event_type' => 'reseller.subscription.auto_expired',
+                        'description' => "Reseller {$reseller->name} panel auto-expired after 1-day grace period (expiry: {$expiry->toDateString()})",
+                        'metadata' => ['reseller_id' => $reseller->id, 'expiry' => $expiry->toDateString()],
+                    ]);
+                } elseif ($today->gt($expiry) && $today->lte($graceEnd) && $currentStatus === 'ACTIVE') {
+                    $reseller->update(['panel_billing_status' => 'GRACE_PERIOD']);
+                    \App\Models\TenantActivityLog::create([
+                        'tenant_id' => $reseller->tenant_id,
+                        'actor_type' => 'system',
+                        'actor_id' => null,
+                        'actor_name' => 'Automation Scheduler',
+                        'event_type' => 'reseller.subscription.grace_period',
+                        'description' => "Reseller {$reseller->name} entered 1-day grace period (expiry: {$expiry->toDateString()})",
+                        'metadata' => ['reseller_id' => $reseller->id, 'expiry' => $expiry->toDateString()],
+                    ]);
+                }
+            }
+        });
+})->timezone(config('app.timezone', 'Asia/Dhaka'))->hourly()->name('resellers:sync-panel-status')->withoutOverlapping();
 
 $appTimezone = config('app.timezone', 'Asia/Dhaka');
 
