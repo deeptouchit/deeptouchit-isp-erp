@@ -22,6 +22,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'date_of_birth' => 'date',
             'two_factor_confirmed_at' => 'datetime',
             'password_changed_at' => 'datetime',
             'password' => 'hashed',

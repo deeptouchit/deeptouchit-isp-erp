@@ -204,6 +204,7 @@
                     <tr>
                         <th class="w-12 text-center font-semibold">#</th>
                         <th class="text-center font-semibold">{{ __('Staff ID') }}</th>
+                        <th class="w-14 text-center font-semibold no-sort">{{ __('Photo') }}</th>
                         <th class="text-center font-semibold">{{ __('Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Role') }}</th>
                         <th class="text-center font-semibold">{{ __('Scope / Partner') }}</th>
@@ -229,6 +230,17 @@
                             <!-- Staff ID (Single-data) -->
                             <td class="text-center font-mono text-slate-600 font-medium whitespace-nowrap">
                                 {{ $staffCode }}
+                            </td>
+
+                            <!-- Photo (Single-data) -->
+                            <td class="text-center whitespace-nowrap">
+                                @if(!empty($emp->avatar_url))
+                                    <img src="{{ $emp->avatar_url }}" alt="{{ $emp->name }}" class="w-7 h-7 rounded-full object-cover border border-slate-200 mx-auto">
+                                @else
+                                    <div class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 border border-slate-200 inline-flex items-center justify-center text-[10px] font-bold">
+                                        {{ mb_strtoupper(mb_substr($emp->name ?? 'E', 0, 1)) }}
+                                    </div>
+                                @endif
                             </td>
 
                             <!-- Name (Single-data) -->
@@ -286,7 +298,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-10 text-slate-400">
+                            <td colspan="9" class="text-center py-10 text-slate-400">
                                 <div class="max-w-xs mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 mx-auto flex items-center justify-center text-base border border-indigo-100 shadow-2xs">
                                         <i class="fas fa-user-tie"></i>

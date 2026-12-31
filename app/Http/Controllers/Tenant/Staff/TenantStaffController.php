@@ -577,6 +577,10 @@ class TenantStaffController extends Controller
             'department_id' => ['nullable', 'integer', Rule::exists('support_departments', 'id')],
             'shift' => 'nullable|string|max:50',
             'address' => 'nullable|string|max:255',
+            'father_name' => 'nullable|string|max:191',
+            'mother_name' => 'nullable|string|max:191',
+            'date_of_birth' => 'nullable|date',
+            'nid_number' => 'nullable|string|max:50',
             'password' => 'required|string|min:8|max:100',
         ]);
 
@@ -601,6 +605,10 @@ class TenantStaffController extends Controller
             'department_id' => $validated['department_id'] ?? null,
             'shift' => $validated['shift'] ?? 'Morning Shift (09:00 - 18:00)',
             'address' => $validated['address'] ?? null,
+            'father_name' => $validated['father_name'] ?? null,
+            'mother_name' => $validated['mother_name'] ?? null,
+            'date_of_birth' => $validated['date_of_birth'] ?? null,
+            'nid_number' => $validated['nid_number'] ?? null,
             'status' => 'active',
             'password' => Hash::make($validated['password']),
         ]);
@@ -673,6 +681,11 @@ class TenantStaffController extends Controller
                     'designation' => $user->designation,
                     'shift' => $user->shift,
                     'address' => $user->address,
+                    'father_name' => $user->father_name,
+                    'mother_name' => $user->mother_name,
+                    'date_of_birth' => $user->date_of_birth?->format('Y-m-d'),
+                    'nid_number' => $user->nid_number,
+                    'avatar_url' => $user->avatar_url,
                     'created_at' => $user->created_at ? $user->created_at->format('d M Y, h:i A') : __('N/A'),
                 ]
             ]);
@@ -731,6 +744,10 @@ class TenantStaffController extends Controller
             'department_id' => ['nullable', 'integer', Rule::exists('support_departments', 'id')],
             'shift' => 'nullable|string|max:50',
             'address' => 'nullable|string|max:255',
+            'father_name' => 'nullable|string|max:191',
+            'mother_name' => 'nullable|string|max:191',
+            'date_of_birth' => 'nullable|date',
+            'nid_number' => 'nullable|string|max:50',
             'password' => 'nullable|string|min:8|max:100',
         ]);
 
@@ -764,6 +781,10 @@ class TenantStaffController extends Controller
         $user->department_id = $validated['department_id'] ?? $user->department_id;
         $user->shift = $validated['shift'] ?? $user->shift;
         $user->address = $validated['address'] ?? $user->address;
+        $user->father_name = $validated['father_name'] ?? $user->father_name;
+        $user->mother_name = $validated['mother_name'] ?? $user->mother_name;
+        $user->date_of_birth = $validated['date_of_birth'] ?? $user->date_of_birth;
+        $user->nid_number = $validated['nid_number'] ?? $user->nid_number;
 
         if ($passwordChanged) {
             $user->password = Hash::make($validated['password']);

@@ -8672,5 +8672,10 @@
     "Empty response from Gemini.": "Empty response from Gemini.",
     "Empty response from Groq.": "Empty response from Groq.",
     "ENTRY DATE": "ENTRY DATE",
-    "EXPENSE DATE": "EXPENSE DATE"
+    "EXPENSE DATE": "EXPENSE DATE",
+    "Photo": "Photo",
+    "Father Name": "Father Name",
+    "Mother Name": "Mother Name",
+    "Date of Birth": "Date of Birth",
+    "NID Number": "NID Number"
 }

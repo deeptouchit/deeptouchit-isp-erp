@@ -167,6 +167,46 @@
                         </span>
                         <span class="font-medium text-slate-700 truncate max-w-[200px] text-right">{{ $employee->address ?: __('Dhaka, Bangladesh') }}</span>
                     </div>
+
+                    @if(!empty($employee->father_name))
+                    <div class="flex items-center justify-between py-1 border-b border-slate-50">
+                        <span class="text-slate-500 flex items-center gap-2">
+                            <i class="fas fa-user text-slate-400 w-3.5"></i>
+                            <span>{{ __('Father Name') }}</span>
+                        </span>
+                        <span class="font-medium text-slate-800 text-right">{{ $employee->father_name }}</span>
+                    </div>
+                    @endif
+
+                    @if(!empty($employee->mother_name))
+                    <div class="flex items-center justify-between py-1 border-b border-slate-50">
+                        <span class="text-slate-500 flex items-center gap-2">
+                            <i class="fas fa-user text-slate-400 w-3.5"></i>
+                            <span>{{ __('Mother Name') }}</span>
+                        </span>
+                        <span class="font-medium text-slate-800 text-right">{{ $employee->mother_name }}</span>
+                    </div>
+                    @endif
+
+                    @if(!empty($employee->date_of_birth))
+                    <div class="flex items-center justify-between py-1 border-b border-slate-50">
+                        <span class="text-slate-500 flex items-center gap-2">
+                            <i class="fas fa-cake-candles text-slate-400 w-3.5"></i>
+                            <span>{{ __('Date of Birth') }}</span>
+                        </span>
+                        <span class="font-semibold text-slate-800 font-mono text-right">{{ $employee->date_of_birth->format('d M Y') }}</span>
+                    </div>
+                    @endif
+
+                    @if(!empty($employee->nid_number))
+                    <div class="flex items-center justify-between py-1 border-b border-slate-50">
+                        <span class="text-slate-500 flex items-center gap-2">
+                            <i class="fas fa-address-card text-slate-400 w-3.5"></i>
+                            <span>{{ __('NID Number') }}</span>
+                        </span>
+                        <span class="font-semibold text-slate-800 font-mono text-right">{{ $employee->nid_number }}</span>
+                    </div>
+                    @endif
                 </div>
 
             </div>
