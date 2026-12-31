@@ -181,15 +181,15 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
-                        <th class="text-center font-semibold">{{ __('Reseller Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('Customers') }}</th>
-                        <th class="text-center font-semibold">{{ __('Panel Charge') }}</th>
-                        <th class="text-center font-semibold">{{ __('Service Charge') }}</th>
-                        <th class="text-center font-semibold">{{ __('SMS Charge') }}</th>
-                        <th class="text-center font-semibold">{{ __('Monthly Total') }}</th>
-                        <th class="text-center font-semibold">{{ __('Due Balance') }}</th>
-                        <th class="text-center font-semibold">{{ __('Expiry Date') }}</th>
-                        <th class="text-center font-semibold">{{ __('Days Left') }}</th>
+                        <th class="text-center font-semibold">{{ __('Reseller') }}</th>
+                        <th class="text-center font-semibold">{{ __('Users') }}</th>
+                        <th class="text-center font-semibold">{{ __('Panel') }}</th>
+                        <th class="text-center font-semibold">{{ __('Service') }}</th>
+                        <th class="text-center font-semibold">{{ __('SMS') }}</th>
+                        <th class="text-center font-semibold">{{ __('Total') }}</th>
+                        <th class="text-center font-semibold">{{ __('Due') }}</th>
+                        <th class="text-center font-semibold">{{ __('Expiry') }}</th>
+                        <th class="text-center font-semibold">{{ __('Left') }}</th>
                         <th class="text-center font-semibold">{{ __('Wallet') }}</th>
                         <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
