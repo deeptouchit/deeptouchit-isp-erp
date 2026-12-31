@@ -170,8 +170,8 @@
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
     <x-owner.filter-toolbar
-        :action="route('tenant.finance.expenses')"
-        :reset-url="route('tenant.finance.expenses')"
+        :action="route($expenseRoute)"
+        :reset-url="route($expenseRoute)"
         form-id="expenses-filter-form"
         :show-more-button="true"
         :show-more-open="$isMoreOpen"
@@ -1198,7 +1198,7 @@
                 });
                 if (!confirmRes.isConfirmed) return;
                 try {
-                    const res = await fetch(`{{ url('/admin/finance/expenses/category') }}/${id}`, {
+                    const res = await fetch(`{{ route($expenseRoute . '.category') }}/${id}`, {
                         method: 'DELETE',
                         headers: {
                             'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -1221,7 +1221,7 @@
                 this.isSubmitting = true;
                 try {
                     const url = this.editingCategoryId
-                        ? `{{ url('/admin/finance/expenses/category') }}/${this.editingCategoryId}`
+                        ? `{{ route($expenseRoute . '.category') }}/${this.editingCategoryId}`
                         : "{{ route($expenseRoute . '.category') }}";
                     const method = this.editingCategoryId ? 'PUT' : 'POST';
                     const res = await fetch(url, {
@@ -1487,7 +1487,7 @@
             },
 
             formatCurrency(amount) {
-                const sym = @json($currencySymbol ?? 'à§³');
+                const sym = @json($currencySymbol ?? '৳');
                 return sym + ' ' + this.formatNumber(amount);
             }
         };
