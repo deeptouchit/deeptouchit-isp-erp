@@ -8729,5 +8729,11 @@
     "Delete Unpaid Invoice?": "Delete Unpaid Invoice?",
     "Are you sure you want to block/expire this reseller panel?": "Are you sure you want to block/expire this reseller panel?",
     "Activate access for this reseller panel?": "Activate access for this reseller panel?",
-    "Confirm Status Change": "Confirm Status Change"
+    "Confirm Status Change": "Confirm Status Change",
+    "Panel Charge": "Panel Charge",
+    "SMS Charge": "SMS Charge",
+    "Monthly Total": "Monthly Total",
+    "Due Balance": "Due Balance",
+    "Days Left": "Days Left",
+    "Wallet": "Wallet"
 }

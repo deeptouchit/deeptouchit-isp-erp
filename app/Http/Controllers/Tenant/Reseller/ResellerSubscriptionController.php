@@ -100,6 +100,35 @@ class ResellerSubscriptionController extends Controller
 
         $resellers = $resellerQuery->orderBy('panel_expiry_date', 'asc')->paginate($perPage)->withQueryString();
 
+        $resellerIds = $resellers->getCollection()->pluck('id')->all();
+        $customerCounts = empty($resellerIds)
+            ? collect()
+            : TenantCustomer::where('tenant_id', $tenant->id)
+                ->whereIn('reseller_id', $resellerIds)
+                ->selectRaw('reseller_id, COUNT(*) as cnt')
+                ->groupBy('reseller_id')
+                ->pluck('cnt', 'reseller_id');
+
+        $panelDues = empty($resellerIds)
+            ? collect()
+            : TenantResellerInvoice::where('tenant_id', $tenant->id)
+                ->where('type', 'PANEL_SOFTWARE_FEE')
+                ->whereIn('reseller_id', $resellerIds)
+                ->selectRaw('reseller_id, SUM(due_amount) as due_total')
+                ->groupBy('reseller_id')
+                ->pluck('due_total', 'reseller_id');
+
+        $resellers->getCollection()->transform(function ($r) use ($customerCounts, $panelDues) {
+            $custCnt = (int) ($customerCounts->get($r->id) ?? 0);
+            $smsEst = round($custCnt * (int) ($r->sms_per_customer ?? 0) * (float) ($r->sms_charge ?? 0), 2);
+            $r->customers_count_live = $custCnt;
+            $r->sms_charge_est = $smsEst;
+            $r->monthly_total_est = round((float) $r->monthly_panel_charge + (float) ($r->service_charge ?? 0) + $smsEst, 2);
+            $r->panel_due_amount = (float) ($panelDues->get($r->id) ?? 0);
+
+            return $r;
+        });
+
         // 3. Calculate 6-Card Metric KPIs
         $totalMonthlyMRR = (float) $allResellers->sum(fn ($r) => (float) $r->monthly_panel_charge + (float) ($r->service_charge ?? 0));
         $activePanelsCount = $allResellers->where('panel_billing_status', 'ACTIVE')

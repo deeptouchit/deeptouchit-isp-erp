@@ -8741,5 +8741,11 @@
     "Delete Unpaid Invoice?": "বকেয়া ইনভয়েস মুছে ফেলবেন?",
     "Are you sure you want to block/expire this reseller panel?": "আপনি কি নিশ্চিত যে এই রিসেলার প্যানেলটি ব্লক/মেয়াদোত্তীর্ণ করতে চান?",
     "Activate access for this reseller panel?": "এই রিসেলার প্যানেলের অ্যাক্সেস চালু করবেন?",
-    "Confirm Status Change": "স্ট্যাটাস পরিবর্তন নিশ্চিত করুন"
+    "Confirm Status Change": "স্ট্যাটাস পরিবর্তন নিশ্চিত করুন",
+    "Panel Charge": "প্যানেল চার্জ",
+    "SMS Charge": "SMS চার্জ",
+    "Monthly Total": "মাসিক মোট",
+    "Due Balance": "বকেয়া ব্যালেন্স",
+    "Days Left": "বাকি দিন",
+    "Wallet": "ওয়ালেট"
 }

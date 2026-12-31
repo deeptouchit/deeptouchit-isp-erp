@@ -181,15 +181,17 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
-                        <th class="text-center font-semibold">{{ __('License Status') }}</th>
-                        <th class="text-center font-semibold">{{ __('Code') }}</th>
                         <th class="text-center font-semibold">{{ __('Reseller Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('Prefix') }}</th>
-                        <th class="text-center font-semibold">{{ __('Billing Model') }}</th>
-                        <th class="text-center font-semibold">{{ __('Software & Hosting') }}</th>
+                        <th class="text-center font-semibold">{{ __('Customers') }}</th>
+                        <th class="text-center font-semibold">{{ __('Panel Charge') }}</th>
+                        <th class="text-center font-semibold">{{ __('Service Charge') }}</th>
+                        <th class="text-center font-semibold">{{ __('SMS Charge') }}</th>
+                        <th class="text-center font-semibold">{{ __('Monthly Total') }}</th>
+                        <th class="text-center font-semibold">{{ __('Due Balance') }}</th>
                         <th class="text-center font-semibold">{{ __('Expiry Date') }}</th>
-                        <th class="text-center font-semibold">{{ __('Days Remaining') }}</th>
-                        <th class="text-center font-semibold">{{ __('Wallet Balance') }}</th>
+                        <th class="text-center font-semibold">{{ __('Days Left') }}</th>
+                        <th class="text-center font-semibold">{{ __('Wallet') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -199,8 +201,10 @@
                             $today = \Carbon\Carbon::today();
                             $expiryDate = $res->panel_expiry_date ? \Carbon\Carbon::parse($res->panel_expiry_date) : null;
                             $daysLeft = $expiryDate ? $today->diffInDays($expiryDate, false) : null;
-                            $billingBadge = $res->billing_badge;
-                            $panelBadge = $res->panel_badge;
+                            $custCnt = (int) ($res->customers_count_live ?? 0);
+                            $smsEst = (float) ($res->sms_charge_est ?? 0);
+                            $monthlyTotal = (float) ($res->monthly_total_est ?? ((float)$res->monthly_panel_charge + (float)($res->service_charge ?? 0)));
+                            $dueAmt = (float) ($res->panel_due_amount ?? 0);
 
                             $resPayload = [
                                 'id' => $res->id,
@@ -225,7 +229,75 @@
                                 {{ $resellers->firstItem() + $index }}
                             </td>
 
-                            {{-- 2. License Status --}}
+                            {{-- 2. Reseller Name --}}
+                            <td class="text-left text-slate-800 font-semibold whitespace-nowrap">
+                                <button type="button"
+                                        @click="openDetailsModal({{ Js::from($resPayload) }})"
+                                        class="hover:underline text-left cursor-pointer">
+                                    {{ $res->name }}
+                                </button>
+                            </td>
+
+                            {{-- 3. Customers --}}
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
+                                {{ number_format($custCnt) }}
+                            </td>
+
+                            {{-- 4. Panel Charge --}}
+                            <td class="text-right font-mono text-slate-800 whitespace-nowrap">
+                                @currency($res->monthly_panel_charge)
+                            </td>
+
+                            {{-- 5. Service Charge --}}
+                            <td class="text-right font-mono text-slate-700 whitespace-nowrap">
+                                @currency($res->service_charge ?? 0)
+                            </td>
+
+                            {{-- 6. SMS Charge (Est.) --}}
+                            <td class="text-right font-mono text-slate-700 whitespace-nowrap">
+                                @currency($smsEst)
+                            </td>
+
+                            {{-- 7. Monthly Total --}}
+                            <td class="text-right font-mono font-bold text-cyan-800 whitespace-nowrap">
+                                @currency($monthlyTotal)
+                            </td>
+
+                            {{-- 8. Due Balance --}}
+                            <td class="text-right font-mono font-semibold whitespace-nowrap {{ $dueAmt > 0 ? 'text-rose-700' : 'text-slate-400' }}">
+                                @currency($dueAmt)
+                            </td>
+
+                            {{-- 9. Expiry Date --}}
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
+                                @if($expiryDate)
+                                    <span>{{ $expiryDate->format('d M, Y') }}</span>
+                                @else
+                                    <span class="text-slate-400">{{ __('Unlimited / Unset') }}</span>
+                                @endif
+                            </td>
+
+                            {{-- 10. Days Left --}}
+                            <td class="text-center font-mono font-semibold whitespace-nowrap">
+                                @if($expiryDate)
+                                    @if($daysLeft > 7)
+                                        <span class="text-emerald-600">{{ $daysLeft }} {{ __('days') }}</span>
+                                    @elseif($daysLeft >= 0)
+                                        <span class="text-amber-600">{{ $daysLeft }} {{ __('days left') }}</span>
+                                    @else
+                                        <span class="text-rose-600">{{ __(':days days overdue', ['days' => abs($daysLeft)]) }}</span>
+                                    @endif
+                                @else
+                                    <span class="text-slate-400">--</span>
+                                @endif
+                            </td>
+
+                            {{-- 11. Wallet Balance --}}
+                            <td class="text-right font-mono text-emerald-700 font-bold whitespace-nowrap">
+                                @currency($res->wallet_balance)
+                            </td>
+
+                            {{-- 12. Status --}}
                             <td class="text-center whitespace-nowrap">
                                 @if($res->panel_billing_status === 'ACTIVE' && ($expiryDate === null || $daysLeft >= 0))
                                     @if($daysLeft !== null && $daysLeft <= 7)
@@ -252,71 +324,7 @@
                                 @endif
                             </td>
 
-                            {{-- 3. Code --}}
-                            <td class="text-center font-mono text-cyan-800 font-semibold whitespace-nowrap">
-                                <button type="button" 
-                                        @click="openDetailsModal({{ Js::from($resPayload) }})" 
-                                        class="hover:underline cursor-pointer">
-                                    {{ $res->code }}
-                                </button>
-                            </td>
-
-                            {{-- 4. Reseller Name --}}
-                            <td class="text-left text-slate-800 font-medium whitespace-nowrap">
-                                <button type="button" 
-                                        @click="openDetailsModal({{ Js::from($resPayload) }})" 
-                                        class="hover:underline text-left cursor-pointer">
-                                    {{ $res->name }}
-                                </button>
-                            </td>
-
-                            {{-- 5. Prefix --}}
-                            <td class="text-center font-mono text-purple-700 whitespace-nowrap">
-                                {{ $res->prefix ? $res->prefix . '_*' : '--' }}
-                            </td>
-
-                            {{-- 6. Billing Model --}}
-                            <td class="text-center font-mono text-[10px] whitespace-nowrap">
-                                <span class="inline-flex px-1.5 py-0.5 rounded border {{ $billingBadge['class'] ?? 'bg-slate-50 text-slate-700 border-slate-200' }}">
-                                    {{ __($billingBadge['label'] ?? $res->billing_type) }}
-                                </span>
-                            </td>
-
-                            {{-- 7. Software & Hosting --}}
-                            <td class="text-right font-mono font-bold text-slate-800 whitespace-nowrap">
-                                @currency($res->monthly_panel_charge)
-                            </td>
-
-                            {{-- 8. Expiry Date --}}
-                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">
-                                @if($expiryDate)
-                                    <span>{{ $expiryDate->format('d M, Y') }}</span>
-                                @else
-                                    <span class="text-slate-400">{{ __('Unlimited / Unset') }}</span>
-                                @endif
-                            </td>
-
-                            {{-- 9. Days Remaining --}}
-                            <td class="text-center font-mono font-semibold whitespace-nowrap">
-                                @if($expiryDate)
-                                    @if($daysLeft > 7)
-                                        <span class="text-emerald-600">{{ $daysLeft }} {{ __('days') }}</span>
-                                    @elseif($daysLeft >= 0)
-                                        <span class="text-amber-600">{{ $daysLeft }} {{ __('days left') }}</span>
-                                    @else
-                                        <span class="text-rose-600">{{ __(':days days overdue', ['days' => abs($daysLeft)]) }}</span>
-                                    @endif
-                                @else
-                                    <span class="text-slate-400">--</span>
-                                @endif
-                            </td>
-
-                            {{-- 10. Wallet Balance --}}
-                            <td class="text-right font-mono text-emerald-700 font-bold whitespace-nowrap">
-                                @currency($res->wallet_balance)
-                            </td>
-
-                            {{-- 11. Actions (3-Dot Action Button) --}}
+                            {{-- 13. Actions (3-Dot Action Button) --}}
                             <td class="w-10 text-center whitespace-nowrap">
                                 <button type="button" 
                                         @click.stop="toggleMenu({{ Js::from($resPayload) }}, $event)" 
@@ -328,7 +336,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="p-8 text-center">
+                            <td colspan="13" class="p-8 text-center">
                                 <div class="max-w-md mx-auto space-y-2">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-2xs">
                                         <i class="fas fa-key"></i>
