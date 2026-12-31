@@ -541,6 +541,48 @@
                                class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-hidden transition" />
                     </div>
 
+                    <!-- NID & Personal Info Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Father Name') }}</label>
+                            <input type="text"
+                                   x-model="addForm.father_name"
+                                   class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-hidden transition" />
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Mother Name') }}</label>
+                            <input type="text"
+                                   x-model="addForm.mother_name"
+                                   class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-hidden transition" />
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Date of Birth') }}</label>
+                            <input type="date"
+                                   x-model="addForm.date_of_birth"
+                                   class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-hidden transition" />
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('NID Number') }}</label>
+                            <input type="text"
+                                   x-model="addForm.nid_number"
+                                   class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-hidden transition" />
+                        </div>
+                    </div>
+
+                    <!-- Staff Photo Upload -->
+                    <div class="flex items-center gap-3">
+                        <template x-if="addAvatarPreview">
+                            <img :src="addAvatarPreview" alt="Preview" class="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0">
+                        </template>
+                        <div class="flex-1">
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Photo') }}</label>
+                            <input type="file"
+                                   accept="image/jpeg,image/png,image/webp"
+                                   @change="onAddAvatarChange($event)"
+                                   class="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+                        </div>
+                    </div>
+
                 </div>
 
                 <!-- Modal Footer -->
@@ -692,6 +734,48 @@
                                class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-purple-500 focus:outline-hidden transition" />
                     </div>
 
+                    <!-- NID & Personal Info Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Father Name') }}</label>
+                            <input type="text"
+                                   x-model="editForm.father_name"
+                                   class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-purple-500 focus:outline-hidden transition" />
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Mother Name') }}</label>
+                            <input type="text"
+                                   x-model="editForm.mother_name"
+                                   class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:border-purple-500 focus:outline-hidden transition" />
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Date of Birth') }}</label>
+                            <input type="date"
+                                   x-model="editForm.date_of_birth"
+                                   class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-purple-500 focus:outline-hidden transition" />
+                        </div>
+                        <div>
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('NID Number') }}</label>
+                            <input type="text"
+                                   x-model="editForm.nid_number"
+                                   class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-purple-500 focus:outline-hidden transition" />
+                        </div>
+                    </div>
+
+                    <!-- Staff Photo Upload -->
+                    <div class="flex items-center gap-3">
+                        <template x-if="editAvatarPreview">
+                            <img :src="editAvatarPreview" alt="Preview" class="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0">
+                        </template>
+                        <div class="flex-1">
+                            <label class="block text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Photo') }}</label>
+                            <input type="file"
+                                   accept="image/jpeg,image/png,image/webp"
+                                   @change="onEditAvatarChange($event)"
+                                   class="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[11px] file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100" />
+                        </div>
+                    </div>
+
                 </div>
 
                 <!-- Modal Footer -->
@@ -748,9 +832,14 @@
                 <!-- Avatar & Status Profile Strip -->
                 <div class="flex items-center justify-between gap-2 p-2.5 sm:p-3 bg-slate-50 rounded-md border border-slate-200">
                     <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold border border-indigo-200 shadow-2xs shrink-0">
-                            <span x-text="viewData?.name ? viewData.name.substr(0,1).toUpperCase() : 'E'"></span>
-                        </div>
+                        <template x-if="viewData?.avatar_url">
+                            <img :src="viewData.avatar_url" :alt="viewData?.name" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border border-indigo-200 shadow-2xs shrink-0">
+                        </template>
+                        <template x-if="!viewData?.avatar_url">
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold border border-indigo-200 shadow-2xs shrink-0">
+                                <span x-text="viewData?.name ? viewData.name.substr(0,1).toUpperCase() : 'E'"></span>
+                            </div>
+                        </template>
                         <div class="min-w-0 flex-1">
                             <h4 class="font-bold text-slate-900 text-xs truncate" x-text="viewData?.name"></h4>
                             <div class="text-[10.5px] text-indigo-700 font-medium truncate" x-text="viewData?.designation || i18n.staffMember"></div>
@@ -818,6 +907,22 @@
                             <tr>
                                 <td class="text-slate-500">{{ __('Address') }}</td>
                                 <td class="text-slate-700" x-text="viewData?.address || i18n.na"></td>
+                            </tr>
+                            <tr x-show="viewData?.father_name">
+                                <td class="text-slate-500">{{ __('Father Name') }}</td>
+                                <td class="text-slate-700" x-text="viewData?.father_name"></td>
+                            </tr>
+                            <tr x-show="viewData?.mother_name">
+                                <td class="text-slate-500">{{ __('Mother Name') }}</td>
+                                <td class="text-slate-700" x-text="viewData?.mother_name"></td>
+                            </tr>
+                            <tr x-show="viewData?.date_of_birth">
+                                <td class="text-slate-500">{{ __('Date of Birth') }}</td>
+                                <td class="font-mono text-slate-700" x-text="viewData?.date_of_birth"></td>
+                            </tr>
+                            <tr x-show="viewData?.nid_number">
+                                <td class="text-slate-500">{{ __('NID Number') }}</td>
+                                <td class="font-mono text-slate-700" x-text="viewData?.nid_number"></td>
                             </tr>
                             <tr>
                                 <td class="text-slate-500">{{ __('Onboarded At') }}</td>
@@ -971,6 +1076,11 @@ function employeeManager() {
         showPasswordModal: false,
         isSubmitting: false,
 
+        addAvatarFile: null,
+        addAvatarPreview: null,
+        editAvatarFile: null,
+        editAvatarPreview: null,
+
         addForm: {
             scope: 'ISP_CORE',
             reseller_id: '',
@@ -981,7 +1091,11 @@ function employeeManager() {
             designation: '',
             shift: 'Morning Shift (09:00 - 18:00)',
             password: '',
-            address: ''
+            address: '',
+            father_name: '',
+            mother_name: '',
+            date_of_birth: '',
+            nid_number: ''
         },
 
         editForm: {
@@ -994,7 +1108,25 @@ function employeeManager() {
             designation: '',
             shift: 'Morning Shift (09:00 - 18:00)',
             password: '',
-            address: ''
+            address: '',
+            father_name: '',
+            mother_name: '',
+            date_of_birth: '',
+            nid_number: ''
+        },
+
+        onAddAvatarChange(event) {
+            const file = event.target.files && event.target.files[0] ? event.target.files[0] : null;
+            this.addAvatarFile = file;
+            this.addAvatarPreview = file ? URL.createObjectURL(file) : null;
+        },
+
+        onEditAvatarChange(event) {
+            const file = event.target.files && event.target.files[0] ? event.target.files[0] : null;
+            this.editAvatarFile = file;
+            if (file) {
+                this.editAvatarPreview = URL.createObjectURL(file);
+            }
         },
 
         viewData: null,
@@ -1039,6 +1171,8 @@ function employeeManager() {
         },
 
         openAddModal() {
+            this.addAvatarFile = null;
+            this.addAvatarPreview = null;
             this.addForm = {
                 scope: 'ISP_CORE',
                 reseller_id: '',
@@ -1049,7 +1183,11 @@ function employeeManager() {
                 designation: '',
                 shift: 'Morning Shift (09:00 - 18:00)',
                 password: '',
-                address: ''
+                address: '',
+                father_name: '',
+                mother_name: '',
+                date_of_birth: '',
+                nid_number: ''
             };
             this.showAddModal = true;
         },
@@ -1057,14 +1195,21 @@ function employeeManager() {
         async submitAddEmployee() {
             this.isSubmitting = true;
             try {
+                const formData = new FormData();
+                Object.entries(this.addForm).forEach(([key, val]) => {
+                    formData.append(key, val ?? '');
+                });
+                if (this.addAvatarFile) {
+                    formData.append('avatar', this.addAvatarFile);
+                }
+
                 const response = await fetch("{{ route('tenant.staff.store') }}", {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
                         "Accept": "application/json",
                         "X-CSRF-TOKEN": "{{ csrf_token() }}"
                     },
-                    body: JSON.stringify(this.addForm)
+                    body: formData
                 });
 
                 const data = await response.json();
@@ -1083,6 +1228,8 @@ function employeeManager() {
         },
 
         openEditModal(emp) {
+            this.editAvatarFile = null;
+            this.editAvatarPreview = emp.avatar_url || null;
             this.editForm = {
                 id: emp.id,
                 role: emp.role,
@@ -1093,7 +1240,11 @@ function employeeManager() {
                 designation: emp.designation || '',
                 shift: emp.shift || 'Morning Shift (09:00 - 18:00)',
                 password: '',
-                address: emp.address || ''
+                address: emp.address || '',
+                father_name: emp.father_name || '',
+                mother_name: emp.mother_name || '',
+                date_of_birth: emp.date_of_birth ? String(emp.date_of_birth).slice(0, 10) : '',
+                nid_number: emp.nid_number || ''
             };
             this.showEditModal = true;
         },
@@ -1101,14 +1252,23 @@ function employeeManager() {
         async submitEditEmployee() {
             this.isSubmitting = true;
             try {
+                const formData = new FormData();
+                formData.append('_method', 'PUT');
+                Object.entries(this.editForm).forEach(([key, val]) => {
+                    if (key === 'id') return;
+                    formData.append(key, val ?? '');
+                });
+                if (this.editAvatarFile) {
+                    formData.append('avatar', this.editAvatarFile);
+                }
+
                 const response = await fetch(`/admin/staff/${this.editForm.id}`, {
-                    method: "PUT",
+                    method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
                         "Accept": "application/json",
                         "X-CSRF-TOKEN": "{{ csrf_token() }}"
                     },
-                    body: JSON.stringify(this.editForm)
+                    body: formData
                 });
 
                 const data = await response.json();

@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -581,6 +582,7 @@ class TenantStaffController extends Controller
             'mother_name' => 'nullable|string|max:191',
             'date_of_birth' => 'nullable|date',
             'nid_number' => 'nullable|string|max:50',
+            'avatar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'password' => 'required|string|min:8|max:100',
         ]);
 
@@ -590,6 +592,9 @@ class TenantStaffController extends Controller
         }
 
         $staffId = User::generateNextStaffId($tenant->id);
+        $avatarPath = $request->hasFile('avatar')
+            ? $request->file('avatar')->store('avatars', 'public')
+            : null;
 
         $user = User::create([
             'tenant_id' => $tenant->id,
@@ -609,6 +614,7 @@ class TenantStaffController extends Controller
             'mother_name' => $validated['mother_name'] ?? null,
             'date_of_birth' => $validated['date_of_birth'] ?? null,
             'nid_number' => $validated['nid_number'] ?? null,
+            'avatar' => $avatarPath,
             'status' => 'active',
             'password' => Hash::make($validated['password']),
         ]);
@@ -748,6 +754,7 @@ class TenantStaffController extends Controller
             'mother_name' => 'nullable|string|max:191',
             'date_of_birth' => 'nullable|date',
             'nid_number' => 'nullable|string|max:50',
+            'avatar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'password' => 'nullable|string|min:8|max:100',
         ]);
 
@@ -785,6 +792,14 @@ class TenantStaffController extends Controller
         $user->mother_name = $validated['mother_name'] ?? $user->mother_name;
         $user->date_of_birth = $validated['date_of_birth'] ?? $user->date_of_birth;
         $user->nid_number = $validated['nid_number'] ?? $user->nid_number;
+
+        if ($request->hasFile('avatar')) {
+            $oldAvatar = $user->avatar;
+            $user->avatar = $request->file('avatar')->store('avatars', 'public');
+            if ($oldAvatar && !str_starts_with($oldAvatar, 'http://') && !str_starts_with($oldAvatar, 'https://')) {
+                Storage::disk('public')->delete($oldAvatar);
+            }
+        }
 
         if ($passwordChanged) {
             $user->password = Hash::make($validated['password']);
