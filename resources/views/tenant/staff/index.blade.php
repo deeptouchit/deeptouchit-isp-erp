@@ -342,12 +342,12 @@
         
         <!-- Group 1: Diagnostics -->
         <div class="py-1">
-            <button type="button" 
-                    @click="const emp = activeMenu; activeMenu = null; viewEmployee(emp.id)" 
-                    class="w-full px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 transition text-left cursor-pointer">
+            <a :href="activeMenu ? `/admin/staff/${activeMenu.id}` : '#'"
+               @click="activeMenu = null"
+               class="w-full px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-id-card text-indigo-500 w-4 text-center text-[11px]"></i>
                 <span>{{ __('View Full Profile') }}</span>
-            </button>
+            </a>
         </div>
 
         @if($canEditStaff ?? false)
