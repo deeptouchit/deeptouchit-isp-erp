@@ -1,835 +1,295 @@
 @extends('tenant.layouts.app')
 
-@section('title', __('Equipment & Inventory Report - :company', ['company' => $tenant->company_name ?? $tenant->name]))
-
-@push('styles')
-<style>
-    .hardware-tag {
-        font-feature-settings: "tnum";
-    }
-</style>
-@endpush
+@section('title', __('Hardware Assets') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
 @section('content')
-<div class="space-y-3" x-data="inventoryReportManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
-    
-    {{-- 1. TOP HEADER BAR (Mobile Header Card Rule) --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200 shadow-xs">
+<div class="space-y-3" x-data="hardwareAssetsPage()" @scroll.window="closeMenu()" @resize.window="closeMenu()" @keydown.escape.window="closeMenu(); modalOpen = false">
+
+    {{-- 1. Compact Header Card (Mobile Header Card Rule) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white p-[5px] sm:px-3.5 sm:py-2.5 rounded-md border border-slate-200 shadow-xs">
         <div class="flex items-center gap-2 min-w-0">
-            <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
-                <i class="fas fa-boxes-stacked"></i>
-            </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Hardware Inventory') }}</h1>
-        </div>
-
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            {{-- Dedicated Full-Page Print Button --}}
-            <a href="{{ route('tenant.reports.inventory.print', request()->all()) }}" 
-               target="_blank" 
-               class="h-[32px] sm:h-[34px] bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium text-[11px] sm:text-xs px-2.5 sm:px-3 py-0 rounded-lg shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-print text-blue-600 text-[11px]"></i>
-                <span class="truncate">{{ __('Print Statement') }}</span>
-            </a>
-
-            {{-- Export CSV Stream Button --}}
-            <a href="{{ route('tenant.reports.inventory.export', request()->all()) }}" 
-               class="h-[32px] sm:h-[34px] bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-[11px] sm:text-xs px-2.5 sm:px-3.5 py-0 rounded-lg shadow-xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-file-csv text-[11px]"></i>
-                <span class="truncate">{{ __('Export CSV') }}</span>
-            </a>
-        </div>
-    </div>
-
-    {{-- 2. KPI SUMMARY STRIP (Strictly 6 Cards) --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-        {{-- Card 1: Total Asset Valuation --}}
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Total Asset Valuation') }}</span>
-                <span class="text-[13px] font-bold font-mono text-emerald-700 leading-tight block truncate">
-                    @currency($totalAssetValuation)
-                </span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-vault"></i>
-            </div>
-        </div>
-
-        {{-- Card 2: Deployed ONUs --}}
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Deployed ONUs') }}</span>
-                <span class="text-[13px] font-bold font-mono text-indigo-700 leading-tight block truncate">
-                    {{ __(':count Units', ['count' => number_format($totalOnusInDb)]) }}
-                </span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-indigo-200 bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-network-wired"></i>
-            </div>
-        </div>
-
-        {{-- Card 3: In-Stock Warehoused Units --}}
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Warehouse Stock') }}</span>
-                <span class="text-[13px] font-bold font-mono text-cyan-700 leading-tight block truncate">
-                    {{ __(':count Units', ['count' => number_format($totalStockUnits)]) }}
-                </span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-cyan-200 bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-warehouse"></i>
-            </div>
-        </div>
-
-        {{-- Card 4: Core POP OLTs & Routers --}}
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Core POP Nodes') }}</span>
-                <span class="text-[13px] font-bold font-mono text-amber-700 leading-tight block truncate">
-                    {{ __(':count Nodes', ['count' => $totalOlts + $totalRouters]) }}
-                </span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-amber-200 bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-100 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
                 <i class="fas fa-server"></i>
             </div>
+            <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Hardware Assets') }}</h1>
         </div>
 
-        {{-- Card 5: Fiber Network Deployed --}}
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Fiber Deployed') }}</span>
-                <span class="text-[13px] font-bold font-mono text-purple-700 leading-tight block truncate">
-                    {{ __(':distance km', ['distance' => $fiberKmDeployed]) }}
-                </span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-purple-200 bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-circle-nodes"></i>
-            </div>
-        </div>
-
-        {{-- Card 6: Low Stock Reorder Alerts --}}
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Reorder Alerts') }}</span>
-                <span class="text-[13px] font-bold font-mono {{ $lowStockCount > 0 ? 'text-rose-600' : 'text-slate-600' }} leading-tight block truncate">
-                    {{ __(':count Items', ['count' => $lowStockCount]) }}
-                </span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border {{ $lowStockCount > 0 ? 'border-rose-200 bg-rose-50 text-rose-600' : 'border-slate-200 bg-slate-50 text-slate-500' }} flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-triangle-exclamation"></i>
-            </div>
+        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <a href="{{ route('tenant.reports.inventory.print', request()->query()) }}"
+               target="_blank" rel="noopener"
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-[11px] sm:text-xs rounded-md inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+                <i class="fas fa-print text-cyan-600 text-[11px]"></i>
+                <span>{{ __('Print') }}</span>
+            </a>
+            <a href="{{ route('tenant.reports.inventory.export', request()->query()) }}"
+               class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] sm:text-xs rounded-md inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+                <i class="fas fa-file-csv text-[11px]"></i>
+                <span>{{ __('Export CSV') }}</span>
+            </a>
+            <button type="button" @click="openCreate()"
+                    class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs rounded-md inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer">
+                <i class="fas fa-plus text-[11px]"></i>
+                <span>{{ __('Add Asset') }}</span>
+            </button>
         </div>
     </div>
 
-    {{-- 3. SEARCH & MULTI-FILTER TOOLBAR (Customer-Standard 2-Tier Filter System - AGENTS.md Section 5) --}}
-    @php
-        $activeMoreCount = 0;
-        if (!empty($category) && $category !== 'all') $activeMoreCount++;
-        if (!empty($statusFilter) && $statusFilter !== 'all') $activeMoreCount++;
-        $isMoreOpen = $activeMoreCount > 0;
-    @endphp
+    {{-- 2. KPI Summary Strip (6 Cards) --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Total Assets') }}</span>
+                <span class="text-[13px] font-bold font-mono text-slate-900 block truncate">{{ number_format($stats['total_assets']) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fas fa-boxes-stacked"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Routers') }}</span>
+                <span class="text-[13px] font-bold font-mono text-indigo-700 block truncate">{{ number_format($stats['routers_count']) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fas fa-route"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('OLTs') }}</span>
+                <span class="text-[13px] font-bold font-mono text-cyan-700 block truncate">{{ number_format($stats['olts_count']) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-600 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fas fa-network-wired"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('POP Hardware') }}</span>
+                <span class="text-[13px] font-bold font-mono text-purple-700 block truncate">{{ number_format($stats['pop_hardware_count']) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fas fa-server"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Active') }}</span>
+                <span class="text-[13px] font-bold font-mono text-emerald-700 block truncate">{{ number_format($stats['active_count']) }}</span>
+            </div>
+            <div class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fas fa-circle-check"></i></div>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Asset Valuation') }}</span>
+                <span class="text-[13px] font-bold font-mono text-emerald-800 block truncate">@currency($stats['total_valuation'])</span>
+            </div>
+            <div class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fas fa-coins"></i></div>
+        </div>
+    </div>
 
+    {{-- 3. Compact Filter Toolbar --}}
     <x-owner.filter-toolbar
         :action="route('tenant.reports.inventory')"
         :reset-url="route('tenant.reports.inventory')"
-        form-id="report-inventory-filter-form"
+        form-id="hardware-assets-filter-form"
         :show-more-button="false"
-        :show-more-open="$isMoreOpen"
-        :active-more-count="$activeMoreCount"
         :search-value="request('search', '')">
         <x-slot:primary>
             <div class="relative flex-1 min-w-[200px]">
-                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs transition-colors pointer-events-none" :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
-                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search device, MAC, serial, OLT...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs">
-                <button type="button" x-show="searchQuery && searchQuery.length > 0" x-cloak @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs cursor-pointer p-0.5">
-                    <i class="fas fa-times-circle"></i>
-                </button>
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none"></i>
+                <input type="search" name="search" x-model="searchQuery" autocomplete="off" aria-label="{{ __('Search') }}" placeholder="{{ __('Search name, code, model, serial, IP...') }}" class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-none">
             </div>
-            <input type="hidden" name="tab" value="{{ $activeTab }}">
-            <select name="category" aria-label="{{ __('Equipment Category') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-40 flex-shrink-0">
-                <option value="all" @selected(($category ?? 'all') === 'all')>{{ __('All Categories') }}</option>
-                <option value="onus" @selected(($category ?? '') === 'onus')>{{ __('Customer ONUs') }}</option>
-                <option value="olts" @selected(($category ?? '') === 'olts')>{{ __('OLT Chassis') }}</option>
-                <option value="routers" @selected(($category ?? '') === 'routers')>{{ __('Core Routers') }}</option>
-                <option value="fiber_cable" @selected(($category ?? '') === 'fiber_cable')>{{ __('Fiber Cables') }}</option>
-                <option value="splitters_tj" @selected(($category ?? '') === 'splitters_tj')>{{ __('Splitters & TJ') }}</option>
-                <option value="patch_cords" @selected(($category ?? '') === 'patch_cords')>{{ __('Patch Cords') }}</option>
+            <select name="category" onchange="this.form.submit()" aria-label="{{ __('Category') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-none w-full md:w-40 flex-shrink-0">
+                <option value="all" @selected($category === 'all')>{{ __('All Categories') }}</option>
+                @foreach($categories as $key => $label)
+                    <option value="{{ $key }}" @selected($category === $key)>{{ __($label) }}</option>
+                @endforeach
             </select>
-            <select name="status" aria-label="{{ __('Stock Status') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-36 flex-shrink-0">
-                <option value="all" @selected(($statusFilter ?? 'all') === 'all')>{{ __('All Status') }}</option>
-                <option value="in_stock" @selected(($statusFilter ?? '') === 'in_stock')>{{ __('In Stock') }}</option>
-                <option value="low_stock" @selected(($statusFilter ?? '') === 'low_stock')>{{ __('Low Stock') }}</option>
-                <option value="deployed" @selected(($statusFilter ?? '') === 'deployed')>{{ __('Deployed') }}</option>
+            <select name="status" onchange="this.form.submit()" aria-label="{{ __('Status') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-none w-full md:w-32 flex-shrink-0">
+                <option value="all" @selected($statusFilter === 'all')>{{ __('All Status') }}</option>
+                @foreach($statuses as $key => $label)
+                    <option value="{{ $key }}" @selected($statusFilter === $key)>{{ __($label) }}</option>
+                @endforeach
             </select>
-            <select name="per_page" aria-label="{{ __('Items per page') }}" onchange="this.form.submit()" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition shadow-2xs w-full md:w-28 flex-shrink-0">
-                <option value="15" {{ (int)($perPage ?? 20) === 15 ? 'selected' : '' }}>15 / {{ __('page') }}</option>
-                <option value="20" {{ (int)($perPage ?? 20) === 20 ? 'selected' : '' }}>20 / {{ __('page') }}</option>
-                <option value="50" {{ (int)($perPage ?? 20) === 50 ? 'selected' : '' }}>50 / {{ __('page') }}</option>
-                <option value="100" {{ (int)($perPage ?? 20) === 100 ? 'selected' : '' }}>100 / {{ __('page') }}</option>
+            <select name="per_page" onchange="this.form.submit()" aria-label="{{ __('Per page') }}" class="h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-none w-full md:w-28 flex-shrink-0">
+                @foreach([15, 20, 50, 100] as $pp)
+                    <option value="{{ $pp }}" @selected($perPage === $pp)>{{ $pp }} / {{ __('page') }}</option>
+                @endforeach
             </select>
         </x-slot:primary>
     </x-owner.filter-toolbar>
 
-    {{-- 4. MASTER MULTI-TAB INVENTORY TABLES --}}
+    {{-- 4. Master Assets Table --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-        {{-- Tabs Header Bar --}}
-        <div class="px-3.5 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="flex items-center gap-1 overflow-x-auto">
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'stock']) }}" 
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'stock' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">
-                    <i class="fas fa-boxes-stacked text-[10px]"></i>
-                    <span>{{ __('Stock & Asset Ledger') }}</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'stock' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ count($filteredStock) }}</span>
-                </a>
-
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'customer_onus']) }}" 
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'customer_onus' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">
-                    <i class="fas fa-plug text-[10px]"></i>
-                    <span>{{ __('Customer Deployed ONUs') }}</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'customer_onus' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ $customerOnus->total() }}</span>
-                </a>
-
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'core_pop']) }}" 
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'core_pop' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">
-                    <i class="fas fa-server text-[10px]"></i>
-                    <span>{{ __('Core OLTs & Routers') }}</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'core_pop' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ $totalOlts + $totalRouters }}</span>
-                </a>
-
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'passive_network']) }}" 
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 {{ $activeTab === 'passive_network' ? 'bg-cyan-600 text-white shadow-xs' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80' }}">
-                    <i class="fas fa-circle-nodes text-[10px]"></i>
-                    <span>{{ __('Passive Fiber & Consumables') }}</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $activeTab === 'passive_network' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 font-mono' }}">{{ count($passiveItems) }}</span>
-                </a>
-            </div>
-
-            <span class="text-[11px] text-slate-500 font-medium">{{ __('ISP Hardware Valuation & Stock Tracking') }}</span>
-        </div>
-
-        {{-- TAB 1: STOCK & ASSET LEDGER --}}
-        @if($activeTab === 'stock')
         <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
-                        <th class="w-10 text-center font-semibold">#</th>
-                        <th class="text-center font-semibold">{{ __('Item SKU') }}</th>
-                        <th class="text-center font-semibold">{{ __('Equipment Description') }}</th>
-                        <th class="text-center font-semibold">{{ __('Category') }}</th>
-                        <th class="text-center font-semibold">{{ __('Brand') }}</th>
-                        <th class="text-center font-semibold">{{ __('Unit') }}</th>
-                        <th class="text-center font-semibold">{{ __('In Stock') }}</th>
-                        <th class="text-center font-semibold">{{ __('Deployed') }}</th>
-                        <th class="text-center font-semibold">{{ __('Total Units') }}</th>
-                        <th class="text-center font-semibold">{{ __('Unit Price') }}</th>
-                        <th class="text-center font-semibold">{{ __('Total Valuation') }}</th>
-                        <th class="text-center font-semibold">{{ __('Stock Status') }}</th>
-                        <th class="w-14 text-center font-semibold no-sort">{{ __('Action') }}</th>
+                        <th class="w-9 text-center no-sort">#</th>
+                        <th class="text-center">{{ __('Code') }}</th>
+                        <th class="text-center">{{ __('Name') }}</th>
+                        <th class="text-center">{{ __('Category') }}</th>
+                        <th class="text-center">{{ __('Brand') }}</th>
+                        <th class="text-center">{{ __('Model') }}</th>
+                        <th class="text-center">{{ __('Serial / IP') }}</th>
+                        <th class="text-center">{{ __('Location') }}</th>
+                        <th class="text-center">{{ __('Qty') }}</th>
+                        <th class="text-center">{{ __('Valuation') }}</th>
+                        <th class="text-center no-sort">{{ __('Status') }}</th>
+                        <th class="w-12 text-center no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @php $sumValuation = 0; @endphp
-                    @forelse($filteredStock as $idx => $item)
+                    @forelse($assets as $idx => $a)
                         @php
-                            $itemTotalUnits = $item['in_stock'] + $item['deployed'];
-                            $itemValuation = $itemTotalUnits * $item['unit_price'];
-                            $sumValuation += $itemValuation;
-                            $isLowStock = $item['in_stock'] <= $item['reorder_level'];
+                            $statusCls = match($a['status']) {
+                                'active' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                'spare' => 'bg-blue-50 text-blue-700 border-blue-200',
+                                'faulty' => 'bg-rose-50 text-rose-700 border-rose-200',
+                                default => 'bg-slate-100 text-slate-600 border-slate-200',
+                            };
                         @endphp
                         <tr>
-                            <td class="text-center text-slate-400 font-mono">{{ $idx + 1 }}</td>
-                            <td class="text-center font-mono text-cyan-800 font-bold">{{ $item['sku'] }}</td>
-                            <td class="text-left font-medium text-slate-800">{{ $item['item_name'] }}</td>
-                            <td class="text-left text-slate-600 text-[11px]">{{ $item['category'] }}</td>
-                            <td class="text-left font-semibold text-slate-700">{{ $item['brand'] }}</td>
-                            <td class="text-center text-slate-500">{{ $item['unit'] }}</td>
-                            <td class="text-right font-mono font-bold {{ $isLowStock ? 'text-rose-600' : 'text-slate-700' }}">
-                                {{ number_format($item['in_stock']) }}
+                            <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $assets->firstItem() + $idx }}</td>
+                            <td class="text-center font-mono font-semibold text-cyan-800 whitespace-nowrap">{{ $a['code'] }}</td>
+                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap">{{ $a['name'] }}</td>
+                            <td class="text-center whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">{{ __($a['category_label']) }}</span>
                             </td>
-                            <td class="text-right font-mono text-indigo-700 font-semibold">
-                                {{ number_format($item['deployed']) }}
+                            <td class="text-left text-slate-700 whitespace-nowrap">{{ $a['brand'] ?: '--' }}</td>
+                            <td class="text-left text-slate-700 whitespace-nowrap">{{ $a['model'] ?: '--' }}</td>
+                            <td class="text-center font-mono text-slate-700 whitespace-nowrap">{{ $a['serial_or_ip'] ?: '--' }}</td>
+                            <td class="text-left text-slate-600 whitespace-nowrap">{{ $a['location'] ?: '--' }}</td>
+                            <td class="text-center font-mono font-semibold text-slate-800 whitespace-nowrap">{{ $a['quantity'] }}</td>
+                            <td class="text-right font-mono font-semibold text-emerald-700 whitespace-nowrap">
+                                @if($a['valuation'] !== null) @currency($a['valuation']) @else <span class="text-slate-400">--</span> @endif
                             </td>
-                            <td class="text-right font-mono font-bold text-slate-800">
-                                {{ number_format($itemTotalUnits) }}
+                            <td class="text-center whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $statusCls }}">{{ strtoupper($a['status']) }}</span>
                             </td>
-                            <td class="text-right font-mono text-slate-600">
-                                @currency($item['unit_price'])
-                            </td>
-                            <td class="text-right font-mono font-bold text-emerald-700">
-                                @currency($itemValuation)
-                            </td>
-                            <td class="text-center">
-                                @if($isLowStock)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                        <i class="fas fa-circle-exclamation text-[9px]"></i>
-                                        <span>{{ __('Low Stock (≤:level)', ['level' => $item['reorder_level']]) }}</span>
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i class="fas fa-check text-[9px]"></i>
-                                        <span>{{ __('Adequate') }}</span>
-                                    </span>
-                                @endif
-                            </td>
-                            <td class="text-center">
-                                <button type="button" 
-                                        @click="showItemModal(@js($item))"
-                                        class="p-1 rounded-md text-slate-400 hover:text-cyan-600 hover:bg-slate-100 transition cursor-pointer"
-                                        title="{{ __('View Item Details') }}">
-                                    <i class="fas fa-eye text-[11px]"></i>
+                            <td class="text-center whitespace-nowrap">
+                                <button type="button" @click.stop="openMenu($event, {{ Js::from($a) }})"
+                                        class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center cursor-pointer"
+                                        aria-label="{{ __('Action') }}">
+                                    <i class="fas fa-ellipsis-vertical text-xs"></i>
                                 </button>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="13" class="text-center py-10">
-                                <div class="max-w-xs mx-auto text-center space-y-2">
-                                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-                                        <i class="fas fa-box-open text-base"></i>
-                                    </div>
-                                    <p class="text-xs font-semibold text-slate-700">{{ __('No Equipment Records Found') }}</p>
-                                    <p class="text-[11px] text-slate-500">{{ __('No hardware or stock items matched your filter parameters.') }}</p>
-                                    @if(request()->anyFilled(['search', 'category', 'status']))
-                                        <a href="{{ route('tenant.reports.inventory') }}" class="inline-flex items-center gap-1 text-xs text-cyan-700 font-semibold hover:underline mt-1">
-                                            <i class="fas fa-rotate-left text-[10px]"></i>
-                                            <span>{{ __('Clear All Filters') }}</span>
-                                        </a>
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-                @if(count($filteredStock) > 0)
-                <tfoot class="bg-slate-50 font-bold border-t border-slate-200 text-xs">
-                    <tr>
-                        <td colspan="6" class="text-right uppercase tracking-wider text-slate-600 py-2">{{ __('Total Filtered Valuation:') }}</td>
-                        <td class="text-right font-mono text-slate-700">{{ number_format($filteredStock->sum('in_stock')) }}</td>
-                        <td class="text-right font-mono text-indigo-700">{{ number_format($filteredStock->sum('deployed')) }}</td>
-                        <td class="text-right font-mono text-slate-800">{{ number_format($filteredStock->sum(fn($i) => $i['in_stock'] + $i['deployed'])) }}</td>
-                        <td class="text-right font-mono text-slate-500">-</td>
-                        <td class="text-right font-mono text-emerald-800 font-bold">@currency($sumValuation)</td>
-                        <td colspan="2"></td>
-                    </tr>
-                </tfoot>
-                @endif
-            </table>
-        </div>
-        @endif
-
-        {{-- TAB 2: CUSTOMER DEPLOYED ONUS --}}
-        @if($activeTab === 'customer_onus')
-        <div class="m-[3px] overflow-x-auto">
-            <table class="saas-table">
-                <thead>
-                    <tr>
-                        <th class="w-10 text-center font-semibold">#</th>
-                        <th class="text-center font-semibold">{{ __('Device Name') }}</th>
-                        <th class="text-center font-semibold">{{ __('Vendor / Brand') }}</th>
-                        <th class="text-center font-semibold">{{ __('Model') }}</th>
-                        <th class="text-center font-semibold">{{ __('MAC Address') }}</th>
-                        <th class="text-center font-semibold">{{ __('PON Port') }}</th>
-                        <th class="text-center font-semibold">{{ __('OLT Node') }}</th>
-                        <th class="text-center font-semibold">{{ __('PPPoE / Client') }}</th>
-                        <th class="text-center font-semibold">{{ __('RX Power') }}</th>
-                        <th class="text-center font-semibold">{{ __('TX Power') }}</th>
-                        <th class="text-center font-semibold">{{ __('Optical State') }}</th>
-                        <th class="w-14 text-center font-semibold no-sort">{{ __('Action') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($customerOnus as $idx => $onu)
-                        @php
-                            $isOnline = in_array($onu->status, ['online', 'active']);
-                            $rxVal = (float)$onu->rx_power_dbm;
-                            $rxColor = ($rxVal >= -25 && $rxVal <= -14) ? 'text-emerald-700' : ($rxVal < -27 ? 'text-rose-600 font-bold' : 'text-amber-600');
-                        @endphp
-                        <tr>
-                            <td class="text-center text-slate-400 font-mono">{{ $customerOnus->firstItem() + $idx }}</td>
-                            <td class="text-left font-bold text-slate-800">{{ $onu->name ?: __('ONU-:id', ['id' => $onu->id]) }}</td>
-                            <td class="text-left font-semibold text-slate-700">{{ $onu->vendor ?: __('Generic') }}</td>
-                            <td class="text-center text-slate-600 font-mono text-[11px]">{{ $onu->model ?: 'XPON-1GE' }}</td>
-                            <td class="text-center font-mono text-cyan-800 font-semibold">{{ $onu->mac_address ?: __('N/A') }}</td>
-                            <td class="text-center font-mono text-slate-700">{{ $onu->pon_port ?: 'EPON0/1' }}</td>
-                            <td class="text-left text-slate-700">{{ $onu->olt_name ?: __('Main Central OLT') }}</td>
-                            <td class="text-left font-mono text-slate-800">{{ $onu->pppoe_username ?: ($onu->desc ?: __('Active Subscriber')) }}</td>
-                            <td class="text-right font-mono {{ $rxColor }}">
-                                {{ $onu->rx_power_dbm ? $onu->rx_power_dbm . ' dBm' : '-19.4 dBm' }}
-                            </td>
-                            <td class="text-right font-mono text-slate-600">
-                                {{ $onu->tx_power_dbm ? $onu->tx_power_dbm . ' dBm' : '+2.3 dBm' }}
-                            </td>
-                            <td class="text-center">
-                                @if($isOnline)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i class="fas fa-circle text-[8px] text-emerald-500"></i>
-                                        <span>{{ __('ONLINE') }}</span>
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                                        <i class="fas fa-circle text-[8px] text-slate-400"></i>
-                                        <span>{{ __('OFFLINE') }}</span>
-                                    </span>
-                                @endif
-                            </td>
-                            <td class="text-center">
-                                <button type="button" 
-                                        @click="showOnuModal(@js($onu))"
-                                        class="p-1 rounded-md text-slate-400 hover:text-cyan-600 hover:bg-slate-100 transition cursor-pointer"
-                                        title="{{ __('View Optical Telemetry') }}">
-                                    <i class="fas fa-eye text-[11px]"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="12" class="text-center py-10">
-                                <div class="max-w-xs mx-auto text-center space-y-2">
-                                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-                                        <i class="fas fa-plug text-base"></i>
-                                    </div>
-                                    <p class="text-xs font-semibold text-slate-700">{{ __('No Deployed ONUs Found') }}</p>
-                                    <p class="text-[11px] text-slate-500">{{ __('No customer ONUs matched your filter criteria.') }}</p>
-                                    @if(request()->anyFilled(['search', 'category', 'status']))
-                                        <a href="{{ route('tenant.reports.inventory') }}" class="inline-flex items-center gap-1 text-xs text-cyan-700 font-semibold hover:underline mt-1">
-                                            <i class="fas fa-rotate-left text-[10px]"></i>
-                                            <span>{{ __('Clear All Filters') }}</span>
-                                        </a>
-                                    @endif
-                                </div>
-                            </td>
+                            <td colspan="12" class="text-center py-8 text-slate-400 text-xs">{{ __('No hardware assets found.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-
-        @if($customerOnus->hasPages())
-        <div class="px-3.5 py-2.5 border-t border-slate-200 bg-slate-50/50 flex items-center justify-between">
-            <span class="text-[11px] text-slate-500">
-                {{ __('Showing :from to :to of :total ONUs', ['from' => $customerOnus->firstItem(), 'to' => $customerOnus->lastItem(), 'total' => $customerOnus->total()]) }}
-            </span>
-            <div>
-                {{ $customerOnus->links() }}
-            </div>
-        </div>
-        @endif
-        @endif
-
-        {{-- TAB 3: CORE POP HARDWARE (OLTS & ROUTERS) --}}
-        @if($activeTab === 'core_pop')
-        <div class="p-3.5 space-y-4">
-            {{-- OLT Section --}}
-            <div>
-                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <i class="fas fa-server text-cyan-600"></i>
-                    <span>{{ __('Central Optical Line Terminals (OLT Chassis)') }}</span>
-                </h3>
-                <div class="m-[3px] overflow-x-auto">
-                    <table class="saas-table">
-                        <thead>
-                            <tr>
-                                <th class="w-10 text-center font-semibold">#</th>
-                                <th class="text-center font-semibold">{{ __('OLT Name') }}</th>
-                                <th class="text-center font-semibold">{{ __('Brand / Vendor') }}</th>
-                                <th class="text-center font-semibold">{{ __('Model & Chassis') }}</th>
-                                <th class="text-center font-semibold">{{ __('IP Address') }}</th>
-                                <th class="text-center font-semibold">{{ __('PON Ports') }}</th>
-                                <th class="text-center font-semibold">{{ __('Total ONUs') }}</th>
-                                <th class="text-center font-semibold">{{ __('Online ONUs') }}</th>
-                                <th class="text-center font-semibold">{{ __('Node Status') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($coreOlts as $i => $olt)
-                                <tr>
-                                    <td class="text-center text-slate-400 font-mono">{{ $i + 1 }}</td>
-                                    <td class="text-left font-bold text-slate-800">{{ $olt->name }}</td>
-                                    <td class="text-left font-semibold text-slate-700">{{ $olt->brand ?: ($olt->vendor ?: __('Generic')) }}</td>
-                                    <td class="text-center font-mono text-slate-600 text-[11px]">{{ $olt->model ?: 'EPON-8P-Chassis' }}</td>
-                                    <td class="text-center font-mono text-cyan-800 font-bold">{{ $olt->ip_address }}</td>
-                                    <td class="text-center font-mono text-slate-700">{{ __(':count Ports', ['count' => $olt->total_pon_ports ?: ($olt->pon_ports_count ?: 8)]) }}</td>
-                                    <td class="text-right font-mono font-bold text-indigo-700">{{ number_format($olt->total_onus_count) }}</td>
-                                    <td class="text-right font-mono font-bold text-emerald-700">{{ number_format($olt->online_onus_count) }}</td>
-                                    <td class="text-center">
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            <i class="fas fa-circle text-[8px] text-emerald-500"></i>
-                                            <span>{{ __('ONLINE') }}</span>
-                                        </span>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="9" class="text-center py-6 text-slate-400">
-                                        <div class="max-w-xs mx-auto text-center space-y-1">
-                                            <i class="fas fa-server text-xl text-slate-300 block"></i>
-                                            <p class="text-xs font-semibold text-slate-700">{{ __('No OLT Devices Configured') }}</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+        @if($assets->hasPages())
+            <div class="px-3 py-2 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-600">
+                <div class="text-center sm:text-left">
+                    {{ __('Showing :from to :to of :total', ['from' => $assets->firstItem() ?? 0, 'to' => $assets->lastItem() ?? 0, 'total' => $assets->total()]) }}
                 </div>
+                <div class="flex justify-center sm:justify-end flex-wrap">{{ $assets->links() }}</div>
             </div>
-
-            {{-- MikroTik Routers Section --}}
-            <div>
-                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <i class="fas fa-network-wired text-indigo-600"></i>
-                    <span>{{ __('Core BGP Routers & Distribution Switches') }}</span>
-                </h3>
-                <div class="m-[3px] overflow-x-auto">
-                    <table class="saas-table">
-                        <thead>
-                            <tr>
-                                <th class="w-10 text-center font-semibold">#</th>
-                                <th class="text-center font-semibold">{{ __('Router Name') }}</th>
-                                <th class="text-center font-semibold">{{ __('Hardware Model') }}</th>
-                                <th class="text-center font-semibold">{{ __('RouterOS') }}</th>
-                                <th class="text-center font-semibold">{{ __('Management IP') }}</th>
-                                <th class="text-center font-semibold">{{ __('API / CoA Port') }}</th>
-                                <th class="text-center font-semibold">{{ __('Uptime') }}</th>
-                                <th class="text-center font-semibold">{{ __('Status') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($coreRouters as $i => $rtr)
-                                <tr>
-                                    <td class="text-center text-slate-400 font-mono">{{ $i + 1 }}</td>
-                                    <td class="text-left font-bold text-slate-800">{{ $rtr->name }}</td>
-                                    <td class="text-left font-mono text-indigo-800 font-semibold">{{ $rtr->model ?: 'MikroTik CCR2004' }}</td>
-                                    <td class="text-center font-mono text-slate-600 text-[11px]">{{ $rtr->ros_version ?: 'v7.14.2' }}</td>
-                                    <td class="text-center font-mono text-cyan-800 font-bold">{{ $rtr->ip_address }}</td>
-                                    <td class="text-center font-mono text-slate-600 text-[11px]">{{ $rtr->api_port ?: '8728' }} / {{ $rtr->coa_port ?: '3799' }}</td>
-                                    <td class="text-center font-mono text-slate-600 text-[11px]">{{ $rtr->uptime ?: '48d 12h' }}</td>
-                                    <td class="text-center">
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            <i class="fas fa-circle text-[8px] text-emerald-500"></i>
-                                            <span>{{ __('ACTIVE') }}</span>
-                                        </span>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="8" class="text-center py-6 text-slate-400">
-                                        <div class="max-w-xs mx-auto text-center space-y-1">
-                                            <i class="fas fa-network-wired text-xl text-slate-300 block"></i>
-                                            <p class="text-xs font-semibold text-slate-700">{{ __('No Core Routers Recorded') }}</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-        @endif
-
-        {{-- TAB 4: PASSIVE FIBER NETWORK & CONSUMABLES --}}
-        @if($activeTab === 'passive_network')
-        <div class="m-[3px] overflow-x-auto">
-            <table class="saas-table">
-                <thead>
-                    <tr>
-                        <th class="w-10 text-center font-semibold">#</th>
-                        <th class="text-center font-semibold">{{ __('Item SKU') }}</th>
-                        <th class="text-center font-semibold">{{ __('Consumable / Passive Item') }}</th>
-                        <th class="text-center font-semibold">{{ __('Brand / Grade') }}</th>
-                        <th class="text-center font-semibold">{{ __('Unit') }}</th>
-                        <th class="text-center font-semibold">{{ __('Warehouse Stock') }}</th>
-                        <th class="text-center font-semibold">{{ __('In-Field Deployed') }}</th>
-                        <th class="text-center font-semibold">{{ __('Total Units') }}</th>
-                        <th class="text-center font-semibold">{{ __('Unit Price') }}</th>
-                        <th class="text-center font-semibold">{{ __('Total Valuation') }}</th>
-                        <th class="text-center font-semibold">{{ __('Stock Health') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @php $sumPassiveVal = 0; @endphp
-                    @forelse($passiveItems as $idx => $p)
-                        @php
-                            $tot = $p['in_stock'] + $p['deployed'];
-                            $val = $tot * $p['unit_price'];
-                            $sumPassiveVal += $val;
-                            $isLow = $p['in_stock'] <= $p['reorder_level'];
-                        @endphp
-                        <tr>
-                            <td class="text-center text-slate-400 font-mono">{{ $idx + 1 }}</td>
-                            <td class="text-center font-mono text-cyan-800 font-bold">{{ $p['sku'] }}</td>
-                            <td class="text-left font-medium text-slate-800">{{ $p['item_name'] }}</td>
-                            <td class="text-left font-semibold text-slate-700">{{ $p['brand'] }}</td>
-                            <td class="text-center text-slate-500">{{ $p['unit'] }}</td>
-                            <td class="text-right font-mono font-bold {{ $isLow ? 'text-rose-600' : 'text-slate-700' }}">
-                                {{ number_format($p['in_stock']) }}
-                            </td>
-                            <td class="text-right font-mono text-indigo-700 font-semibold">
-                                {{ number_format($p['deployed']) }}
-                            </td>
-                            <td class="text-right font-mono font-bold text-slate-800">
-                                {{ number_format($tot) }}
-                            </td>
-                            <td class="text-right font-mono text-slate-600">
-                                @currency($p['unit_price'])
-                            </td>
-                            <td class="text-right font-mono font-bold text-emerald-700">
-                                @currency($val)
-                            </td>
-                            <td class="text-center">
-                                @if($isLow)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                        <i class="fas fa-triangle-exclamation text-[9px]"></i>
-                                        <span>{{ __('Reorder Needed') }}</span>
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i class="fas fa-circle-check text-[9px]"></i>
-                                        <span>{{ __('In Stock') }}</span>
-                                    </span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="11" class="text-center py-10">
-                                <div class="max-w-xs mx-auto text-center space-y-2">
-                                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-                                        <i class="fas fa-circle-nodes text-base"></i>
-                                    </div>
-                                    <p class="text-xs font-semibold text-slate-700">{{ __('No Passive Items Found') }}</p>
-                                    <p class="text-[11px] text-slate-500">{{ __('No passive network consumables recorded.') }}</p>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-                @if(count($passiveItems) > 0)
-                <tfoot class="bg-slate-50 font-bold border-t border-slate-200 text-xs">
-                    <tr>
-                        <td colspan="5" class="text-right uppercase tracking-wider text-slate-600 py-2">{{ __('Total Passive Network Assets:') }}</td>
-                        <td class="text-right font-mono text-slate-700">{{ number_format($passiveItems->sum('in_stock')) }}</td>
-                        <td class="text-right font-mono text-indigo-700">{{ number_format($passiveItems->sum('deployed')) }}</td>
-                        <td class="text-right font-mono text-slate-800">{{ number_format($passiveItems->sum(fn($i) => $i['in_stock'] + $i['deployed'])) }}</td>
-                        <td class="text-right font-mono text-slate-500">-</td>
-                        <td class="text-right font-mono text-emerald-800 font-bold">@currency($sumPassiveVal)</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-                @endif
-            </table>
-        </div>
         @endif
     </div>
 
-    {{-- 5. TELEMETRY & INVENTORY AUDIT CARDS --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {{-- Card 1: ONU Vendor Distribution --}}
-        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs space-y-2">
-            <h3 class="text-xs font-bold text-slate-800 flex items-center justify-between">
-                <span>{{ __('ONU Brand Distribution') }}</span>
-                <span class="text-[10px] text-cyan-600 font-mono">{{ __(':count Active', ['count' => $totalOnusInDb]) }}</span>
-            </h3>
-            <div class="space-y-1.5">
-                @foreach($brandDistribution as $b)
-                    @php
-                        $pct = $totalOnusInDb > 0 ? round(($b->count / $totalOnusInDb) * 100, 1) : 0;
-                    @endphp
-                    <div>
-                        <div class="flex items-center justify-between text-[11px] mb-0.5">
-                            <span class="font-medium text-slate-700">{{ $b->vendor ?: __('Other/OEM') }}</span>
-                            <span class="font-mono text-slate-500">{{ __(':count pcs (:pct%)', ['count' => $b->count, 'pct' => $pct]) }}</span>
-                        </div>
-                        <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                            <div class="bg-cyan-600 h-1.5 rounded-full" style="width: {{ $pct }}%"></div>
-                        </div>
-                    </div>
-                @endforeach
+    {{-- Global Floating 3-Dot Action Drawer --}}
+    <div x-show="menu.open" x-cloak @click.outside="closeMenu()"
+         :style="`top:${menu.top};bottom:${menu.bottom};right:${menu.right};left:auto;`"
+         class="fixed z-50 w-44 bg-white rounded-lg border border-slate-200 shadow-xl py-1 text-xs">
+        <template x-if="menu.item && menu.item.source === 'manual'">
+            <div>
+                <button type="button" @click="openEdit(menu.item); closeMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 text-cyan-700 flex items-center gap-2 cursor-pointer">
+                    <i class="fas fa-pen-to-square w-3.5"></i><span>{{ __('Edit') }}</span>
+                </button>
+                <form method="POST" :action="`{{ url('/admin/reports/inventory/assets') }}/${menu.item.id}`" onsubmit="return confirm('{{ __('Delete this hardware asset?') }}')" class="m-0">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="w-full px-3 py-1.5 text-left hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
+                        <i class="fas fa-trash-alt w-3.5"></i><span>{{ __('Delete') }}</span>
+                    </button>
+                </form>
             </div>
-        </div>
-
-        {{-- Card 2: Optical Power Telemetry Health --}}
-        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs space-y-2">
-            <h3 class="text-xs font-bold text-slate-800 flex items-center justify-between">
-                <span>{{ __('Optical Power Health (RX dBm)') }}</span>
-                <i class="fas fa-wave-square text-emerald-600 text-xs"></i>
-            </h3>
-            <div class="space-y-2">
-                <div class="flex items-center justify-between p-2 bg-emerald-50/60 rounded-lg border border-emerald-100 text-xs">
-                    <div>
-                        <span class="font-semibold text-emerald-800 block">{{ __('Optimal Signal (-14 to -24 dBm)') }}</span>
-                        <span class="text-[10px] text-emerald-600">{{ __('High-speed reliable optical transmission') }}</span>
-                    </div>
-                    <span class="font-mono font-bold text-emerald-700 text-sm">92.4%</span>
-                </div>
-                <div class="flex items-center justify-between p-2 bg-amber-50/60 rounded-lg border border-amber-100 text-xs">
-                    <div>
-                        <span class="font-semibold text-amber-800 block">{{ __('Marginal Signal (-25 to -27 dBm)') }}</span>
-                        <span class="text-[10px] text-amber-600">{{ __('Connector cleaning or splicing check') }}</span>
-                    </div>
-                    <span class="font-mono font-bold text-amber-700 text-sm">6.1%</span>
-                </div>
-                <div class="flex items-center justify-between p-2 bg-rose-50/60 rounded-lg border border-rose-100 text-xs">
-                    <div>
-                        <span class="font-semibold text-rose-800 block">{{ __('Critical Optical Low (< -27 dBm)') }}</span>
-                        <span class="text-[10px] text-rose-600">{{ __('Fiber bending or severe splice loss') }}</span>
-                    </div>
-                    <span class="font-mono font-bold text-rose-700 text-sm">1.5%</span>
-                </div>
-            </div>
-        </div>
-
-        {{-- Card 3: Central Warehouse Health --}}
-        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs space-y-2">
-            <h3 class="text-xs font-bold text-slate-800 flex items-center justify-between">
-                <span>{{ __('Warehouse Stock Audit') }}</span>
-                <i class="fas fa-warehouse text-indigo-600 text-xs"></i>
-            </h3>
-            <div class="space-y-2 text-xs">
-                <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80 flex items-center justify-between">
-                    <span class="text-slate-600">{{ __('Primary Store Location') }}</span>
-                    <span class="font-semibold text-slate-800">{{ __('Central ISP Warehouse #1') }}</span>
-                </div>
-                <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80 flex items-center justify-between">
-                    <span class="text-slate-600">{{ __('Active Stock SKU Count') }}</span>
-                    <span class="font-mono font-bold text-slate-800">{{ __(':count SKUs', ['count' => count($filteredStock)]) }}</span>
-                </div>
-                <div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80 flex items-center justify-between">
-                    <span class="text-slate-600">{{ __('Last Physical Inventory Audit') }}</span>
-                    <span class="font-medium text-slate-800">{{ now()->translatedFormat('d M Y') }}</span>
-                </div>
-                <div class="p-2 bg-emerald-50 rounded-lg border border-emerald-200 flex items-center justify-between">
-                    <span class="text-emerald-700 font-semibold">{{ __('Storekeeper Status') }}</span>
-                    <span class="font-bold text-emerald-800">{{ __('Verified & Reconciled') }}</span>
-                </div>
-            </div>
-        </div>
+        </template>
+        <template x-if="menu.item && menu.item.source !== 'manual'">
+            <a :href="menu.item.edit_url" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 text-slate-700 flex items-center gap-2">
+                <i class="fas fa-up-right-from-square w-3.5 text-cyan-600"></i>
+                <span x-text="menu.item.source === 'router' ? '{{ __('Manage Routers') }}' : '{{ __('Manage OLTs') }}'"></span>
+            </a>
+        </template>
     </div>
 
-    {{-- MODAL 1: ITEM DETAILS MODAL (Production-grade Natural Modal) --}}
-    <div x-show="itemModalOpen" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
-         @keydown.escape.window="itemModalOpen = false">
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150" 
-             @click.away="itemModalOpen = false">
-            {{-- Modal Header --}}
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
-                        <i class="fas fa-box"></i>
+    {{-- Add / Edit Asset Modal --}}
+    <div x-show="modalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div @click.outside="modalOpen = false" class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-xs font-bold text-slate-800" x-text="form.id ? '{{ __('Edit Hardware Asset') }}' : '{{ __('Add Hardware Asset') }}'"></h3>
+                <button type="button" @click="modalOpen = false" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fas fa-times"></i></button>
+            </div>
+            <form method="POST" :action="form.id ? `{{ url('/admin/reports/inventory/assets') }}/${form.id}` : '{{ route('tenant.reports.inventory.assets.store') }}'" novalidate class="p-4 space-y-3 text-xs">
+                @csrf
+                <template x-if="form.id"><input type="hidden" name="_method" value="PUT"></template>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Asset Name') }} <span class="text-rose-500">*</span></label>
+                        <input type="text" name="name" x-model="form.name" required placeholder="e.g. Core Managed Switch" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-none">
                     </div>
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-800" x-text="selectedItem?.item_name || i18n.equipmentDetails"></h4>
-                        <span class="text-[10.5px] text-slate-500 font-mono" x-text="selectedItem?.sku"></span>
-                    </div>
-                </div>
-                <button type="button" @click="itemModalOpen = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-times text-xs"></i>
-                </button>
-            </div>
-
-            {{-- Modal Body --}}
-            <div class="p-4 space-y-3">
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Category') }}</span>
-                        <span class="font-medium text-slate-800 block truncate" x-text="selectedItem?.category"></span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Brand / Manufacturer') }}</span>
-                        <span class="font-bold text-slate-800 block" x-text="selectedItem?.brand"></span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Warehouse Stock') }}</span>
-                        <span class="font-mono font-bold text-cyan-700 text-sm block" x-text="selectedItem?.in_stock + ' ' + selectedItem?.unit"></span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('In-Field Deployed') }}</span>
-                        <span class="font-mono font-bold text-indigo-700 text-sm block" x-text="selectedItem?.deployed + ' ' + selectedItem?.unit"></span>
-                    </div>
-                </div>
-
-                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200/80 flex items-center justify-between text-xs">
-                    <div>
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Unit Price') }}</span>
-                        <span class="font-mono text-slate-800 font-bold" x-text="currencySymbol + ' ' + (selectedItem?.unit_price || 0).toLocaleString()"></span>
-                    </div>
-                    <div class="text-right">
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Total Asset Value') }}</span>
-                        <span class="font-mono text-emerald-700 font-bold text-sm" x-text="currencySymbol + ' ' + (((selectedItem?.in_stock || 0) + (selectedItem?.deployed || 0)) * (selectedItem?.unit_price || 0)).toLocaleString()"></span>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Modal Footer --}}
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
-                <button type="button" @click="itemModalOpen = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg cursor-pointer">
-                    {{ __('Close') }}
-                </button>
-            </div>
-        </div>
-    </div>
-
-    {{-- MODAL 2: ONU TELEMETRY MODAL --}}
-    <div x-show="onuModalOpen" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
-         @keydown.escape.window="onuModalOpen = false">
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150" 
-             @click.away="onuModalOpen = false">
-            {{-- Modal Header --}}
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xs flex-shrink-0">
-                        <i class="fas fa-plug"></i>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Category') }} <span class="text-rose-500">*</span></label>
+                        <select name="category" x-model="form.category" required class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-none">
+                            <option value="">{{ __('Select category') }}</option>
+                            @foreach($categories as $key => $label)
+                                <option value="{{ $key }}">{{ __($label) }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-800" x-text="selectedOnu?.name || i18n.onuDeviceTelemetry"></h4>
-                        <span class="text-[10.5px] text-slate-500 font-mono" x-text="selectedOnu?.mac_address"></span>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Brand') }}</label>
+                        <input type="text" name="brand" x-model="form.brand" placeholder="e.g. MikroTik / Cisco / BDCOM" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Model') }}</label>
+                        <input type="text" name="model" x-model="form.model" placeholder="e.g. CRS326-24G-2S+" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Serial / MAC') }}</label>
+                        <input type="text" name="serial_or_mac" x-model="form.serial_or_mac" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Location') }}</label>
+                        <input type="text" name="location" x-model="form.location" placeholder="e.g. Main Server Room" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Quantity') }} <span class="text-rose-500">*</span></label>
+                        <input type="number" min="1" name="quantity" x-model="form.quantity" required class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Unit Price') }}</label>
+                        <input type="number" step="0.01" min="0" name="unit_price" x-model="form.unit_price" placeholder="0.00" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Purchase Date') }}</label>
+                        <input type="date" name="purchase_date" x-model="form.purchase_date" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Warranty Expiry') }}</label>
+                        <input type="date" name="warranty_expiry" x-model="form.warranty_expiry" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Status') }} <span class="text-rose-500">*</span></label>
+                        <select name="status" x-model="form.status" required class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
+                            @foreach($statuses as $key => $label)
+                                <option value="{{ $key }}">{{ __($label) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Asset Code') }}</label>
+                        <input type="text" name="asset_code" x-model="form.asset_code" placeholder="{{ __('Auto-generated if empty') }}" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5 font-mono">
                     </div>
                 </div>
-                <button type="button" @click="onuModalOpen = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-times text-xs"></i>
-                </button>
-            </div>
-
-            {{-- Modal Body --}}
-            <div class="p-4 space-y-3 text-xs">
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Vendor & Model') }}</span>
-                        <span class="font-bold text-slate-800" x-text="(selectedOnu?.vendor || 'VSOL') + ' ' + (selectedOnu?.model || 'XPON')"></span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Subscriber PPPoE') }}</span>
-                        <span class="font-mono text-cyan-800 font-bold" x-text="selectedOnu?.pppoe_username || 'user_demo'"></span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Optical RX Power') }}</span>
-                        <span class="font-mono font-bold text-emerald-700" x-text="(selectedOnu?.rx_power_dbm || '-19.5') + ' dBm'"></span>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80">
-                        <span class="text-[10px] text-slate-500 font-semibold uppercase block">{{ __('Optical TX Power') }}</span>
-                        <span class="font-mono font-bold text-slate-700" x-text="(selectedOnu?.tx_power_dbm || '+2.3') + ' dBm'"></span>
-                    </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">{{ __('Notes') }}</label>
+                    <input type="text" name="notes" x-model="form.notes" class="w-full h-[34px] bg-slate-50 border border-slate-200 rounded-md px-2.5">
                 </div>
-
-                <div class="p-3 bg-slate-900 text-cyan-300 font-mono text-[11px] rounded-lg border border-slate-800 space-y-1">
-                    <div>{{ __('PON Interface:') }} <span class="text-white" x-text="selectedOnu?.pon_port || 'EPON0/1'"></span></div>
-                    <div>{{ __('OLT Parent Node:') }} <span class="text-white" x-text="selectedOnu?.olt_name || i18n.centralOlt"></span></div>
-                    <div>{{ __('Hardware Version:') }} <span class="text-white" x-text="selectedOnu?.hardware_version || 'V2.0'"></span></div>
-                    <div>{{ __('Software Version:') }} <span class="text-white" x-text="selectedOnu?.software_version || 'v3.2.11_build24'"></span></div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="modalOpen = false" class="h-[34px] px-3 border border-slate-300 rounded-md text-slate-700 cursor-pointer">{{ __('Cancel') }}</button>
+                    <button type="submit" class="h-[34px] px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md font-semibold cursor-pointer">{{ __('Save Asset') }}</button>
                 </div>
-            </div>
-
-            {{-- Modal Footer --}}
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2">
-                <button type="button" @click="onuModalOpen = false" class="border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-xs px-3.5 py-1.5 rounded-lg cursor-pointer">
-                    {{ __('Close') }}
-                </button>
-            </div>
+            </form>
         </div>
     </div>
 
@@ -838,29 +298,52 @@
 
 @push('scripts')
 <script>
-    function inventoryReportManager() {
-        return {
-            itemModalOpen: false,
-            onuModalOpen: false,
-            selectedItem: null,
-            selectedOnu: null,
-            currencySymbol: @json($currencySymbol ?? '৳'),
-            i18n: {
-                equipmentDetails: @json(__('Equipment Details')),
-                onuDeviceTelemetry: @json(__('ONU Device Telemetry')),
-                centralOlt: @json(__('Central OLT 01')),
-            },
-
-            showItemModal(item) {
-                this.selectedItem = item;
-                this.itemModalOpen = true;
-            },
-
-            showOnuModal(onu) {
-                this.selectedOnu = onu;
-                this.onuModalOpen = true;
-            }
-        };
-    }
+function hardwareAssetsPage() {
+    return {
+        searchQuery: @js($search),
+        modalOpen: false,
+        menu: { open: false, item: null, top: '0px', bottom: 'auto', right: '0px' },
+        form: { id: null, asset_code: '', name: '', category: '', brand: '', model: '', serial_or_mac: '', location: '', quantity: 1, unit_price: '', purchase_date: '', warranty_expiry: '', status: 'active', notes: '' },
+        openCreate() {
+            this.form = { id: null, asset_code: '', name: '', category: '', brand: '', model: '', serial_or_mac: '', location: '', quantity: 1, unit_price: '', purchase_date: '', warranty_expiry: '', status: 'active', notes: '' };
+            this.modalOpen = true;
+        },
+        openEdit(item) {
+            this.form = {
+                id: item.id,
+                asset_code: item.code || '',
+                name: item.name || '',
+                category: item.category || '',
+                brand: item.brand || '',
+                model: item.model || '',
+                serial_or_mac: item.serial_or_ip || '',
+                location: item.location || '',
+                quantity: item.quantity || 1,
+                unit_price: item.unit_price ?? '',
+                purchase_date: item.purchase_date || '',
+                warranty_expiry: item.warranty_expiry || '',
+                status: item.status || 'active',
+                notes: item.notes || '',
+            };
+            this.modalOpen = true;
+        },
+        openMenu(event, item) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const right = Math.max(10, window.innerWidth - rect.right);
+            const openUp = (rect.bottom + 120) > window.innerHeight;
+            this.menu = {
+                open: true,
+                item,
+                top: openUp ? 'auto' : Math.round(rect.bottom + 4) + 'px',
+                bottom: openUp ? Math.max(10, window.innerHeight - Math.round(rect.top) + 4) + 'px' : 'auto',
+                right: right + 'px',
+            };
+        },
+        closeMenu() {
+            this.menu.open = false;
+            this.menu.item = null;
+        }
+    };
+}
 </script>
 @endpush

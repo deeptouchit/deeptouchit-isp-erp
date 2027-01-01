@@ -4,392 +4,359 @@ namespace App\Http\Controllers\Tenant\Report;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Models\TenantHardwareAsset;
 use App\Models\TenantOlt;
-use App\Models\TenantOnu;
 use App\Models\TenantRouter;
-use App\Models\TenantCustomer;
-use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantInventoryReportController extends Controller
 {
-    /**
-     * Get Current Active Tenant Workspace
-     */
     protected function getTenant(): Tenant
     {
-        $tenantId = session('tenant_id');
-        $user = auth()->user();
+        $user = Auth::user();
+        abort_if($user?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP hardware asset reports.'));
+
         $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
+        if (! $tenant && $user?->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
         }
-        $tenantId = session("tenant_id");
-        if (!$tenant && $tenantId) {
+        $tenantId = session('tenant_id');
+        if (! $tenant && $tenantId) {
             $tenant = Tenant::find($tenantId);
         }
 
-        if (!$tenant) {
-            abort(403, __("Tenant context not found. Please log in."));
-        }
-
-        if (!$tenant) {
+        if (! $tenant) {
             abort(403, __('Tenant context not found. Please log in.'));
         }
 
         return $tenant;
     }
 
-    /**
-     * Display Equipment & Inventory Report
-     */
     public function index(Request $request): View
     {
         $tenant = $this->getTenant();
-        $activeTab = $request->get('tab', 'stock'); // stock, customer_onus, core_pop, passive_network
-        $category = $request->get('category', 'all');
-        $statusFilter = $request->get('status', 'all');
-        $search = trim($request->get('search', ''));
-        $perPage = (int) $request->get('per_page', 20);
-
-        // 1. Fetch Live Hardware Records from DB
-        $totalOlts = TenantOlt::where('tenant_id', $tenant->id)->count();
-        $totalRouters = TenantRouter::where('tenant_id', $tenant->id)->count();
-        $totalOnusInDb = TenantOnu::where('tenant_id', $tenant->id)->count();
-        $onlineOnusCount = TenantOnu::where('tenant_id', $tenant->id)->whereIn('status', ['online', 'active'])->count();
-        $offlineOnusCount = TenantOnu::where('tenant_id', $tenant->id)->where('status', 'offline')->count();
-
-        // 2. Build Inventory Master Catalog & Stock Valuation
-        $masterInventoryCatalog = $this->getMasterInventoryCatalog($tenant->id, $totalOlts, $totalRouters, $totalOnusInDb, $onlineOnusCount);
-
-        // Calculate Overall Financial Valuation
-        $totalAssetValuation = 0;
-        $totalStockUnits = 0;
-        $totalDeployedUnits = 0;
-        $lowStockCount = 0;
-
-        foreach ($masterInventoryCatalog as $item) {
-            $totalAssetValuation += ($item['in_stock'] + $item['deployed']) * $item['unit_price'];
-            $totalStockUnits += $item['in_stock'];
-            $totalDeployedUnits += $item['deployed'];
-            if ($item['in_stock'] <= $item['reorder_level']) {
-                $lowStockCount++;
-            }
+        $category = strtolower(trim((string) $request->input('category', 'all')));
+        $statusFilter = strtolower(trim((string) $request->input('status', 'all')));
+        $search = trim((string) $request->input('search', ''));
+        $perPage = (int) $request->input('per_page', 20);
+        if (! in_array($perPage, [15, 20, 50, 100], true)) {
+            $perPage = 20;
         }
 
-        $fiberKmDeployed = 0.0;
-        if (DB::getSchemaBuilder()->hasTable('tenant_network_edges')) {
-            $fiberMeters = (float) DB::table('tenant_network_edges')
-                ->where('tenant_id', $tenant->id)
-                ->sum('length_meters');
-            $fiberKmDeployed = round($fiberMeters / 1000, 2);
-        }
+        $allAssets = $this->collectUnifiedAssets($tenant->id);
+        $filtered = $this->applyFilters($allAssets, $search, $category, $statusFilter);
 
-        // 3. Tab 1: Filtered Stock Ledger Items
-        $filteredStock = collect($masterInventoryCatalog)->filter(function ($item) use ($search, $category, $statusFilter) {
-            if (!empty($search)) {
-                $match = str_contains(strtolower($item['item_name']), strtolower($search)) ||
-                         str_contains(strtolower($item['sku']), strtolower($search)) ||
-                         str_contains(strtolower($item['category']), strtolower($search)) ||
-                         str_contains(strtolower($item['brand']), strtolower($search));
-                if (!$match) return false;
-            }
+        $page = max(1, (int) $request->input('page', 1));
+        $assets = new LengthAwarePaginator(
+            $filtered->forPage($page, $perPage)->values(),
+            $filtered->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
-            if ($category !== 'all' && !empty($category)) {
-                if ($item['category_key'] !== $category) return false;
-            }
+        $stats = [
+            'total_assets' => (int) $allAssets->sum('quantity'),
+            'routers_count' => (int) $allAssets->where('category', 'router')->sum('quantity'),
+            'olts_count' => (int) $allAssets->where('category', 'olt')->sum('quantity'),
+            'pop_hardware_count' => (int) $allAssets->whereNotIn('category', ['router', 'olt'])->sum('quantity'),
+            'active_count' => (int) $allAssets->where('status', 'active')->sum('quantity'),
+            'total_valuation' => (float) $allAssets->sum(fn ($a) => $a['valuation'] ?? 0),
+        ];
 
-            if ($statusFilter === 'in_stock' && $item['in_stock'] <= 0) return false;
-            if ($statusFilter === 'low_stock' && $item['in_stock'] > $item['reorder_level']) return false;
-            if ($statusFilter === 'deployed' && $item['deployed'] <= 0) return false;
-
-            return true;
-        })->values();
-
-        // 4. Tab 2: Customer Deployed ONUs (Live Query from TenantOnu & Customer)
-        $onuQuery = TenantOnu::where('tenant_onus.tenant_id', $tenant->id)
-            ->leftJoin('tenant_olts', 'tenant_onus.olt_id', '=', 'tenant_olts.id')
-            ->select(
-                'tenant_onus.*',
-                'tenant_olts.name as olt_name'
-            );
-
-        if (!empty($search)) {
-            $onuQuery->where(function ($q) use ($search) {
-                $q->where('tenant_onus.name', 'like', "%{$search}%")
-                  ->orWhere('tenant_onus.mac_address', 'like', "%{$search}%")
-                  ->orWhere('tenant_onus.vendor', 'like', "%{$search}%")
-                  ->orWhere('tenant_onus.model', 'like', "%{$search}%")
-                  ->orWhere('tenant_onus.pppoe_username', 'like', "%{$search}%");
-            });
-        }
-
-        if ($statusFilter === 'online') {
-            $onuQuery->whereIn('tenant_onus.status', ['online', 'active']);
-        } elseif ($statusFilter === 'offline') {
-            $onuQuery->where('tenant_onus.status', 'offline');
-        }
-
-        $customerOnus = $onuQuery->orderBy('tenant_onus.id', 'desc')->paginate($perPage)->withQueryString();
-
-        // 5. Tab 3: Core POP & Infrastructure Hardware (OLTs & Routers)
-        $coreOlts = TenantOlt::where('tenant_id', $tenant->id)->get();
-        $coreRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
-
-        // 6. Tab 4: Passive Fiber Network & Optical Consumables
-        $passiveItems = collect($masterInventoryCatalog)->filter(function ($item) {
-            return in_array($item['category_key'], ['fiber_cable', 'splitters_tj', 'patch_cords']);
-        })->values();
-
-        // 7. Vendor / Brand Distribution for Telemetry Widget
-        $brandDistribution = TenantOnu::where('tenant_id', $tenant->id)
-            ->whereNotNull('vendor')
-            ->where('vendor', '!=', '')
-            ->select('vendor', DB::raw('count(*) as count'))
-            ->groupBy('vendor')
-            ->orderBy('count', 'desc')
-            ->take(6)
-            ->get();
-
-        $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $categories = TenantHardwareAsset::CATEGORIES;
+        $statuses = TenantHardwareAsset::STATUSES;
 
         return view('tenant.reports.inventory', compact(
             'tenant',
-            'currencySymbol',
-            'activeTab',
+            'assets',
+            'stats',
+            'categories',
+            'statuses',
             'category',
             'statusFilter',
             'search',
-            'perPage',
-            'totalAssetValuation',
-            'totalStockUnits',
-            'totalDeployedUnits',
-            'totalOlts',
-            'totalRouters',
-            'totalOnusInDb',
-            'onlineOnusCount',
-            'offlineOnusCount',
-            'fiberKmDeployed',
-            'lowStockCount',
-            'filteredStock',
-            'customerOnus',
-            'coreOlts',
-            'coreRouters',
-            'passiveItems',
-            'brandDistribution'
+            'perPage'
         ));
     }
 
-    /**
-     * Standalone Full-Page Printable Inventory Statement
-     */
-    public function printReport(Request $request): View
+    public function store(Request $request): RedirectResponse
     {
         $tenant = $this->getTenant();
-        $totalOlts = TenantOlt::where('tenant_id', $tenant->id)->count();
-        $totalRouters = TenantRouter::where('tenant_id', $tenant->id)->count();
-        $totalOnusInDb = TenantOnu::where('tenant_id', $tenant->id)->count();
-        $onlineOnusCount = TenantOnu::where('tenant_id', $tenant->id)->whereIn('status', ['online', 'active'])->count();
-
-        $catalog = $this->getMasterInventoryCatalog($tenant->id, $totalOlts, $totalRouters, $totalOnusInDb, $onlineOnusCount);
-
-        $totalAssetValuation = 0;
-        foreach ($catalog as $item) {
-            $totalAssetValuation += ($item['in_stock'] + $item['deployed']) * $item['unit_price'];
+        $data = $this->validateAsset($request);
+        $data['tenant_id'] = $tenant->id;
+        $data['created_by'] = Auth::id();
+        if (empty($data['asset_code'])) {
+            $next = TenantHardwareAsset::where('tenant_id', $tenant->id)->count() + 1;
+            $data['asset_code'] = 'AST-' . str_pad((string) $next, 3, '0', STR_PAD_LEFT);
         }
 
-        $coreOlts = TenantOlt::where('tenant_id', $tenant->id)->get();
-        $coreRouters = TenantRouter::where('tenant_id', $tenant->id)->get();
-        $currencySymbol = $tenant->currency_symbol ?? '৳';
+        TenantHardwareAsset::create($data);
 
-        return view('tenant.reports.inventory_print', compact(
-            'tenant',
-            'currencySymbol',
-            'catalog',
-            'totalAssetValuation',
-            'totalOlts',
-            'totalRouters',
-            'totalOnusInDb',
-            'coreOlts',
-            'coreRouters'
-        ));
+        return redirect()
+            ->route('tenant.reports.inventory')
+            ->with('success', __('Hardware asset added successfully.'));
     }
 
-    /**
-     * Streamed CSV / Excel Export of Equipment & Inventory
-     */
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $asset = TenantHardwareAsset::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        $data = $this->validateAsset($request);
+        $asset->update($data);
+
+        return redirect()
+            ->route('tenant.reports.inventory')
+            ->with('success', __('Hardware asset updated successfully.'));
+    }
+
+    public function destroy(int $id): RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $asset = TenantHardwareAsset::where('tenant_id', $tenant->id)->findOrFail($id);
+        $asset->delete();
+
+        return redirect()
+            ->route('tenant.reports.inventory')
+            ->with('success', __('Hardware asset deleted successfully.'));
+    }
+
     public function exportCsv(Request $request): StreamedResponse
     {
         $tenant = $this->getTenant();
-        $filename = 'equipment_inventory_report_' . date('Y_m_d_His') . '.csv';
+        $category = strtolower(trim((string) $request->input('category', 'all')));
+        $statusFilter = strtolower(trim((string) $request->input('status', 'all')));
+        $search = trim((string) $request->input('search', ''));
 
-        $totalOlts = TenantOlt::where('tenant_id', $tenant->id)->count();
-        $totalRouters = TenantRouter::where('tenant_id', $tenant->id)->count();
-        $totalOnusInDb = TenantOnu::where('tenant_id', $tenant->id)->count();
-        $onlineOnusCount = TenantOnu::where('tenant_id', $tenant->id)->whereIn('status', ['online', 'active'])->count();
+        $filtered = $this->applyFilters($this->collectUnifiedAssets($tenant->id), $search, $category, $statusFilter);
+        $filename = 'core_hardware_assets_' . date('Y_m_d_His') . '.csv';
 
-        $catalog = $this->getMasterInventoryCatalog($tenant->id, $totalOlts, $totalRouters, $totalOnusInDb, $onlineOnusCount);
-
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
-
-        $currency = $tenant->currency_symbol ?? '৳';
-
-        return response()->stream(function () use ($catalog, $tenant, $currency) {
+        return response()->streamDownload(function () use ($filtered, $tenant) {
             $handle = fopen('php://output', 'w');
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM
-
-            // Header Block
+            fprintf($handle, "\xEF\xBB\xBF");
             fputcsv($handle, [$tenant->company_name ?? $tenant->name]);
-            fputcsv($handle, [__('EQUIPMENT & HARDWARE INVENTORY AUDIT STATEMENT')]);
-            fputcsv($handle, [__('Generated At'), now()->translatedFormat('d-M-Y h:i:s A')]);
+            fputcsv($handle, [__('Core Server & POP Hardware Assets Statement')]);
+            fputcsv($handle, [__('Generated At'), now()->format('Y-m-d H:i:s')]);
             fputcsv($handle, []);
-
-            // Column Headers
             fputcsv($handle, [
-                __('SL'),
-                __('Item SKU / Code'),
-                __('Item Description & Specification'),
+                '#',
+                __('Code'),
+                __('Name'),
                 __('Category'),
-                __('Brand / Manufacturer'),
-                __('Unit Type'),
-                __('Warehouse Stock'),
-                __('Deployed / In-Field'),
-                __('Total Asset Units'),
-                __('Unit Price (:currency)', ['currency' => $currency]),
-                __('Total Valuation (:currency)', ['currency' => $currency]),
-                __('Reorder Threshold'),
-                __('Inventory Health Status'),
+                __('Brand'),
+                __('Model'),
+                __('Serial / IP'),
+                __('Location'),
+                __('Qty'),
+                __('Unit Price'),
+                __('Valuation'),
+                __('Status'),
+                __('Source'),
             ]);
 
-            $totalVal = 0;
-            foreach ($catalog as $idx => $item) {
-                $itemTotalUnits = $item['in_stock'] + $item['deployed'];
-                $itemValuation = $itemTotalUnits * $item['unit_price'];
-                $totalVal += $itemValuation;
-
-                $status = ($item['in_stock'] <= $item['reorder_level']) ? __('LOW STOCK WARNING') : __('HEALTHY IN-STOCK');
-
+            $totalVal = 0.0;
+            foreach ($filtered->values() as $idx => $a) {
+                $val = $a['valuation'] ?? 0;
+                $totalVal += $val;
                 fputcsv($handle, [
                     $idx + 1,
-                    $item['sku'],
-                    $item['item_name'],
-                    $item['category'],
-                    $item['brand'],
-                    $item['unit'],
-                    $item['in_stock'],
-                    $item['deployed'],
-                    $itemTotalUnits,
-                    number_format($item['unit_price'], 2, '.', ''),
-                    number_format($itemValuation, 2, '.', ''),
-                    $item['reorder_level'],
-                    $status,
+                    $a['code'],
+                    $a['name'],
+                    $a['category_label'],
+                    $a['brand'] ?? '',
+                    $a['model'] ?? '',
+                    $a['serial_or_ip'] ?? '',
+                    $a['location'] ?? '',
+                    $a['quantity'],
+                    $a['unit_price'] !== null ? number_format((float) $a['unit_price'], 2, '.', '') : '',
+                    $a['valuation'] !== null ? number_format((float) $a['valuation'], 2, '.', '') : '',
+                    strtoupper((string) $a['status']),
+                    $a['source_label'],
                 ]);
             }
-
             fputcsv($handle, []);
-            fputcsv($handle, ['', '', '', '', '', '', '', '', __('GRAND TOTAL VALUATION (:currency)', ['currency' => $currency]), '', number_format($totalVal, 2, '.', '')]);
-
+            fputcsv($handle, ['', '', '', '', '', '', '', '', '', __('Total Valuation'), number_format($totalVal, 2, '.', '')]);
             fclose($handle);
-        }, 200, $headers);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
-    /**
-     * Standard Master Inventory Catalog with Live Quantities & Real Market Prices
-     */
-    protected function getMasterInventoryCatalog(int $tenantId, int $oltsCount, int $routersCount, int $onusCount, int $onlineOnus): array
+    public function printReport(Request $request): View
     {
-        $catalog = [];
+        $tenant = $this->getTenant();
+        $category = strtolower(trim((string) $request->input('category', 'all')));
+        $statusFilter = strtolower(trim((string) $request->input('status', 'all')));
+        $search = trim((string) $request->input('search', ''));
 
-        // 1. Live ONUs grouped by Vendor & Model from tenant_onus
-        $onuGroups = TenantOnu::where('tenant_id', $tenantId)
-            ->selectRaw("
-                COALESCE(NULLIF(TRIM(vendor), ''), 'Unknown') as vendor_name,
-                COALESCE(NULLIF(TRIM(model), ''), 'Generic ONU') as model_name,
-                SUM(CASE WHEN customer_id IS NOT NULL THEN 1 ELSE 0 END) as deployed_count,
-                SUM(CASE WHEN customer_id IS NULL THEN 1 ELSE 0 END) as in_stock_count
-            ")
-            ->groupBy('vendor_name', 'model_name')
-            ->orderByDesc('deployed_count')
-            ->get();
+        $assets = $this->applyFilters($this->collectUnifiedAssets($tenant->id), $search, $category, $statusFilter)->values();
+        $totalAssetValuation = (float) $assets->sum(fn ($a) => $a['valuation'] ?? 0);
 
-        foreach ($onuGroups as $g) {
-            $skuSlug = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '-', $g->vendor_name . '-' . $g->model_name));
-            $catalog[] = [
-                'sku' => 'EQ-ONU-' . trim($skuSlug, '-'),
-                'item_name' => trim($g->vendor_name . ' ' . $g->model_name),
-                'category' => __('Active Optical Terminals (ONU)'),
-                'category_key' => 'onus',
-                'brand' => $g->vendor_name,
-                'unit' => __('Pcs'),
-                'in_stock' => (int) $g->in_stock_count,
-                'deployed' => (int) $g->deployed_count,
-                'reorder_level' => 5,
-                'unit_price' => 0.00,
-            ];
+        return view('tenant.reports.inventory_print', compact('tenant', 'assets', 'totalAssetValuation'));
+    }
+
+    protected function collectUnifiedAssets(int $tenantId): Collection
+    {
+        $items = collect();
+
+        // 1. Auto-synced Core Routers (real data only, no hardcoded MikroTik prefix).
+        $routers = TenantRouter::where('tenant_id', $tenantId)->orderBy('name')->get();
+        foreach ($routers as $r) {
+            $statusRaw = strtolower((string) ($r->status ?? ''));
+            $normalizedStatus = in_array($statusRaw, ['online', 'active'], true) && $r->is_active
+                ? 'active'
+                : ($r->is_active ? 'faulty' : 'spare');
+
+            $items->push([
+                'key' => 'router-' . $r->id,
+                'id' => $r->id,
+                'source' => 'router',
+                'source_label' => 'Auto: Router',
+                'code' => 'RTR-' . str_pad((string) $r->id, 3, '0', STR_PAD_LEFT),
+                'name' => $r->name,
+                'category' => 'router',
+                'category_label' => TenantHardwareAsset::CATEGORIES['router'],
+                'brand' => null,
+                'model' => $r->model ?: null,
+                'serial_or_ip' => $r->ip_address ?: null,
+                'location' => __('Server Room / POP'),
+                'quantity' => 1,
+                'unit_price' => null,
+                'valuation' => null,
+                'purchase_date' => null,
+                'warranty_expiry' => null,
+                'status' => $normalizedStatus,
+                'notes' => null,
+                'edit_url' => route('tenant.network.routers'),
+            ]);
         }
 
-        // 2. Live OLTs grouped by Vendor & Model from tenant_olts
-        $oltGroups = TenantOlt::where('tenant_id', $tenantId)
-            ->selectRaw("
-                COALESCE(NULLIF(TRIM(vendor), ''), 'OLT') as vendor_name,
-                COALESCE(NULLIF(TRIM(model), ''), name) as model_name,
-                SUM(CASE WHEN status IN ('online', 'active') OR status IS NULL THEN 1 ELSE 0 END) as deployed_count,
-                SUM(CASE WHEN status IN ('offline', 'inactive', 'maintenance') THEN 1 ELSE 0 END) as in_stock_count
-            ")
-            ->groupBy('vendor_name', 'model_name')
-            ->get();
+        // 2. Auto-synced Core OLTs.
+        $olts = TenantOlt::where('tenant_id', $tenantId)->orderBy('name')->get();
+        foreach ($olts as $o) {
+            $statusRaw = strtolower((string) ($o->status ?? ''));
+            $normalizedStatus = in_array($statusRaw, ['online', 'active'], true)
+                ? 'active'
+                : ($statusRaw === 'offline' ? 'faulty' : 'spare');
 
-        foreach ($oltGroups as $g) {
-            $skuSlug = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '-', $g->vendor_name . '-' . $g->model_name));
-            $catalog[] = [
-                'sku' => 'EQ-OLT-' . trim($skuSlug, '-'),
-                'item_name' => trim($g->vendor_name . ' ' . $g->model_name),
-                'category' => __('Central Office Core OLTs'),
-                'category_key' => 'olts',
-                'brand' => $g->vendor_name,
-                'unit' => __('Units'),
-                'in_stock' => (int) $g->in_stock_count,
-                'deployed' => (int) $g->deployed_count,
-                'reorder_level' => 1,
-                'unit_price' => 0.00,
-            ];
+            $items->push([
+                'key' => 'olt-' . $o->id,
+                'id' => $o->id,
+                'source' => 'olt',
+                'source_label' => 'Auto: OLT',
+                'code' => 'OLT-' . str_pad((string) $o->id, 3, '0', STR_PAD_LEFT),
+                'name' => $o->name,
+                'category' => 'olt',
+                'category_label' => TenantHardwareAsset::CATEGORIES['olt'],
+                'brand' => $o->vendor ?: null,
+                'model' => $o->model ?: null,
+                'serial_or_ip' => $o->ip_address ?: null,
+                'location' => __('Server Room / POP'),
+                'quantity' => 1,
+                'unit_price' => null,
+                'valuation' => null,
+                'purchase_date' => null,
+                'warranty_expiry' => null,
+                'status' => $normalizedStatus,
+                'notes' => null,
+                'edit_url' => route('tenant.network.olts'),
+            ]);
         }
 
-        // 3. Live MikroTik Routers grouped by Model from tenant_routers
-        $routerGroups = TenantRouter::where('tenant_id', $tenantId)
-            ->selectRaw("
-                COALESCE(NULLIF(TRIM(model), ''), name) as model_name,
-                SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as deployed_count,
-                SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) as in_stock_count
-            ")
-            ->groupBy('model_name')
-            ->get();
+        // 3. Manually tracked Server & POP Hardware Assets (Switches, Servers, ONTs, UPS, SFP, Racks, etc.).
+        if (Schema::hasTable('tenant_hardware_assets')) {
+            $manual = TenantHardwareAsset::where('tenant_id', $tenantId)
+                ->orderBy('category')
+                ->orderBy('name')
+                ->get();
 
-        foreach ($routerGroups as $g) {
-            $skuSlug = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '-', $g->model_name));
-            $catalog[] = [
-                'sku' => 'EQ-RTR-' . trim($skuSlug, '-'),
-                'item_name' => trim('MikroTik ' . $g->model_name),
-                'category' => __('Core Routing & BGP Engines'),
-                'category_key' => 'routers',
-                'brand' => 'MikroTik',
-                'unit' => __('Units'),
-                'in_stock' => (int) $g->in_stock_count,
-                'deployed' => (int) $g->deployed_count,
-                'reorder_level' => 1,
-                'unit_price' => 0.00,
-            ];
+            foreach ($manual as $a) {
+                $qty = max(1, (int) $a->quantity);
+                $price = $a->unit_price !== null ? (float) $a->unit_price : null;
+                $items->push([
+                    'key' => 'asset-' . $a->id,
+                    'id' => $a->id,
+                    'source' => 'manual',
+                    'source_label' => 'Manual',
+                    'code' => $a->asset_code ?: ('AST-' . str_pad((string) $a->id, 3, '0', STR_PAD_LEFT)),
+                    'name' => $a->name,
+                    'category' => $a->category,
+                    'category_label' => $a->category_label,
+                    'brand' => $a->brand,
+                    'model' => $a->model,
+                    'serial_or_ip' => $a->serial_or_mac,
+                    'location' => $a->location,
+                    'quantity' => $qty,
+                    'unit_price' => $price,
+                    'valuation' => $price !== null ? round($qty * $price, 2) : null,
+                    'purchase_date' => $a->purchase_date?->format('Y-m-d'),
+                    'warranty_expiry' => $a->warranty_expiry?->format('Y-m-d'),
+                    'status' => $a->status,
+                    'notes' => $a->notes,
+                    'edit_url' => null,
+                ]);
+            }
         }
 
-        return $catalog;
+        return $items;
+    }
+
+    protected function applyFilters(Collection $items, string $search, string $category, string $status): Collection
+    {
+        return $items->filter(function (array $item) use ($search, $category, $status) {
+            if ($category !== '' && $category !== 'all' && $item['category'] !== $category) {
+                return false;
+            }
+            if ($status !== '' && $status !== 'all' && $item['status'] !== $status) {
+                return false;
+            }
+            if ($search !== '') {
+                $needle = mb_strtolower($search, 'UTF-8');
+                $haystack = mb_strtolower(implode(' ', array_filter([
+                    $item['code'],
+                    $item['name'],
+                    $item['category_label'],
+                    $item['brand'] ?? '',
+                    $item['model'] ?? '',
+                    $item['serial_or_ip'] ?? '',
+                    $item['location'] ?? '',
+                ])), 'UTF-8');
+                if (! str_contains($haystack, $needle)) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->values();
+    }
+
+    protected function validateAsset(Request $request): array
+    {
+        $validated = $request->validate([
+            'asset_code' => ['nullable', 'string', 'max:40'],
+            'name' => ['required', 'string', 'max:150'],
+            'category' => ['required', Rule::in(array_keys(TenantHardwareAsset::CATEGORIES))],
+            'brand' => ['nullable', 'string', 'max:80'],
+            'model' => ['nullable', 'string', 'max:120'],
+            'serial_or_mac' => ['nullable', 'string', 'max:120'],
+            'location' => ['nullable', 'string', 'max:120'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:10000'],
+            'unit_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'purchase_date' => ['nullable', 'date'],
+            'warranty_expiry' => ['nullable', 'date', 'after_or_equal:purchase_date'],
+            'status' => ['required', Rule::in(array_keys(TenantHardwareAsset::STATUSES))],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        return $validated;
     }
 }

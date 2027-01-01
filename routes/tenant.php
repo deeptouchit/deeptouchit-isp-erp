@@ -783,6 +783,9 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
 
         Route::controller(TenantInventoryReportController::class)->group(function () {
             Route::get('/inventory', 'index')->middleware('permission:reports.inventory_access,reports.inventory')->name('inventory');
+            Route::post('/inventory/assets', 'store')->middleware('permission:reports.inventory_access,reports.inventory')->name('inventory.assets.store');
+            Route::put('/inventory/assets/{id}', 'update')->whereNumber('id')->middleware('permission:reports.inventory_access,reports.inventory')->name('inventory.assets.update');
+            Route::delete('/inventory/assets/{id}', 'destroy')->whereNumber('id')->middleware('permission:reports.inventory_access,reports.inventory')->name('inventory.assets.destroy');
             Route::get('/inventory/export', 'exportCsv')->middleware('permission:reports.export,reports.inventory_access,reports.inventory')->name('inventory.export');
             Route::get('/inventory/print', 'printReport')->middleware('permission:reports.export,reports.inventory_access,reports.inventory')->name('inventory.print');
         });
