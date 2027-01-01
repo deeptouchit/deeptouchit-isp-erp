@@ -201,6 +201,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/onu/sync-all', 'syncAll')->middleware(['permission:network.onu_access,network.onu_view', 'permission:network.onu_configure,network.configure'])->name('onu.sync-all');
             Route::post('/onu/auto-link', 'autoLink')->middleware(['permission:network.onu_access,network.onu_view', 'permission:network.onu_configure,network.configure'])->name('onu.auto-link');
             Route::delete('/onu/bulk-delete-offline', 'bulkDeleteOffline')->middleware(['permission:network.onu_access,network.onu_view', 'permission:network.onu_delete,network.delete'])->name('onu.bulk-delete-offline');
+        Route::delete('/onu/bulk-delete', 'bulkDelete')->middleware(['permission:network.onu_access,network.onu_view', 'permission:network.onu_delete,network.delete', 'throttle:10,1'])->name('onu.bulk-delete');
             Route::get('/onu/{onu}', 'show')->middleware('permission:network.onu_access,network.onu_view,network.olt_access,network.olts_onus')->name('onu.show');
         });
         Route::controller(OnuController::class)->middleware('permission:network.onu_access,network.onu_view')->group(function () {

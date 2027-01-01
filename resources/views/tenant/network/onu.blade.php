@@ -80,10 +80,10 @@
             </button>
 
             <button type="button"
-                    @click="toggleAllOffline()" x-show="canDelete"
+                    @click="toggleAllVisible()" x-show="canDelete"
                     class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] sm:text-xs shadow-2xs transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <i class="fas fa-check-double text-rose-500 text-[11px]"></i>
-                <span class="truncate" x-text="allOfflineSelected ? i18n.clearSelection : i18n.selectOffline"></span>
+                <span class="truncate" x-text="allVisibleSelected ? i18n.clearSelection : i18n.selectAll"></span>
             </button>
 
             <button type="button"
@@ -355,7 +355,7 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold no-sort">
-                            <input type="checkbox" x-show="canDelete" @change="toggleAllOffline()" :checked="allOfflineSelected" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                            <input type="checkbox" x-show="canDelete" @change="toggleAllVisible()" :checked="allVisibleSelected" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
                         </th>
                         <th class="w-10 text-center font-semibold">#</th>
                         <th class="text-center font-semibold">{{ __('Client / ONU Name') }}</th>
@@ -1021,6 +1021,7 @@ function onuManager() {
         canConfigure: @js(auth()->user()->hasPermission('network.onu_configure') || auth()->user()->hasPermission('network.onu_edit') || auth()->user()->hasPermission('network.configure')),
         canDelete: @js(auth()->user()->hasPermission('network.onu_delete') || auth()->user()->hasPermission('network.delete')),
         selectedIds: [],
+        allIds: @js($onus->getCollection()->pluck('id')->values()),
         offlineIds: @js($onus->getCollection()->where('status', '!=', 'online')->pluck('id')->values()),
         canReboot: @js(auth()->user()->hasPermission('network.onu_reboot') || auth()->user()->hasPermission('network.reboot')),
         i18n: {
@@ -1028,14 +1029,15 @@ function onuManager() {
             syncFromOlts: @js(__('Sync from OLTs')),
             linking: @js(__('Linking...')),
             autoLinkClients: @js(__('Auto-Link Clients')),
+            selectAll: @js(__('Select All')),
             selectOffline: @js(__('Select Offline')),
             clearSelection: @js(__('Clear Selection')),
             deleteSelected: @js(__('Delete Selected')),
-            bulkDeleteTitle: @js(__('Delete Selected Offline ONUs?')),
-            bulkDeleteText: @js(__('Only offline ONU records will be removed. Online ONUs will be protected.')),
-            confirmDelete: @js(__('Delete Offline ONUs')),
-            deleteSuccess: @js(__('Offline ONU records deleted successfully.')),
-            deleteFailed: @js(__('Could not delete offline ONU records.')),
+            bulkDeleteTitle: @js(__('Delete Selected ONU Records?')),
+            bulkDeleteText: @js(__('Selected ONU inventory records will be removed from the database. Physical OLT devices and customer accounts are unaffected, and the next Sync will restore live ONUs.')),
+            confirmDelete: @js(__('Delete Selected')),
+            deleteSuccess: @js(__('Selected ONU records deleted successfully.')),
+            deleteFailed: @js(__('Could not delete selected ONU records.')),
             onuMac: @js(__('ONU MAC')),
             routerMac: @js(__('Router MAC')),
             macAddress: @js(__('MAC address')),
@@ -1124,8 +1126,20 @@ function onuManager() {
         menuPos: { top: '0px', bottom: 'auto', right: '0px', left: 'auto' },
         toast: { show: false, message: '', type: 'success' },
 
+        get allVisibleSelected() {
+            return this.allIds.length > 0 && this.allIds.every(id => this.selectedIds.includes(String(id)) || this.selectedIds.includes(id));
+        },
+
         get allOfflineSelected() {
             return this.offlineIds.length > 0 && this.offlineIds.every(id => this.selectedIds.includes(String(id)) || this.selectedIds.includes(id));
+        },
+
+        toggleAllVisible() {
+            if (this.allVisibleSelected) {
+                this.selectedIds = [];
+                return;
+            }
+            this.selectedIds = [...this.allIds];
         },
 
         toggleAllOffline() {
@@ -1138,7 +1152,7 @@ function onuManager() {
 
         confirmBulkDelete() {
             if (!this.selectedIds.length) return;
-            const run = () => this.bulkDeleteOffline();
+            const run = () => this.bulkDeleteSelected();
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: this.i18n.bulkDeleteTitle,
@@ -1156,9 +1170,9 @@ function onuManager() {
             }
         },
 
-        async bulkDeleteOffline() {
+        async bulkDeleteSelected() {
             try {
-                const response = await fetch('{{ route('tenant.network.onu.bulk-delete-offline') }}', {
+                const response = await fetch('{{ route('tenant.network.onu.bulk-delete') }}', {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json',

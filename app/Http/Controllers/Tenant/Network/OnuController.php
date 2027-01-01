@@ -589,6 +589,76 @@ class OnuController extends Controller
         ]);
     }
 
+    /**
+     * Bulk delete selected cached ONU inventory records (online or offline).
+     * Never modifies physical OLT hardware or customer accounts; next Sync restores live entries.
+     */
+    public function bulkDelete(Request $request)
+    {
+        if (Auth::user()?->isResellerUser()) {
+            return response()->json(['success' => false, 'message' => __('Unauthorized')], 403);
+        }
+        $tenant = Auth::user()?->tenant;
+        if (!$tenant) {
+            return response()->json(['success' => false, 'message' => __('Unauthorized')], 401);
+        }
+
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:1000'],
+            'ids.*' => ['integer', 'distinct'],
+        ]);
+
+        $deleted = \Illuminate\Support\Facades\DB::transaction(function () use ($tenant, $validated, $request) {
+            $rows = $this->applyOnuScope(TenantOnu::where('tenant_id', $tenant->id), (int) $tenant->id)
+                ->whereIn('id', $validated['ids'])
+                ->get(['id', 'olt_id']);
+
+            $deletedIds = $rows->pluck('id')->all();
+            $affectedOltIds = $rows->pluck('olt_id')->filter()->unique()->values()->all();
+            $count = count($deletedIds);
+
+            if ($count > 0) {
+                TenantOnu::where('tenant_id', $tenant->id)->whereIn('id', $deletedIds)->delete();
+
+                foreach ($affectedOltIds as $oltId) {
+                    $olt = TenantOlt::where('tenant_id', $tenant->id)->find($oltId);
+                    if (!$olt) continue;
+                    $stats = TenantOnu::where('tenant_id', $tenant->id)
+                        ->where('olt_id', $oltId)
+                        ->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 'online' THEN 1 ELSE 0 END) as online")
+                        ->first();
+                    $total = (int) ($stats->total ?? 0);
+                    $online = (int) ($stats->online ?? 0);
+                    $olt->update([
+                        'total_onus_count' => $total,
+                        'online_onus_count' => $online,
+                        'offline_onus_count' => max(0, $total - $online),
+                    ]);
+                }
+
+                \App\Models\TenantActivityLog::create([
+                    'tenant_id' => $tenant->id,
+                    'actor_type' => \App\Models\User::class,
+                    'actor_id' => Auth::id(),
+                    'actor_name' => Auth::user()?->name,
+                    'event_type' => 'onu.bulk_delete',
+                    'description' => "Bulk deleted {$count} cached ONU inventory record(s)",
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                    'metadata' => ['deleted_count' => $count, 'affected_olt_ids' => $affectedOltIds],
+                ]);
+            }
+
+            return $count;
+        });
+
+        return response()->json([
+            'success' => true,
+            'deleted' => $deleted,
+            'message' => trans_choice(':count ONU record deleted successfully.|:count ONU records deleted successfully.', $deleted, ['count' => $deleted]),
+        ]);
+    }
+
     private function audit(Request $request, TenantOnu $onu, string $event, bool $success): void
     {
         \App\Models\TenantActivityLog::create([
