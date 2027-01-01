@@ -520,7 +520,9 @@ class RadiusService
                 if (!$useReject && !$useExpireProfile && $customer->package) {
                     $this->resolvePackagePool($customer->package);
 
-                    // Preserve active Peak/Off-Peak Framed-Pool schedule for eligible subscribers
+                    // If subscriber has an active Peak/Off-Peak schedule, assign the
+                    // scheduled package's RADIUS group directly so radgroupreply `:=`
+                    // always matches the current time window.
                     if (\Illuminate\Support\Facades\Schema::hasTable('tenant_customer_bandwidth_schedules')) {
                         $activeSchedule = \App\Models\TenantCustomerBandwidthSchedule::where('tenant_id', $tenantId)
                             ->where('customer_id', $customer->id)
@@ -531,13 +533,16 @@ class RadiusService
                             $bwService = app(\App\Services\Network\BandwidthScheduleService::class);
                             if ($bwService->isCustomerEligible($customer)) {
                                 $targetMode = $activeSchedule->resolveTargetMode();
-                                $targetPool = $bwService->resolvePoolName($activeSchedule->packageForMode($targetMode));
-                                if ($targetPool) {
-                                    DB::table('radreply')->insert([
+                                $targetPkg = $activeSchedule->packageForMode($targetMode);
+                                if ($targetPkg && $this->syncPackageGroup($targetPkg)) {
+                                    DB::table('radusergroup')
+                                        ->where('tenant_id', $tenantId)
+                                        ->where('username', $username)
+                                        ->delete();
+                                    DB::table('radusergroup')->insert([
                                         'username' => $username,
-                                        'attribute' => 'Framed-Pool',
-                                        'op' => ':=',
-                                        'value' => $targetPool,
+                                        'groupname' => self::getGroupName($targetPkg),
+                                        'priority' => 1,
                                         'tenant_id' => $tenantId,
                                     ]);
                                 }

@@ -77,7 +77,43 @@ class BandwidthScheduleService
     }
 
     /**
-     * Write or clear the Framed-Pool override row in radreply for a subscriber.
+     * Switch the subscriber's FreeRADIUS group (radusergroup) and clean any stale
+     * radreply Framed-Pool entry so radgroupreply's `:=` operator never overrides
+     * the scheduled pool during authorization.
+     */
+    public function setScheduledPackageGroup(int $tenantId, string $username, TenantInternetPackage $targetPackage): void
+    {
+        $username = trim($username);
+        if ($username === '') {
+            return;
+        }
+
+        $this->radiusService->syncPackageGroup($targetPackage);
+        $groupName = RadiusService::getGroupName($targetPackage);
+
+        DB::transaction(function () use ($tenantId, $username, $groupName): void {
+            DB::table('radreply')
+                ->where('tenant_id', $tenantId)
+                ->where('username', $username)
+                ->where('attribute', 'Framed-Pool')
+                ->delete();
+
+            DB::table('radusergroup')
+                ->where('tenant_id', $tenantId)
+                ->where('username', $username)
+                ->delete();
+
+            DB::table('radusergroup')->insert([
+                'tenant_id' => $tenantId,
+                'username' => $username,
+                'groupname' => $groupName,
+                'priority' => 1,
+            ]);
+        });
+    }
+
+    /**
+     * Clear any scheduled override and restore the subscriber to their base package group.
      */
     public function setFramedPoolReply(int $tenantId, string $username, ?string $poolName): void
     {
@@ -91,16 +127,6 @@ class BandwidthScheduleService
             ->where('username', $username)
             ->where('attribute', 'Framed-Pool')
             ->delete();
-
-        if ($poolName !== null && trim($poolName) !== '') {
-            DB::table('radreply')->insert([
-                'tenant_id' => $tenantId,
-                'username' => $username,
-                'attribute' => 'Framed-Pool',
-                'op' => ':=',
-                'value' => trim($poolName),
-            ]);
-        }
     }
 
     /**
@@ -167,7 +193,7 @@ class BandwidthScheduleService
         }
 
         try {
-            $this->setFramedPoolReply((int) $schedule->tenant_id, (string) $customer->username, $targetPool);
+            $this->setScheduledPackageGroup((int) $schedule->tenant_id, (string) $customer->username, $targetPackage);
             $disconnectResult = $this->radiusService->disconnectSubscriberWithFallback($customer);
 
             $schedule->update([
@@ -216,6 +242,9 @@ class BandwidthScheduleService
 
         if ($customer && !empty($customer->username)) {
             $this->setFramedPoolReply((int) $schedule->tenant_id, (string) $customer->username, null);
+            if ($customer->package && $this->isCustomerEligible($customer)) {
+                $this->setScheduledPackageGroup((int) $schedule->tenant_id, (string) $customer->username, $customer->package);
+            }
             if ($disconnect && $this->isCustomerEligible($customer)) {
                 $this->radiusService->disconnectSubscriberWithFallback($customer);
             }
