@@ -243,22 +243,14 @@ class LegacyCgiDriver implements OltDriverContract
             $ids = [];
             $now = now();
             foreach ($plan['onus'] as $payload) {
-                $extra = [
-                    'control_flag' => 1,
-                    'last_sync_at' => $now,
-                    'last_seen_at' => $now,
-                    'last_online_at' => $payload['status'] === 'online' ? $now : null,
-                ];
+                $payload['last_sync_at'] = $now;
                 if (!empty($payload['router_mac'])) {
-                    $extra['router_mac_observed_at'] = $now;
-                }
-                if ($payload['rx_power_dbm'] !== null || $payload['tx_power_dbm'] !== null || $payload['distance_m'] !== null) {
-                    $extra['optical_observed_at'] = $now;
+                    $payload['router_mac_observed_at'] = $now;
                 }
 
                 $saved = TenantOnu::updateOrCreate(
                     ['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']],
-                    $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + $extra
+                    NormalizedOnuRecord::persistenceAttributes($this->vendorKey(), $payload, $now)
                 );
                 $ids[] = $saved->id;
             }

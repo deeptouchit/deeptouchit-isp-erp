@@ -573,6 +573,7 @@ class OltApiService
     public function getHsgqEndpoint(string $ip, int $port, string $username, string $password, string $endpoint): ?array
     {
         $cooldownKey = "hsgq_unreachable_{$ip}_{$port}";
+        $failCountKey = "hsgq_fail_count_{$ip}_{$port}";
         if (Cache::get($cooldownKey)) {
             return null;
         }
@@ -583,7 +584,7 @@ class OltApiService
         $url = "http://{$ip}:{$port}/{$endpoint}";
         for ($attempt = 1; $attempt <= 2; $attempt++) {
             try {
-                $response = Http::connectTimeout(5)
+                $response = Http::connectTimeout(8)
                     ->timeout(15)
                     ->withHeaders([
                         'X-Token' => $token,
@@ -595,7 +596,7 @@ class OltApiService
                 if ($response->status() === 401 || $response->status() === 403 || (is_array($json) && isset($json['message']) && str_contains(strtolower($json['message']), 'token'))) {
                     $token = $this->getToken($ip, $port, $username, $password, true);
                     if ($token) {
-                        $response = Http::connectTimeout(5)
+                        $response = Http::connectTimeout(8)
                             ->timeout(15)
                             ->withHeaders([
                                 'X-Token' => $token,
@@ -607,6 +608,7 @@ class OltApiService
 
                 if ($response->successful()) {
                     Cache::forget($cooldownKey);
+                    Cache::forget($failCountKey);
                     return $response->json();
                 }
             } catch (Exception $e) {
@@ -617,8 +619,14 @@ class OltApiService
                     || str_contains($msg, 'Failed to connect');
 
                 if ($isConnectFailure && $attempt === 2) {
-                    Cache::put($cooldownKey, true, now()->addSeconds(30));
-                    Log::warning("HSGQ {$ip}:{$port} unreachable on ({$endpoint}); pausing calls for 30s: {$msg}");
+                    $fails = (int) Cache::get($failCountKey, 0) + 1;
+                    Cache::put($failCountKey, $fails, now()->addMinutes(2));
+                    if ($fails >= 2) {
+                        Cache::put($cooldownKey, true, now()->addSeconds(30));
+                        Log::warning("HSGQ {$ip}:{$port} unreachable on ({$endpoint}) after {$fails} consecutive endpoint failures; pausing calls for 30s: {$msg}");
+                    } else {
+                        Log::warning("HSGQ {$ip}:{$port} slow/timeout on ({$endpoint}); continuing with remaining endpoints: {$msg}");
+                    }
                     return null;
                 }
 
@@ -1137,8 +1145,11 @@ class OltApiService
         $this->pinVerifiedDriver($olt);
         $ip = $olt->ip_address;
         $port = (int) ($olt->web_port ?: 80);
-        $username = $olt->web_username ?: 'root';
-        $password = $olt->decrypted_web_password ?: 'admin';
+        $username = (string) ($olt->web_username ?? '');
+        $password = (string) ($olt->decrypted_web_password ?? '');
+        if ($username === '' || $password === '') {
+            return null;
+        }
         $driver = Cache::get("olt_driver_{$ip}_{$port}") ?: strtolower((string) ($olt->vendor ?: 'unknown'));
 
         $normalizeMac = static fn ($value): string => strtoupper(preg_replace('/[^a-f0-9]/i', '', (string) $value));
@@ -1228,8 +1239,11 @@ class OltApiService
         $this->pinVerifiedDriver($olt);
         $ip = $olt->ip_address;
         $port = (int) ($olt->web_port ?: 80);
-        $username = $olt->web_username ?: 'admin';
-        $password = $olt->decrypted_web_password ?: ($olt->web_password ?: 'admin');
+        $username = (string) ($olt->web_username ?? '');
+        $password = (string) ($olt->decrypted_web_password ?? '');
+        if ($username === '' || $password === '') {
+            return null;
+        }
 
         $cleanPort = preg_replace('/[^0-9]/', '', substr($ponPort, strrpos($ponPort, '/') ?: 0));
         $ponNumber = is_numeric($cleanPort) && (int)$cleanPort > 0 ? (int)$cleanPort : 1;

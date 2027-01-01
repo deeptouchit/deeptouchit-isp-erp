@@ -91,19 +91,19 @@ class HsgqDriver implements OltDriverContract
         // a current HSGQ session.
         $this->api->getToken($ip, $port, $username, $password, true);
 
-        $system = $this->request($ip, $port, $username, $password, 'board?info=system');
-        $cpu = $this->request($ip, $port, $username, $password, 'board?info=cpu');
-        $clock = $this->request($ip, $port, $username, $password, 'time?form=info');
-        $pon = $this->request($ip, $port, $username, $password, 'board?info=pon');
+        // Fetch authoritative ONU inventory FIRST before optional metadata so
+        // slow system/clock/cpu endpoints cannot trip the circuit breaker first.
         $uiTable = $this->request($ip, $port, $username, $password, 'onutable');
         $tableAuthoritative = is_array($uiTable['data'] ?? null) && $uiTable['data'] !== [];
 
+        $pon = null;
         if ($tableAuthoritative) {
             $inventory = $uiTable;
             $state = $uiTable;
         } else {
             $inventory = $this->request($ip, $port, $username, $password, 'onumgmt?form=base-info');
             $state = $this->request($ip, $port, $username, $password, 'onu_allow_list?t=' . now()->timestamp);
+            $pon = $this->request($ip, $port, $username, $password, 'board?info=pon');
             $portRows = [];
             foreach (($pon['data'] ?? []) as $ponRow) {
                 if (!is_array($ponRow)) continue;
@@ -118,12 +118,19 @@ class HsgqDriver implements OltDriverContract
                 $state = ['data' => $portRows];
             }
         }
-        $learned = $this->request($ip, $port, $username, $password, 'pon_mac_table?t=' . round(microtime(true) * 1000));
 
+        $learned = $this->request($ip, $port, $username, $password, 'pon_mac_table?t=' . round(microtime(true) * 1000));
         $learnedRows = is_array($learned['data'] ?? null) ? $learned['data'] : [];
         if ($learnedRows === []) {
             $learned = $this->request($ip, $port, $username, $password, 'sw_mac_table');
             $learnedRows = is_array($learned['data'] ?? null) ? $learned['data'] : [];
+        }
+
+        $system = $this->request($ip, $port, $username, $password, 'board?info=system');
+        $cpu = $this->request($ip, $port, $username, $password, 'board?info=cpu');
+        $clock = $this->request($ip, $port, $username, $password, 'time?form=info');
+        if ($pon === null) {
+            $pon = $this->request($ip, $port, $username, $password, 'board?info=pon');
         }
 
         return [
