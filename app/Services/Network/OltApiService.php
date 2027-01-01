@@ -860,15 +860,79 @@ class OltApiService
      */
     public function syncOlt(TenantOlt $olt, string $trigger = 'manual'): array
     {
-        if (Cache::get('olt-driver-activation:'.$olt->id, false) && !str_starts_with($trigger, 'shadow')) {
-            $driver = (new OltDriverManager($this))->resolve($olt);
-            $result = $driver->syncOnus($olt);
-            if (!empty($result['success'])) app(OnuLinkService::class)->linkTenant($olt->tenant_id);
-            return $result;
-        }
+        $startedAt = now();
+        $startMicro = microtime(true);
         $driver = (new OltDriverManager($this))->resolve($olt);
-        $result = $driver->syncOnus($olt);
-        if (!empty($result['success'])) app(OnuLinkService::class)->linkTenant($olt->tenant_id);
+
+        try {
+            $result = $driver->syncOnus($olt);
+        } catch (\Throwable $e) {
+            $result = [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
+        }
+
+        $durationMs = (int) round((microtime(true) - $startMicro) * 1000);
+        $completedAt = now();
+        $isSuccess = !empty($result['success']);
+
+        if ($isSuccess) {
+            app(OnuLinkService::class)->linkTenant($olt->tenant_id);
+        }
+
+        // Record real sync telemetry consistently for ALL drivers (without duplicating rows).
+        try {
+            $errorSummary = $isSuccess ? null : mb_substr((string) ($result['message'] ?? 'OLT synchronization failed.'), 0, 500);
+            $onusSeen = (int) ($result['total_onus'] ?? $result['onus_seen'] ?? TenantOnu::where('olt_id', $olt->id)->count());
+            $onusOnline = (int) ($result['online_onus'] ?? $result['onus_online'] ?? TenantOnu::where('olt_id', $olt->id)->whereIn('status', ['online', 'active'])->count());
+
+            $existingRun = TenantOltSyncRun::where('olt_id', $olt->id)
+                ->where('created_at', '>=', $startedAt->copy()->subSecond())
+                ->orderByDesc('id')
+                ->first();
+
+            if ($existingRun) {
+                $existingRun->update([
+                    'trigger' => $trigger,
+                    'duration_ms' => $existingRun->duration_ms ?? $durationMs,
+                    'status' => $isSuccess ? 'completed' : 'failed',
+                    'error_summary' => $isSuccess ? $existingRun->error_summary : ($existingRun->error_summary ?: $errorSummary),
+                    'completed_at' => $existingRun->completed_at ?? $completedAt,
+                ]);
+            } else {
+                TenantOltSyncRun::create([
+                    'tenant_id' => $olt->tenant_id,
+                    'olt_id' => $olt->id,
+                    'operation_uuid' => (string) \Illuminate\Support\Str::uuid(),
+                    'trigger' => $trigger,
+                    'status' => $isSuccess ? 'completed' : 'failed',
+                    'source' => method_exists($driver, 'vendorKey') ? $driver->vendorKey() : $this->syncSource($olt),
+                    'inventory_complete' => $isSuccess ? 1 : 0,
+                    'onus_seen' => $onusSeen,
+                    'onus_online' => $onusOnline,
+                    'router_macs_seen' => 0,
+                    'duration_ms' => $durationMs,
+                    'started_at' => $startedAt,
+                    'completed_at' => $completedAt,
+                    'error_summary' => $errorSummary,
+                ]);
+            }
+
+            if ($isSuccess) {
+                $olt->forceFill([
+                    'last_ping_at' => $completedAt,
+                    'last_error' => null,
+                ])->saveQuietly();
+            } else {
+                $olt->forceFill([
+                    'last_error' => $errorSummary,
+                ])->saveQuietly();
+            }
+        } catch (\Throwable $telemetryError) {
+            \Log::warning("OLT sync telemetry update failed for OLT {$olt->id}: {$telemetryError->getMessage()}");
+        }
+
         return $result;
     }
 
@@ -1450,7 +1514,6 @@ class OltApiService
             $olt->update([
                 "license_limit" => $limit,
                 "license_time_hours" => $hours,
-                "last_sync_at" => now(),
             ]);
 
             return [
@@ -1552,7 +1615,6 @@ class OltApiService
                 "license_limit" => $newLimit,
                 "license_time_hours" => $newHours,
                 "license_auth_password" => \Illuminate\Support\Facades\Crypt::encryptString($authPassword),
-                "last_sync_at" => now(),
             ]);
 
             $statusText = $limitDays === 0 ? "Unlimited / Permanent" : "{$limitDays} Days";

@@ -24,15 +24,25 @@ class OltController extends Controller
         $this->oltApiService = $oltApiService;
     }
 
+    protected function ensureIspTenant()
+    {
+        $user = Auth::user();
+        abort_if($user?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP OLT management.'));
+
+        $tenant = $user?->tenant;
+        if (!$tenant) {
+            abort(404);
+        }
+
+        return $tenant;
+    }
+
     /**
      * OLT Gateway Fleet Directory
      */
     public function index(Request $request)
     {
-        $tenant = Auth::user()?->tenant;
-        if (!$tenant) {
-            abort(404);
-        }
+        $tenant = $this->ensureIspTenant();
 
         $query = TenantOlt::where('tenant_id', $tenant->id)
             ->with(['router', 'latestSyncRun', 'driver.vendor'])
@@ -132,7 +142,6 @@ class OltController extends Controller
             ->count();
 
         $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'ip_address', 'status']);
-        $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->where('is_verified', true)->orderBy('name')->get()->filter(fn ($driver) => $driver->driver_class && class_exists($driver->driver_class))->values();
 
         // Plan Quota Resolution
         $tenant->loadMissing('plan');
@@ -165,10 +174,7 @@ class OltController extends Controller
      */
     public function create()
     {
-        $tenant = Auth::user()?->tenant;
-        if (!$tenant) {
-            abort(404);
-        }
+        $tenant = $this->ensureIspTenant();
 
         $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'ip_address', 'status']);
         $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->where('is_verified', true)->orderBy('name')->get()->filter(fn ($driver) => $driver->driver_class && class_exists($driver->driver_class))->values();
@@ -188,14 +194,17 @@ class OltController extends Controller
      */
     public function edit($id)
     {
-        $tenant = Auth::user()?->tenant;
-        if (!$tenant) {
-            abort(404);
-        }
+        $tenant = $this->ensureIspTenant();
 
         $olt = TenantOlt::where('tenant_id', $tenant->id)->findOrFail($id);
         $routers = TenantRouter::where('tenant_id', $tenant->id)->orderBy('name')->get(['id', 'name', 'ip_address', 'status']);
-        $drivers = OltDriver::with(['vendor', 'models'])->where('is_active', true)->orderBy('name')->get();
+        $drivers = OltDriver::with(['vendor', 'models'])
+            ->where('is_active', true)
+            ->where('is_verified', true)
+            ->orderBy('name')
+            ->get()
+            ->filter(fn ($driver) => $driver->driver_class && class_exists($driver->driver_class))
+            ->values();
 
         return view('tenant.network.olt_edit', compact('tenant', 'olt', 'routers', 'drivers'));
     }
@@ -205,10 +214,7 @@ class OltController extends Controller
      */
     public function store(Request $request)
     {
-        $tenant = Auth::user()?->tenant;
-        if (!$tenant) {
-            abort(404);
-        }
+        $tenant = $this->ensureIspTenant();
 
         // Enforce ISP Tenant Plan OLT Quota via PlanQuotaService
         $oltQuotaCheck = PlanQuotaService::checkQuota($tenant, 'olt');
@@ -237,7 +243,8 @@ class OltController extends Controller
 
         $driver = OltDriver::with('vendor')->where('is_active', true)->where('is_verified', true)->findOrFail($validated['olt_driver_id']);
         abort_unless($driver->driver_class && class_exists($driver->driver_class), 422, __('Selected driver runtime is not registered.'));
-        if (TenantOlt::where('tenant_id', $tenant->id)->where('ip_address', $validated['ip_address'])->where('web_port', $validated['web_port'] ?? 80)->exists()) {
+        $webPort = $validated['web_port'] ?? null;
+        if (TenantOlt::where('tenant_id', $tenant->id)->where('ip_address', $validated['ip_address'])->where('web_port', $webPort)->exists()) {
             throw \Illuminate\Validation\ValidationException::withMessages(['ip_address' => __('An OLT with the same host and port already exists for this tenant.')]);
         }
         $modelRecord = $driver->models()->where('model_name', $validated['model'])->first();
