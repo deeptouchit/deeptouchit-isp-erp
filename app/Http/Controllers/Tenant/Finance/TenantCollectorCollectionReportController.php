@@ -80,7 +80,12 @@ class TenantCollectorCollectionReportController extends Controller
                   ->orWhere('u.phone', 'like', "%{$search}%")
                   ->orWhere('u.email', 'like', "%{$search}%")
                   ->orWhere('r.name', 'like', "%{$search}%")
-                  ->orWhere('r.code', 'like', "%{$search}%");
+                  ->orWhere('r.code', 'like', "%{$search}%")
+                  ->orWhere('p.invoice_no', 'like', "%{$search}%")
+                  ->orWhere('c.name', 'like', "%{$search}%")
+                  ->orWhere('c.username', 'like', "%{$search}%")
+                  ->orWhere('c.customer_id', 'like', "%{$search}%")
+                  ->orWhere('c.phone', 'like', "%{$search}%");
             });
         }
     }
@@ -161,8 +166,10 @@ class TenantCollectorCollectionReportController extends Controller
         $rows = $query->paginate($perPage)->withQueryString();
 
         $rows->getCollection()->transform(function ($row) {
-            if ((int) $row->collector_id === 0) {
-                $row->collector_name = __('Direct / System');
+            if ((string) $row->collector_id === 'online') {
+                $row->collector_name = __('Online / Self');
+            } elseif ((string) $row->collector_id === '0' || (int) $row->collector_id === 0) {
+                $row->collector_name = __('Direct / Office (Unassigned)');
             }
             return $row;
         });
@@ -245,10 +252,12 @@ class TenantCollectorCollectionReportController extends Controller
 
         // 2. Resolve Collector & Partner Identity
         $collector = null;
-        $collectorName = __('Direct / System');
+        $collectorName = $collectorId === 'online'
+            ? __('Online / Self')
+            : __('Direct / Office (Unassigned)');
         $collectorPhone = '';
-        $collectorRole = __('System');
-        if ($collectorId !== '0' && $collectorId !== 'direct' && !empty($collectorId)) {
+        $collectorRole = $collectorId === 'online' ? __('Online Gateway') : __('Unassigned');
+        if ($collectorId !== 'online' && $collectorId !== '0' && $collectorId !== 'direct' && !empty($collectorId)) {
             $collector = User::where('tenant_id', $tenant->id)
                 ->when($isResellerUser, fn ($q) => $q->where('reseller_id', $scopedResellerId))
                 ->find($collectorId);
@@ -274,11 +283,12 @@ class TenantCollectorCollectionReportController extends Controller
 
         $onlineMethods = ['bkash', 'nagad', 'rocket', 'upay', 'sslcommerz', 'aamarpay', 'shurjopay', 'piprapay', 'uddoktapay', 'online', 'mfs', 'gateway'];
 
-        if ($collectorId === '0' || $collectorId === 'direct') {
-            $baseQuery->where(function ($q) use ($onlineMethods) {
-                $q->whereNull('collected_by')
-                  ->orWhereIn(DB::raw("LOWER(COALESCE(payment_method, ''))"), $onlineMethods);
-            });
+        if ($collectorId === 'online') {
+            $baseQuery->whereNull('collected_by')
+                      ->whereIn(DB::raw("LOWER(COALESCE(payment_method, ''))"), $onlineMethods);
+        } elseif ($collectorId === '0' || $collectorId === 'direct') {
+            $baseQuery->whereNull('collected_by')
+                      ->whereNotIn(DB::raw("LOWER(COALESCE(payment_method, ''))"), $onlineMethods);
         } else {
             $baseQuery->where('collected_by', (int) $collectorId)
                       ->whereNotIn(DB::raw("LOWER(COALESCE(payment_method, ''))"), $onlineMethods);
@@ -411,17 +421,21 @@ class TenantCollectorCollectionReportController extends Controller
         $query = DB::table('tenant_customer_payments as p')
             ->leftJoin('users as u', 'p.collected_by', '=', 'u.id')
             ->leftJoin('tenant_resellers as r', 'p.reseller_id', '=', 'r.id')
+            ->leftJoin('tenant_customers as c', 'p.customer_id', '=', 'c.id')
             ->where('p.tenant_id', $tenantId)
             ->where('p.status', 'completed');
         $this->applyCollectionSummaryFilters($query, 'p', $partnerFilter, $collectorFilter, $search, $startDate, $endDate);
 
         $onlineMethodsSql = "('bkash','nagad','rocket','upay','sslcommerz','aamarpay','shurjopay','piprapay','uddoktapay','online','mfs','gateway')";
+        $collectorIdExpr = "CASE WHEN p.collected_by IS NULL AND LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 'online' WHEN p.collected_by IS NULL THEN '0' ELSE CAST(p.collected_by AS CHAR) END";
+        $collectorCodeExpr = "CASE WHEN p.collected_by IS NULL AND LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 'ONLINE' WHEN p.collected_by IS NULL THEN 'DIRECT' ELSE COALESCE(u.staff_id, CONCAT('COL-', LPAD(p.collected_by, 4, '0'))) END";
+        $collectorNameExpr = "CASE WHEN p.collected_by IS NULL AND LOWER(COALESCE(p.payment_method, '')) IN {$onlineMethodsSql} THEN 'Online / Self' WHEN p.collected_by IS NULL THEN 'Direct / Office (Unassigned)' ELSE u.name END";
 
         return $query->select(
-            DB::raw('COALESCE(p.collected_by, 0) as collector_id'),
+            DB::raw("{$collectorIdExpr} as collector_id"),
             DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m') as collection_month"),
-            DB::raw("CASE WHEN p.collected_by IS NULL THEN 'SYS-00' ELSE COALESCE(u.staff_id, CONCAT('COL-', LPAD(p.collected_by, 4, '0'))) END as collector_code"),
-            DB::raw("COALESCE(u.name, 'Direct / System') as collector_name"),
+            DB::raw("{$collectorCodeExpr} as collector_code"),
+            DB::raw("{$collectorNameExpr} as collector_name"),
             DB::raw('u.phone as collector_phone'),
             DB::raw('u.role as collector_role'),
             DB::raw('NULL as reseller_id'),
@@ -436,10 +450,10 @@ class TenantCollectorCollectionReportController extends Controller
             DB::raw('MAX(p.paid_at) as last_payment_at')
         )
         ->groupBy(
-            DB::raw('COALESCE(p.collected_by, 0)'),
+            DB::raw($collectorIdExpr),
             DB::raw("DATE_FORMAT(COALESCE(p.paid_at, p.created_at), '%Y-%m')"),
-            DB::raw("CASE WHEN p.collected_by IS NULL THEN 'SYS-00' ELSE COALESCE(u.staff_id, CONCAT('COL-', LPAD(p.collected_by, 4, '0'))) END"),
-            DB::raw('COALESCE(u.name, \'Direct / System\')'),
+            DB::raw($collectorCodeExpr),
+            DB::raw($collectorNameExpr),
             'u.phone',
             'u.role'
         )
@@ -510,7 +524,11 @@ class TenantCollectorCollectionReportController extends Controller
 
             foreach ($rows as $idx => $r) {
                 $monthStr = $r->collection_month ? Carbon::parse($r->collection_month . '-01')->translatedFormat('F Y') : $periodLabel;
-                $colName = ((int) $r->collector_id === 0) ? __('Direct / System') : $r->collector_name;
+                $colName = (string) $r->collector_id === 'online'
+                    ? __('Online / Self')
+                    : (((string) $r->collector_id === '0' || (int) $r->collector_id === 0)
+                        ? __('Direct / Office (Unassigned)')
+                        : $r->collector_name);
                 $partName = ($r->partner_name === 'Direct HQ') ? __('Direct HQ') : $r->partner_name;
                 fputcsv($handle, [
                     $idx + 1,

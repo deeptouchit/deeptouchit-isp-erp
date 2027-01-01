@@ -674,13 +674,13 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // 2b. Collector Collections Summary & Receipts Audit
+        Route::get('/collector-collections/export', [TenantCollectorCollectionReportController::class, 'exportCsv'])->middleware('permission:billing.export,billing.collector_reports_access,billing.collector_reports')->name('collector-collections.export');
         Route::middleware('permission:billing.collector_reports_access,billing.collector_reports')->group(function () {
             Route::controller(TenantCollectorCollectionReportController::class)->group(function () {
                 Route::get('/collector-collections', 'index')->name('collector-collections');
                 Route::get('/collector-collections/{collector}', 'showDetails')->name('collector-collections.show');
             });
         });
-        Route::get('/collector-collections/export', [TenantCollectorCollectionReportController::class, 'exportCsv'])->middleware('permission:billing.export,billing.collector_reports_access,billing.collector_reports')->name('collector-collections.export');
 
         // 3. Daily Cash Handover & Closing
         Route::middleware('permission:billing.cash_handover_access,billing.cash_handover,billing.handover_approve')->group(function () {
