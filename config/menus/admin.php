@@ -282,7 +282,7 @@ return [
         'icon'        => 'fas fa-user-tie',
         'color'       => 'indigo',
         'active'      => ['tenant.staff*', 'tenant.hrm*'],
-        'permissions' => ['staff.access', 'staff.attendance_access', 'staff.logs_access', 'staff.commissions_access'],
+        'permissions' => ['staff.access', 'staff.attendance_access', 'staff.logs_access', 'staff.commissions_access', 'staff.payroll_access'],
         'keywords'    => 'human resources staff hrm employees managers technicians collectors roster attendance commission',
         'children'    => [
             [
@@ -337,8 +337,9 @@ return [
                 'title'              => 'Salary & Payroll',
                 'route'              => 'tenant.staff.payroll.index',
                 'active'             => ['tenant.staff.payroll*'],
-                'permission'         => 'staff.access',
-                'matrix_permissions' => ['staff.access', 'staff.edit'],
+                'exclude_reseller'   => true,
+                'permission'         => 'staff.payroll_access',
+                'matrix_permissions' => ['staff.payroll_access', 'staff.payroll', 'staff.payroll_manage', 'staff.payroll_pay', 'staff.payroll_delete', 'staff.payroll_export'],
                 'keywords'           => 'salary payroll advance payslip staff payment hrm',
             ],
         ],

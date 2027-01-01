@@ -24,12 +24,27 @@ class TenantStaffPayrollController extends Controller
     private function getTenant(): Tenant
     {
         $user = Auth::user();
+        abort_if($user?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP staff payroll.'));
+
         $tenant = $user?->tenant;
         if (! $tenant && $user?->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
         }
 
         return $tenant ?? abort(403, __('No active tenant found.'));
+    }
+
+    private function payrollPermissions(): array
+    {
+        $user = Auth::user();
+
+        return [
+            'canView' => (bool) ($user && ($user->hasPermission('staff.payroll_access') || $user->hasPermission('staff.payroll'))),
+            'canManage' => (bool) ($user && $user->hasPermission('staff.payroll_manage')),
+            'canPay' => (bool) ($user && $user->hasPermission('staff.payroll_pay')),
+            'canDelete' => (bool) ($user && $user->hasPermission('staff.payroll_delete')),
+            'canExport' => (bool) ($user && $user->hasPermission('staff.payroll_export')),
+        ];
     }
 
     private function eligibleStaffQuery(int $tenantId)
@@ -45,6 +60,7 @@ class TenantStaffPayrollController extends Controller
     public function index(Request $request): View
     {
         $tenant = $this->getTenant();
+        $payrollPermissions = $this->payrollPermissions();
         $selectedMonth = (string) $request->input('month', Carbon::now()->format('Y-m'));
         if (! preg_match('/^\d{4}-\d{2}$/', $selectedMonth)) {
             $selectedMonth = Carbon::now()->format('Y-m');
@@ -70,19 +86,21 @@ class TenantStaffPayrollController extends Controller
             ->groupBy('user_id')
             ->pluck('total_advance', 'user_id');
 
-        $staffPresetMap = $staffList->mapWithKeys(function ($staff) use ($profiles, $pendingAdvancesByUser): array {
-            $prof = $profiles->get($staff->id);
+        $staffPresetMap = $payrollPermissions['canManage']
+            ? $staffList->mapWithKeys(function ($staff) use ($profiles, $pendingAdvancesByUser): array {
+                $prof = $profiles->get($staff->id);
 
-            return [
-                $staff->id => [
-                    'basic_salary' => (float) ($prof?->basic_salary ?? 0),
-                    'monthly_allowance' => (float) ($prof?->monthly_allowance ?? 0),
-                    'pending_advance' => (float) ($pendingAdvancesByUser->get($staff->id) ?? 0),
-                    'payment_method' => $prof?->payment_method ?: 'CASH',
-                    'status' => $staff->status,
-                ],
-            ];
-        });
+                return [
+                    $staff->id => [
+                        'basic_salary' => (float) ($prof?->basic_salary ?? 0),
+                        'monthly_allowance' => (float) ($prof?->monthly_allowance ?? 0),
+                        'pending_advance' => (float) ($pendingAdvancesByUser->get($staff->id) ?? 0),
+                        'payment_method' => $prof?->payment_method ?: 'CASH',
+                        'status' => $staff->status,
+                    ],
+                ];
+            })
+            : collect();
 
         $payrollQuery = TenantStaffPayroll::with(['user:id,staff_id,name,role,designation,phone', 'payer:id,name'])
             ->where('tenant_id', $tenant->id)
@@ -148,7 +166,8 @@ class TenantStaffPayrollController extends Controller
             'stats',
             'recentAdvances',
             'advanceSearch',
-            'advanceStatus'
+            'advanceStatus',
+            'payrollPermissions'
         ));
     }
 
@@ -649,6 +668,7 @@ class TenantStaffPayrollController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $tenant = $this->getTenant();
+        $payrollPermissions = $this->payrollPermissions();
         $selectedMonth = (string) $request->input('month', Carbon::now()->format('Y-m'));
         if (! preg_match('/^\d{4}-\d{2}$/', $selectedMonth)) {
             $selectedMonth = Carbon::now()->format('Y-m');

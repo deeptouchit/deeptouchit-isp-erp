@@ -3,6 +3,18 @@
 @section('title', __('Salary & Payroll') . ' - ' . ($tenant->company_name ?? $tenant->name))
 
 @section('content')
+@php
+    $canManagePayroll = (bool) ($payrollPermissions['canManage'] ?? false);
+    $canPayPayroll = (bool) ($payrollPermissions['canPay'] ?? false);
+    $canDeletePayroll = (bool) ($payrollPermissions['canDelete'] ?? false);
+    $canExportPayroll = (bool) ($payrollPermissions['canExport'] ?? false);
+    $headerActionCount = ($canExportPayroll ? 1 : 0) + ($canManagePayroll ? 3 : 0);
+    $headerGridCols = match ($headerActionCount) {
+        1 => 'grid-cols-1',
+        3 => 'grid-cols-3',
+        default => 'grid-cols-2',
+    };
+@endphp
 <div class="space-y-3" x-data="staffPayrollManager()" @scroll.window="closeActionMenu()" @resize.window="closeActionMenu()" @keydown.escape.window="closeActionMenu()">
 
     {{-- 1. Compact Header Card (Mobile Header Card Rule) --}}
@@ -13,28 +25,34 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Salary & Payroll') }}</h1>
         </div>
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
-            <a href="{{ route('tenant.staff.payroll.export', ['month' => $selectedMonth, 'status' => $statusFilter, 'search' => $search]) }}" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-md text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
-                <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
-                <span>{{ __('Export CSV') }}</span>
-            </a>
-            <button type="button" @click="openAdvanceModal()" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-md text-[11px] sm:text-xs font-semibold transition whitespace-nowrap cursor-pointer">
-                <i class="fas fa-hand-holding-dollar text-[11px]"></i>
-                <span>{{ __('Give Advance') }}</span>
-            </button>
-            <button type="button" @click="openAddPayrollModal()" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md text-[11px] sm:text-xs font-semibold transition whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plus text-[11px]"></i>
-                <span>{{ __('Add Payroll') }}</span>
-            </button>
-            <form x-ref="generateForm" method="POST" action="{{ route('tenant.staff.payroll.generate') }}" @submit.prevent="confirmGenerate()" class="m-0">
-                @csrf
-                <input type="hidden" name="salary_month" value="{{ $selectedMonth }}">
-                <button type="submit" class="w-full h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
-                    <i class="fas fa-wand-magic-sparkles text-[11px]"></i>
-                    <span>{{ __('Generate Payroll') }}</span>
-                </button>
-            </form>
-        </div>
+        @if($headerActionCount > 0)
+            <div class="grid {{ $headerGridCols }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+                @if($canExportPayroll)
+                    <a href="{{ route('tenant.staff.payroll.export', ['month' => $selectedMonth, 'status' => $statusFilter, 'search' => $search]) }}" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-md text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
+                        <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
+                        <span>{{ __('Export CSV') }}</span>
+                    </a>
+                @endif
+                @if($canManagePayroll)
+                    <button type="button" @click="openAdvanceModal()" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-md text-[11px] sm:text-xs font-semibold transition whitespace-nowrap cursor-pointer">
+                        <i class="fas fa-hand-holding-dollar text-[11px]"></i>
+                        <span>{{ __('Give Advance') }}</span>
+                    </button>
+                    <button type="button" @click="openAddPayrollModal()" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md text-[11px] sm:text-xs font-semibold transition whitespace-nowrap cursor-pointer">
+                        <i class="fas fa-plus text-[11px]"></i>
+                        <span>{{ __('Add Payroll') }}</span>
+                    </button>
+                    <form x-ref="generateForm" method="POST" action="{{ route('tenant.staff.payroll.generate') }}" @submit.prevent="confirmGenerate()" class="m-0">
+                        @csrf
+                        <input type="hidden" name="salary_month" value="{{ $selectedMonth }}">
+                        <button type="submit" class="w-full h-[32px] sm:h-[34px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-md text-[11px] sm:text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
+                            <i class="fas fa-wand-magic-sparkles text-[11px]"></i>
+                            <span>{{ __('Generate Payroll') }}</span>
+                        </button>
+                    </form>
+                @endif
+            </div>
+        @endif
     </div>
 
     @if($errors->any())
@@ -101,14 +119,16 @@
             <span>{{ __('Monthly Payroll Sheet') }}</span>
             <span class="px-1.5 py-0.5 rounded text-[10px] font-mono" :class="activeTab === 'payroll' ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'">{{ $payrolls->total() }}</span>
         </button>
-        <button type="button"
-                @click="switchTab('setup')"
-                :class="activeTab === 'setup' ? 'bg-cyan-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'"
-                class="flex-1 sm:flex-initial h-[32px] px-3 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer">
-            <i class="fas fa-sliders text-[11px]"></i>
-            <span>{{ __('Staff Salary Setup') }}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono" :class="activeTab === 'setup' ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'">{{ $staffList->count() }}</span>
-        </button>
+        @if($canManagePayroll)
+            <button type="button"
+                    @click="switchTab('setup')"
+                    :class="activeTab === 'setup' ? 'bg-cyan-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'"
+                    class="flex-1 sm:flex-initial h-[32px] px-3 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer">
+                <i class="fas fa-sliders text-[11px]"></i>
+                <span>{{ __('Staff Salary Setup') }}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono" :class="activeTab === 'setup' ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'">{{ $staffList->count() }}</span>
+            </button>
+        @endif
         <button type="button"
                 @click="switchTab('advances')"
                 :class="activeTab === 'advances' ? 'bg-cyan-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'"
@@ -224,6 +244,7 @@
     </div>
 
     {{-- TAB 2: Staff Salary Setup --}}
+    @if($canManagePayroll)
     <div x-show="activeTab === 'setup'" x-cloak class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
         <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
@@ -276,6 +297,7 @@
             </table>
         </div>
     </div>
+    @endif
 
     {{-- TAB 3: Recent Staff Advances --}}
     <div x-show="activeTab === 'advances'" x-cloak class="space-y-3">
@@ -369,33 +391,40 @@
         {{-- Payroll Actions --}}
         <template x-if="actionMenu.item && actionMenu.item.kind === 'payroll'">
             <div class="py-0.5">
-                <template x-if="actionMenu.item.due_amount > 0">
-                    <button type="button" @click="openPayModal({ id: actionMenu.item.id, name: actionMenu.item.name, basic: actionMenu.item.basic_salary, allowance: actionMenu.item.allowance, advance: actionMenu.item.advance_deduction, already_paid: actionMenu.item.paid_amount, due: actionMenu.item.due_amount, bonus: actionMenu.item.commission_bonus, deduction: actionMenu.item.other_deduction, method: actionMenu.item.payment_method }); closeActionMenu()" class="w-full px-3 py-2 text-left hover:bg-emerald-50 text-emerald-700 font-medium flex items-center gap-2 cursor-pointer">
-                        <i class="fas fa-money-bill-wave w-3.5 text-center"></i>
-                        <span>{{ __('Pay Salary') }}</span>
-                    </button>
-                </template>
+                @if($canPayPayroll)
+                    <template x-if="actionMenu.item.due_amount > 0">
+                        <button type="button" @click="openPayModal({ id: actionMenu.item.id, name: actionMenu.item.name, basic: actionMenu.item.basic_salary, allowance: actionMenu.item.allowance, advance: actionMenu.item.advance_deduction, already_paid: actionMenu.item.paid_amount, due: actionMenu.item.due_amount, bonus: actionMenu.item.commission_bonus, deduction: actionMenu.item.other_deduction, method: actionMenu.item.payment_method }); closeActionMenu()" class="w-full px-3 py-2 text-left hover:bg-emerald-50 text-emerald-700 font-medium flex items-center gap-2 cursor-pointer">
+                            <i class="fas fa-money-bill-wave w-3.5 text-center"></i>
+                            <span>{{ __('Pay Salary') }}</span>
+                        </button>
+                    </template>
+                @endif
                 <a :href="actionMenu.item.payslip_url" target="_blank" @click="closeActionMenu()" class="w-full px-3 py-2 text-left hover:bg-slate-50 text-slate-700 flex items-center gap-2">
                     <i class="fas fa-print w-3.5 text-center text-slate-400"></i>
                     <span>{{ __('Print Payslip') }}</span>
                 </a>
-                <button type="button" @click="openEditPayrollModal(actionMenu.item); closeActionMenu()" class="w-full px-3 py-2 text-left hover:bg-cyan-50 text-cyan-700 flex items-center gap-2 cursor-pointer">
-                    <i class="fas fa-pen-to-square w-3.5 text-center"></i>
-                    <span>{{ __('Edit') }}</span>
-                </button>
-                <template x-if="actionMenu.item.paid_amount <= 0">
-                    <form :ref="'delPay' + actionMenu.item.id" method="POST" :action="actionMenu.item.delete_url" @submit.prevent="confirmDelete($event.target, @js(__('Delete this payroll sheet? Any linked advances will be restored to pending.')))" class="m-0">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
-                            <i class="fas fa-trash-alt w-3.5 text-center"></i>
-                            <span>{{ __('Delete') }}</span>
-                        </button>
-                    </form>
-                </template>
+                @if($canManagePayroll)
+                    <button type="button" @click="openEditPayrollModal(actionMenu.item); closeActionMenu()" class="w-full px-3 py-2 text-left hover:bg-cyan-50 text-cyan-700 flex items-center gap-2 cursor-pointer">
+                        <i class="fas fa-pen-to-square w-3.5 text-center"></i>
+                        <span>{{ __('Edit') }}</span>
+                    </button>
+                @endif
+                @if($canDeletePayroll)
+                    <template x-if="actionMenu.item.paid_amount <= 0">
+                        <form :ref="'delPay' + actionMenu.item.id" method="POST" :action="actionMenu.item.delete_url" @submit.prevent="confirmDelete($event.target, @js(__('Delete this payroll sheet? Any linked advances will be restored to pending.')))" class="m-0">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
+                                <i class="fas fa-trash-alt w-3.5 text-center"></i>
+                                <span>{{ __('Delete') }}</span>
+                            </button>
+                        </form>
+                    </template>
+                @endif
             </div>
         </template>
 
+        @if($canManagePayroll)
         {{-- Salary Setup Actions --}}
         <template x-if="actionMenu.item && actionMenu.item.kind === 'setup'">
             <div class="py-0.5">
@@ -409,28 +438,37 @@
                 </button>
             </div>
         </template>
+        @endif
 
         {{-- Advance Actions --}}
         <template x-if="actionMenu.item && actionMenu.item.kind === 'advance'">
             <div class="py-0.5">
-                <template x-if="actionMenu.item.status === 'pending'">
-                    <div>
-                        <button type="button" @click="openEditAdvanceModal(actionMenu.item); closeActionMenu()" class="w-full px-3 py-2 text-left hover:bg-cyan-50 text-cyan-700 flex items-center gap-2 cursor-pointer">
-                            <i class="fas fa-pen-to-square w-3.5 text-center"></i>
-                            <span>{{ __('Edit') }}</span>
-                        </button>
-                        <template x-if="!actionMenu.item.deducted_amount || actionMenu.item.deducted_amount <= 0">
-                            <form method="POST" :action="actionMenu.item.delete_url" @submit.prevent="confirmDelete($event.target, @js(__('Delete this advance record?')))" class="m-0">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
-                                    <i class="fas fa-trash-alt w-3.5 text-center"></i>
-                                    <span>{{ __('Delete') }}</span>
+                @if($canManagePayroll || $canDeletePayroll)
+                    <template x-if="actionMenu.item.status === 'pending'">
+                        <div>
+                            @if($canManagePayroll)
+                                <button type="button" @click="openEditAdvanceModal(actionMenu.item); closeActionMenu()" class="w-full px-3 py-2 text-left hover:bg-cyan-50 text-cyan-700 flex items-center gap-2 cursor-pointer">
+                                    <i class="fas fa-pen-to-square w-3.5 text-center"></i>
+                                    <span>{{ __('Edit') }}</span>
                                 </button>
-                            </form>
-                        </template>
-                    </div>
-                </template>
+                            @endif
+                            @if($canDeletePayroll)
+                                <template x-if="!actionMenu.item.deducted_amount || actionMenu.item.deducted_amount <= 0">
+                                    <form method="POST" :action="actionMenu.item.delete_url" @submit.prevent="confirmDelete($event.target, @js(__('Delete this advance record?')))" class="m-0">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer">
+                                            <i class="fas fa-trash-alt w-3.5 text-center"></i>
+                                            <span>{{ __('Delete') }}</span>
+                                        </button>
+                                    </form>
+                                </template>
+                            @endif
+                        </div>
+                    </template>
+                @else
+                    <div class="px-3 py-2 text-slate-400 text-[11px]">{{ __('View Only') }}</div>
+                @endif
                 <template x-if="actionMenu.item.status !== 'pending'">
                     <div class="px-3 py-2 text-slate-400 text-[11px]">{{ __('Deducted') }}</div>
                 </template>
@@ -438,6 +476,7 @@
         </template>
     </div>
 
+    @if($canManagePayroll)
     {{-- Modal: Salary Profile --}}
     <div x-show="profileModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
         <div @click.outside="profileModal = false" class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
@@ -615,6 +654,9 @@
         </div>
     </div>
 
+    @endif
+
+    @if($canPayPayroll)
     {{-- Modal: Pay Salary --}}
     <div x-show="payModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
         <div @click.outside="payModal = false" class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
@@ -674,6 +716,7 @@
             </form>
         </div>
     </div>
+    @endif
 
 </div>
 @endsection
@@ -682,8 +725,9 @@
 <script>
 function staffPayrollManager() {
     const initialTab = new URLSearchParams(window.location.search).get('tab');
+    const allowedTabs = @js($canManagePayroll ? ['payroll', 'setup', 'advances'] : ['payroll', 'advances']);
     return {
-        activeTab: ['payroll', 'setup', 'advances'].includes(initialTab) ? initialTab : 'payroll',
+        activeTab: allowedTabs.includes(initialTab) ? initialTab : 'payroll',
         staffPresets: @js($staffPresetMap ?? []),
         submitting: false,
         actionMenu: { open: false, item: null, top: '0px', bottom: 'auto', right: '0px', left: 'auto' },

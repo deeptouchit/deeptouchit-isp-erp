@@ -8754,5 +8754,13 @@
     "Reseller Topup": "রিসেলার টপআপ",
     "Wholesale Bill": "হোলসেল বিল",
     "Manual Payment": "ম্যানুয়াল পেমেন্ট",
-    "Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal.": ":gateway-এর জন্য লাইভ রি-কোয়েরি যাচাই এখনো কনফিগার করা হয়নি। অনুগ্রহ করে সরাসরি গেটওয়ে মার্চেন্ট পোর্টালে যাচাই করুন।"
+    "Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal.": ":gateway-এর জন্য লাইভ রি-কোয়েরি যাচাই এখনো কনফিগার করা হয়নি। অনুগ্রহ করে সরাসরি গেটওয়ে মার্চেন্ট পোর্টালে যাচাই করুন।",
+    "Reseller accounts cannot access ISP staff payroll.": "রিসেলার অ্যাকাউন্ট থেকে ISP স্টাফ পেরোল অ্যাক্সেস করা যাবে না।",
+    "View Only": "শুধু দেখার অনুমতি",
+    "Access payroll menu": "পেরোল মেনু অ্যাক্সেস",
+    "View payroll": "পেরোল দেখা",
+    "Manage payroll & salary profiles": "পেরোল ও বেতন প্রোফাইল পরিচালনা",
+    "Disburse salary payments": "বেতন পরিশোধ করা",
+    "Delete payroll & advances": "পেরোল ও অগ্রিম মুছে ফেলা",
+    "Export payroll": "পেরোল এক্সপোর্ট"
 }

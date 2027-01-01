@@ -8742,5 +8742,13 @@
     "Reseller Topup": "Reseller Topup",
     "Wholesale Bill": "Wholesale Bill",
     "Manual Payment": "Manual Payment",
-    "Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal.": "Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal."
+    "Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal.": "Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal.",
+    "Reseller accounts cannot access ISP staff payroll.": "Reseller accounts cannot access ISP staff payroll.",
+    "View Only": "View Only",
+    "Access payroll menu": "Access payroll menu",
+    "View payroll": "View payroll",
+    "Manage payroll & salary profiles": "Manage payroll & salary profiles",
+    "Disburse salary payments": "Disburse salary payments",
+    "Delete payroll & advances": "Delete payroll & advances",
+    "Export payroll": "Export payroll"
 }

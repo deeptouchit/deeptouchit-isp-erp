@@ -419,12 +419,14 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::get('/commissions/{id}/print', [TenantStaffCommissionController::class, 'printCommissionStatement'])->whereNumber('id')->middleware('permission:staff.commissions_access,staff.commissions')->name('commissions.print');
 
         Route::prefix('payroll')->name('payroll.')->controller(TenantStaffPayrollController::class)->group(function () {
-            Route::middleware('permission:staff.access,staff.view,staff.edit')->group(function () {
+            Route::middleware('permission:staff.payroll_access,staff.payroll')->group(function () {
                 Route::get('/', 'index')->name('index');
-                Route::get('/export', 'exportCsv')->name('export');
                 Route::get('/{id}/payslip', 'payslip')->whereNumber('id')->name('payslip');
             });
-            Route::middleware('permission:staff.edit')->group(function () {
+            Route::middleware('permission:staff.payroll_export')->group(function () {
+                Route::get('/export', 'exportCsv')->name('export');
+            });
+            Route::middleware('permission:staff.payroll_manage')->group(function () {
                 Route::post('/profile', 'saveSalaryProfile')->name('profile');
                 Route::post('/generate', 'generate')->name('generate');
                 Route::post('/store', 'storePayroll')->name('store');
@@ -432,10 +434,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
                 Route::post('/advance', 'storeAdvance')->name('advance');
                 Route::put('/advance/{id}', 'updateAdvance')->whereNumber('id')->name('advance.update');
             });
-            Route::middleware('permission:staff.edit,billing.expenses_create')->group(function () {
+            Route::middleware('permission:staff.payroll_pay')->group(function () {
                 Route::post('/{id}/pay', 'pay')->whereNumber('id')->name('pay');
             });
-            Route::middleware('permission:staff.edit,staff.delete')->group(function () {
+            Route::middleware('permission:staff.payroll_delete')->group(function () {
                 Route::delete('/{id}', 'destroyPayroll')->whereNumber('id')->name('destroy');
                 Route::delete('/advance/{id}', 'destroyAdvance')->whereNumber('id')->name('advance.destroy');
             });
