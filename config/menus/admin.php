@@ -350,7 +350,7 @@ return [
         'icon'        => 'fas fa-users-line',
         'color'       => 'cyan',
         'active'      => ['tenant.customers*'],
-        'permissions' => ['customers.access', 'customers.zones_access', 'customers.online_access', 'customers.expired_access', 'customers.due_access', 'customers.disconnected_access', 'customers.analytics_access', 'customers.bulk_payments_access'],
+        'permissions' => ['customers.access', 'customers.zones_access', 'customers.online_access', 'customers.bandwidth_schedules_access', 'customers.expired_access', 'customers.due_access', 'customers.disconnected_access', 'customers.analytics_access', 'customers.bulk_payments_access'],
         'keywords'    => 'customers crm subscribers retail users pppoe online sessions expired due zones areas disconnected master database onboard new create add',
         'children'    => [
             [
@@ -372,7 +372,7 @@ return [
                 'title'              => 'All Customers',
                 'route'              => 'tenant.customers.index',
                 'active'             => ['tenant.customers.index', 'tenant.customers.create', 'tenant.customers.edit', 'tenant.customers.show'],
-                'exclude_routes'     => ['tenant.customers.expired*', 'tenant.customers.due*', 'tenant.customers.online*', 'tenant.customers.disconnected*', 'tenant.customers.zones*', 'tenant.customers.bulk-payments*', 'tenant.customers.monthly-analytics*'],
+                'exclude_routes'     => ['tenant.customers.expired*', 'tenant.customers.due*', 'tenant.customers.online*', 'tenant.customers.bandwidth-schedules*', 'tenant.customers.disconnected*', 'tenant.customers.zones*', 'tenant.customers.bulk-payments*', 'tenant.customers.monthly-analytics*'],
                 'require_no_status'  => true,
                 'permission'         => 'customers.access',
                 'matrix_permissions' => ['customers.access', 'customers.view', 'customers.create', 'customers.edit', 'customers.delete', 'customers.pppoe_edit', 'customers.package_edit', 'customers.bill_edit', 'customers.cycle_edit', 'customers.transfer_reseller', 'customers.note_edit', 'customers.mikrotik_sync', 'customers.import', 'customers.export', 'customers.portal'],
@@ -385,6 +385,14 @@ return [
                 'permission'         => 'customers.online_access',
                 'matrix_permissions' => ['customers.online_access', 'customers.online', 'customers.ping', 'network.disconnect_user'],
                 'keywords'           => 'online pppoe live active sessions uptime ip allocation nas radius',
+            ],
+            [
+                'title'              => 'Bandwidth Schedules',
+                'route'              => 'tenant.customers.bandwidth-schedules',
+                'active'             => ['tenant.customers.bandwidth-schedules*'],
+                'permission'         => 'customers.bandwidth_schedules_access',
+                'matrix_permissions' => ['customers.bandwidth_schedules_access', 'customers.bandwidth_schedules', 'customers.bandwidth_schedules_manage', 'customers.bandwidth_schedules_delete'],
+                'keywords'           => 'peak off-peak bandwidth schedule speed pool radius coa',
             ],
             [
                 'title'              => 'Expired Customers',

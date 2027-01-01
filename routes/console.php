@@ -340,6 +340,13 @@ $applyFreq(Schedule::command('isp:auto-link-onus'), $onuFreq, $onuTime, 1, 0, '3
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: isp:auto-link-onus'));
 
+// Apply customer Peak/Off-Peak Framed-Pool bandwidth schedules (switches only on mode change).
+Schedule::command('network:apply-bandwidth-schedules')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: network:apply-bandwidth-schedules'));
+
 // Collect 5-minute counter-delta MRTG samples for configured upstream router interfaces.
 Schedule::command('network:sample-upstream-mrtg')
     ->everyFiveMinutes()

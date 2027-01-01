@@ -519,6 +519,31 @@ class RadiusService
                 // assignment into an unintended static Framed-IP-Address override.
                 if (!$useReject && !$useExpireProfile && $customer->package) {
                     $this->resolvePackagePool($customer->package);
+
+                    // Preserve active Peak/Off-Peak Framed-Pool schedule for eligible subscribers
+                    if (\Illuminate\Support\Facades\Schema::hasTable('tenant_customer_bandwidth_schedules')) {
+                        $activeSchedule = \App\Models\TenantCustomerBandwidthSchedule::where('tenant_id', $tenantId)
+                            ->where('customer_id', $customer->id)
+                            ->where('is_active', true)
+                            ->with(['peakPackage', 'offPeakPackage'])
+                            ->first();
+                        if ($activeSchedule) {
+                            $bwService = app(\App\Services\Network\BandwidthScheduleService::class);
+                            if ($bwService->isCustomerEligible($customer)) {
+                                $targetMode = $activeSchedule->resolveTargetMode();
+                                $targetPool = $bwService->resolvePoolName($activeSchedule->packageForMode($targetMode));
+                                if ($targetPool) {
+                                    DB::table('radreply')->insert([
+                                        'username' => $username,
+                                        'attribute' => 'Framed-Pool',
+                                        'op' => ':=',
+                                        'value' => $targetPool,
+                                        'tenant_id' => $tenantId,
+                                    ]);
+                                }
+                            }
+                        }
+                    }
                 }
             });
 

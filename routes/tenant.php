@@ -551,6 +551,19 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
         Route::post('/{customer}/kick-session', [TenantCustomerController::class, 'kickSession'])->middleware('permission:network.disconnect_user,customers.online_access,customers.online')->whereNumber('customer')->name('kick-session');
 
+        // Peak / Off-Peak Bandwidth Schedules (RADIUS Framed-Pool + PoD)
+        Route::controller(\App\Http\Controllers\Tenant\Customer\TenantBandwidthScheduleController::class)
+            ->prefix('bandwidth-schedules')
+            ->name('bandwidth-schedules')
+            ->group(function () {
+                Route::get('/', 'index')->middleware('permission:customers.bandwidth_schedules_access,customers.bandwidth_schedules');
+                Route::post('/', 'store')->middleware('permission:customers.bandwidth_schedules_manage,customers.bandwidth_schedules')->name('.store');
+                Route::put('/{schedule}', 'update')->whereNumber('schedule')->middleware('permission:customers.bandwidth_schedules_manage,customers.bandwidth_schedules')->name('.update');
+                Route::post('/{schedule}/toggle', 'toggle')->whereNumber('schedule')->middleware('permission:customers.bandwidth_schedules_manage,customers.bandwidth_schedules')->name('.toggle');
+                Route::post('/{schedule}/apply', 'applyNow')->whereNumber('schedule')->middleware('permission:customers.bandwidth_schedules_manage,customers.bandwidth_schedules')->name('.apply');
+                Route::delete('/{schedule}', 'destroy')->whereNumber('schedule')->middleware('permission:customers.bandwidth_schedules_delete,customers.bandwidth_schedules_manage')->name('.destroy');
+            });
+
         // Create / Import / Export / Analytics / Portal
         Route::middleware('permission:customers.create')->group(function () {
             Route::get('/create', [TenantCustomerController::class, 'create'])->name('create');
