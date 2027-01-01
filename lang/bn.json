@@ -8771,5 +8771,13 @@
     "Reseller accounts cannot access ISP Tenant Portal Settings.": "রিসেলার অ্যাকাউন্ট থেকে ISP টেন্যান্ট পোর্টাল সেটিংস অ্যাক্সেস করা যাবে না।",
     "Access portal settings menu": "পোর্টাল সেটিংস মেনু অ্যাক্সেস",
     "View portal settings": "পোর্টাল সেটিংস দেখা",
-    "Edit portal settings": "পোর্টাল সেটিংস সম্পাদনা"
+    "Edit portal settings": "পোর্টাল সেটিংস সম্পাদনা",
+    "Reseller accounts cannot access ISP Customer Portal FAQs.": "রিসেলার অ্যাকাউন্ট থেকে ISP কাস্টমার পোর্টাল FAQ অ্যাক্সেস করা যাবে না।",
+    "Reseller accounts cannot access ISP Special Offers.": "রিসেলার অ্যাকাউন্ট থেকে ISP স্পেশাল অফার অ্যাক্সেস করা যাবে না।",
+    "Access FAQs menu": "FAQ মেনু অ্যাক্সেস",
+    "View FAQs": "FAQ দেখা",
+    "Manage FAQs": "FAQ পরিচালনা",
+    "Access offers menu": "অফার মেনু অ্যাক্সেস",
+    "View offers": "অফার দেখা",
+    "Manage offers": "অফার পরিচালনা"
 }

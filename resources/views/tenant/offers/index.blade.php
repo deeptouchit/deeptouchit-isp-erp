@@ -12,13 +12,15 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Special Offers') }}</h1>
         </div>
-        <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5">
-            <button type="button" @click="openCreate()"
-                    class="h-[32px] sm:h-[34px] px-2 sm:px-3.5 py-0 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-plus text-[10px]"></i>
-                <span class="truncate">{{ __('Add Offer') }}</span>
-            </button>
-        </div>
+        @if($canManageOffers ?? false)
+            <div class="grid grid-cols-1 sm:flex sm:items-center gap-1.5">
+                <button type="button" @click="openCreate()"
+                        class="h-[32px] sm:h-[34px] px-2 sm:px-3.5 py-0 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] sm:text-xs shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-plus text-[10px]"></i>
+                    <span class="truncate">{{ __('Add Offer') }}</span>
+                </button>
+            </div>
+        @endif
     </div>
 
     {{-- 2. KPI Summary Strip --}}
@@ -159,27 +161,31 @@
     <div x-show="menuOpen" x-cloak @click.outside="menuOpen = false" @keydown.escape.window="menuOpen = false"
          :style="`top: ${menuTop}px; left: ${menuLeft}px;`"
          class="fixed z-50 w-40 rounded-lg bg-white border border-slate-200 shadow-lg py-1 text-xs">
-        <button type="button" @click="openEdit(activeOffer); menuOpen = false"
-                class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2">
-            <i class="fas fa-edit text-[11px] text-cyan-600"></i>
-            <span>{{ __('Edit') }}</span>
-        </button>
-        <form :action="`/admin/settings/offers/${activeOffer?.id}/toggle`" method="POST">
-            @csrf
-            @method('PATCH')
-            <button type="submit" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2">
-                <i class="fas fa-power-off text-[11px] text-amber-600"></i>
-                <span x-text="activeOffer?.is_active ? '{{ __('Disable') }}' : '{{ __('Enable') }}'"></span>
+        @if($canManageOffers ?? false)
+            <button type="button" @click="openEdit(activeOffer); menuOpen = false"
+                    class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2">
+                <i class="fas fa-edit text-[11px] text-cyan-600"></i>
+                <span>{{ __('Edit') }}</span>
             </button>
-        </form>
-        <form :action="`/admin/settings/offers/${activeOffer?.id}`" method="POST" onsubmit="return confirm('{{ __('Delete this offer?') }}')">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2">
-                <i class="fas fa-trash text-[11px]"></i>
-                <span>{{ __('Delete') }}</span>
-            </button>
-        </form>
+            <form :action="`/admin/settings/offers/${activeOffer?.id}/toggle`" method="POST">
+                @csrf
+                @method('PATCH')
+                <button type="submit" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2">
+                    <i class="fas fa-power-off text-[11px] text-amber-600"></i>
+                    <span x-text="activeOffer?.is_active ? '{{ __('Disable') }}' : '{{ __('Enable') }}'"></span>
+                </button>
+            </form>
+            <form :action="`/admin/settings/offers/${activeOffer?.id}`" method="POST" onsubmit="return confirm('{{ __('Delete this offer?') }}')">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2">
+                    <i class="fas fa-trash text-[11px]"></i>
+                    <span>{{ __('Delete') }}</span>
+                </button>
+            </form>
+        @else
+            <div class="px-3 py-1.5 text-slate-400 text-[11px]">{{ __('View Only') }}</div>
+        @endif
     </div>
 
     {{-- Create / Edit Modal --}}

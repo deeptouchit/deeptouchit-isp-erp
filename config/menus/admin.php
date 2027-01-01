@@ -664,7 +664,7 @@ return [
         'icon'        => 'fas fa-gear',
         'color'       => 'slate',
         'active'      => ['tenant.settings.profile*', 'tenant.settings.portal*', 'tenant.settings.faqs*', 'tenant.settings.offers.*', 'tenant.settings.sms-gateway*', 'tenant.settings.whatsapp.*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation', 'tenant.settings.automation.print'],
-        'permissions' => ['settings.profile_access', 'settings.portal_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access'],
+        'permissions' => ['settings.profile_access', 'settings.portal_access', 'settings.faqs_access', 'settings.offers_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access'],
         'keywords'    => 'system settings administration company profile sms whatsapp gateway automation auto-cut',
         'children'    => [
             [
@@ -688,15 +688,19 @@ return [
                 'title'              => 'Customer Portal FAQs',
                 'route'              => 'tenant.settings.faqs.index',
                 'active'             => ['tenant.settings.faqs*'],
+                'exclude_reseller'   => true,
+                'permission'         => 'settings.faqs_access',
+                'matrix_permissions' => ['settings.faqs_access', 'settings.faqs', 'settings.faqs_manage'],
+                'keywords'           => 'customer portal faq frequently asked questions help support',
             ],
             [
                 'title'              => 'Special Offers',
                 'route'              => 'tenant.settings.offers.index',
                 'active'             => ['tenant.settings.offers.*'],
+                'exclude_reseller'   => true,
+                'permission'         => 'settings.offers_access',
+                'matrix_permissions' => ['settings.offers_access', 'settings.offers', 'settings.offers_manage'],
                 'keywords'           => 'special offers promotions discounts customer portal',
-                'permission'         => 'settings.profile_access',
-                'matrix_permissions' => ['settings.profile_access', 'settings.profile', 'settings.profile_edit'],
-                'keywords'           => 'customer portal faq frequently asked questions help support',
             ],
             [
                 'title'              => 'SMS Templates',

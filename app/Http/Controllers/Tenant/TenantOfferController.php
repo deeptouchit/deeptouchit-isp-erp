@@ -8,15 +8,24 @@ use Illuminate\Http\Request;
 
 class TenantOfferController extends Controller
 {
+    private function ensureIspScope(): int
+    {
+        $user = auth()->user();
+        abort_if($user?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP Special Offers.'));
+
+        return (int) $user->tenant_id;
+    }
+
     public function index(Request $request)
     {
-        $tenantId = (int) auth()->user()->tenant_id;
+        $tenantId = $this->ensureIspScope();
+        $canManageOffers = (bool) (auth()->user()?->hasPermission('settings.offers_manage'));
 
         if (! \Illuminate\Support\Facades\Schema::hasTable('tenant_offers')) {
             $offers = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
             $stats = ['total' => 0, 'active' => 0, 'inactive' => 0];
 
-            return view('tenant.offers.index', compact('offers', 'stats'));
+            return view('tenant.offers.index', compact('offers', 'stats', 'canManageOffers'));
         }
 
         $stats = [
@@ -47,12 +56,12 @@ class TenantOfferController extends Controller
 
         $offers = $query->paginate($perPage)->withQueryString();
 
-        return view('tenant.offers.index', compact('offers', 'stats'));
+        return view('tenant.offers.index', compact('offers', 'stats', 'canManageOffers'));
     }
 
     public function store(Request $request)
     {
-        $tenantId = (int) auth()->user()->tenant_id;
+        $tenantId = $this->ensureIspScope();
         $data = $this->validatedData($request);
         $data['tenant_id'] = $tenantId;
 
@@ -67,7 +76,8 @@ class TenantOfferController extends Controller
 
     public function update(Request $request, TenantOffer $offer)
     {
-        abort_unless((int) $offer->tenant_id === (int) auth()->user()->tenant_id, 403);
+        $tenantId = $this->ensureIspScope();
+        abort_unless((int) $offer->tenant_id === $tenantId, 403);
 
         $data = $this->validatedData($request);
 
@@ -85,7 +95,8 @@ class TenantOfferController extends Controller
 
     public function toggle(TenantOffer $offer)
     {
-        abort_unless((int) $offer->tenant_id === (int) auth()->user()->tenant_id, 403);
+        $tenantId = $this->ensureIspScope();
+        abort_unless((int) $offer->tenant_id === $tenantId, 403);
 
         $offer->update(['is_active' => ! $offer->is_active]);
 
@@ -94,7 +105,8 @@ class TenantOfferController extends Controller
 
     public function destroy(TenantOffer $offer)
     {
-        abort_unless((int) $offer->tenant_id === (int) auth()->user()->tenant_id, 403);
+        $tenantId = $this->ensureIspScope();
+        abort_unless((int) $offer->tenant_id === $tenantId, 403);
 
         if ($offer->thumbnail_path) {
             \Illuminate\Support\Facades\Storage::disk('public')->delete($offer->thumbnail_path);

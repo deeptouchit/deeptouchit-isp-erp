@@ -12,9 +12,17 @@ use Illuminate\Validation\Rule;
 
 class TenantFaqController extends Controller
 {
+    private function ensureIspScope(): int
+    {
+        $user = Auth::user();
+        abort_if($user?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP Customer Portal FAQs.'));
+
+        return (int) $user->tenant_id;
+    }
+
     public function index(Request $request)
     {
-        $tenantId = (int) Auth::user()->tenant_id;
+        $tenantId = $this->ensureIspScope();
         DefaultCustomerPortalFaqs::cloneDefaultsToTenant($tenantId);
 
         $perPage = in_array((int) $request->input('per_page', 15), [10, 15, 25, 50, 100], true)
@@ -57,12 +65,14 @@ class TenantFaqController extends Controller
         $categories = DefaultCustomerPortalFaqs::CATEGORIES;
 
         $publicPaymentOtpEnabled = filter_var(Setting::get('public_payment_otp_enabled', true, $tenantId), FILTER_VALIDATE_BOOLEAN);
-        return view('tenant.settings.faqs', compact('faqs', 'categories', 'kpis', 'perPage', 'publicPaymentOtpEnabled'));
+        $canManageFaqs = (bool) (Auth::user()?->hasPermission('settings.faqs_manage'));
+
+        return view('tenant.settings.faqs', compact('faqs', 'categories', 'kpis', 'perPage', 'publicPaymentOtpEnabled', 'canManageFaqs'));
     }
 
     public function updatePublicPaymentOtp(Request $request)
     {
-        $tenantId = (int) Auth::user()->tenant_id;
+        $tenantId = $this->ensureIspScope();
         $enabled = $request->boolean('public_payment_otp_enabled');
         Setting::set('public_payment_otp_enabled', $enabled ? '1' : '0', 'customer_portal', $tenantId);
         return back()->with('success', __('Public payment mobile OTP setting updated.'));
@@ -70,7 +80,7 @@ class TenantFaqController extends Controller
 
     public function importDefaults()
     {
-        $tenantId = (int) Auth::user()->tenant_id;
+        $tenantId = $this->ensureIspScope();
         DefaultCustomerPortalFaqs::cloneDefaultsToTenant($tenantId);
 
         return back()->with('success', __('Default FAQs imported for your ISP. You can now edit or customize them.'));
@@ -78,7 +88,7 @@ class TenantFaqController extends Controller
 
     public function store(Request $request)
     {
-        $tenantId = (int) Auth::user()->tenant_id;
+        $tenantId = $this->ensureIspScope();
         DefaultCustomerPortalFaqs::cloneDefaultsToTenant($tenantId);
 
         $data = $this->validateFaq($request);
@@ -91,7 +101,7 @@ class TenantFaqController extends Controller
 
     public function update(Request $request, CustomerPortalFaq $faq)
     {
-        $tenantId = (int) Auth::user()->tenant_id;
+        $tenantId = $this->ensureIspScope();
         abort_unless((int) $faq->tenant_id === $tenantId, 403);
 
         $faq->update($this->validateFaq($request));
@@ -101,7 +111,7 @@ class TenantFaqController extends Controller
 
     public function toggleStatus(CustomerPortalFaq $faq)
     {
-        $tenantId = (int) Auth::user()->tenant_id;
+        $tenantId = $this->ensureIspScope();
         abort_unless((int) $faq->tenant_id === $tenantId, 403);
 
         $faq->update(['is_active' => ! $faq->is_active]);
@@ -111,7 +121,7 @@ class TenantFaqController extends Controller
 
     public function destroy(CustomerPortalFaq $faq)
     {
-        $tenantId = (int) Auth::user()->tenant_id;
+        $tenantId = $this->ensureIspScope();
         abort_unless((int) $faq->tenant_id === $tenantId, 403);
 
         $faq->delete();

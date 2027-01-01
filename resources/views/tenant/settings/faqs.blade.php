@@ -12,19 +12,21 @@
             </span>
             <h1 class="text-sm sm:text-base font-bold text-slate-800 truncate">{{ __('Customer Portal FAQs') }}</h1>
         </div>
-        <div class="grid grid-cols-1 sm:flex items-center gap-1.5">
-            <form method="POST" action="{{ route('tenant.settings.faqs.public-payment-otp') }}" class="h-[34px] inline-flex items-center gap-2 rounded-md border {{ $publicPaymentOtpEnabled ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50' }} px-2">
-                @csrf
-                <span class="text-[10px] font-bold {{ $publicPaymentOtpEnabled ? 'text-emerald-700' : 'text-rose-700' }} whitespace-nowrap">{{ __('Payment OTP') }}</span>
-                <input type="hidden" name="public_payment_otp_enabled" value="0">
-                <button type="submit" name="public_payment_otp_enabled" value="{{ $publicPaymentOtpEnabled ? '0' : '1' }}" class="text-[10px] font-bold underline whitespace-nowrap {{ $publicPaymentOtpEnabled ? 'text-emerald-700' : 'text-rose-700' }}">{{ $publicPaymentOtpEnabled ? __('Enabled') : __('Disabled') }}</button>
-            </form>
-            <button type="button" onclick="openFaqModal()"
-                    class="h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer">
-                <i class="fas fa-plus text-[11px]"></i>
-                <span>{{ __('Add FAQ') }}</span>
-            </button>
-        </div>
+        @if($canManageFaqs ?? false)
+            <div class="grid grid-cols-1 sm:flex items-center gap-1.5">
+                <form method="POST" action="{{ route('tenant.settings.faqs.public-payment-otp') }}" class="h-[34px] inline-flex items-center gap-2 rounded-md border {{ $publicPaymentOtpEnabled ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50' }} px-2">
+                    @csrf
+                    <span class="text-[10px] font-bold {{ $publicPaymentOtpEnabled ? 'text-emerald-700' : 'text-rose-700' }} whitespace-nowrap">{{ __('Payment OTP') }}</span>
+                    <input type="hidden" name="public_payment_otp_enabled" value="0">
+                    <button type="submit" name="public_payment_otp_enabled" value="{{ $publicPaymentOtpEnabled ? '0' : '1' }}" class="text-[10px] font-bold underline whitespace-nowrap {{ $publicPaymentOtpEnabled ? 'text-emerald-700' : 'text-rose-700' }}">{{ $publicPaymentOtpEnabled ? __('Enabled') : __('Disabled') }}</button>
+                </form>
+                <button type="button" onclick="openFaqModal()"
+                        class="h-[34px] px-3 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fas fa-plus text-[11px]"></i>
+                    <span>{{ __('Add FAQ') }}</span>
+                </button>
+            </div>
+        @endif
     </div>
 
     {{-- 2. KPI Strip --}}
@@ -153,6 +155,7 @@
     </div>
 </div>
 
+@if($canManageFaqs ?? false)
 {{-- Global Floating 3-Dot Action Drawer (Rule 6) --}}
 <div id="faq-action-drawer" class="hidden fixed z-50 w-44 rounded-lg bg-white border border-slate-200 shadow-lg py-1 text-xs">
     <button type="button" id="drawer-edit-btn" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer">
@@ -172,6 +175,11 @@
         </button>
     </form>
 </div>
+@else
+<div id="faq-action-drawer" class="hidden fixed z-50 w-40 rounded-lg bg-white border border-slate-200 shadow-lg py-1 text-xs">
+    <div class="px-3 py-1.5 text-slate-400 text-[11px]">{{ __('View Only') }}</div>
+</div>
+@endif
 
 {{-- Add/Edit FAQ Modal (Rule 7) --}}
 <div id="faq-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/45 p-4">

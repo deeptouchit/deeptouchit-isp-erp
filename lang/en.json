@@ -8759,5 +8759,13 @@
     "Reseller accounts cannot access ISP Tenant Portal Settings.": "Reseller accounts cannot access ISP Tenant Portal Settings.",
     "Access portal settings menu": "Access portal settings menu",
     "View portal settings": "View portal settings",
-    "Edit portal settings": "Edit portal settings"
+    "Edit portal settings": "Edit portal settings",
+    "Reseller accounts cannot access ISP Customer Portal FAQs.": "Reseller accounts cannot access ISP Customer Portal FAQs.",
+    "Reseller accounts cannot access ISP Special Offers.": "Reseller accounts cannot access ISP Special Offers.",
+    "Access FAQs menu": "Access FAQs menu",
+    "View FAQs": "View FAQs",
+    "Manage FAQs": "Manage FAQs",
+    "Access offers menu": "Access offers menu",
+    "View offers": "View offers",
+    "Manage offers": "Manage offers"
 }

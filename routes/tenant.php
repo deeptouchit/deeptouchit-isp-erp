@@ -939,10 +939,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
             Route::post('/portal', [TenantPortalSettingController::class, 'update'])->name('portal.update');
         });
         // Customer Portal FAQs
-        Route::middleware('permission:settings.profile_access,settings.profile')->group(function () {
+        Route::middleware('permission:settings.faqs_access,settings.faqs')->group(function () {
             Route::get('/faqs', [TenantFaqController::class, 'index'])->name('faqs.index');
         });
-        Route::middleware('permission:settings.profile_edit,settings.profile')->group(function () {
+        Route::middleware('permission:settings.faqs_manage')->group(function () {
             Route::post('/faqs/public-payment-otp', [TenantFaqController::class, 'updatePublicPaymentOtp'])->name('faqs.public-payment-otp');
             Route::post('/faqs/import', [TenantFaqController::class, 'importDefaults'])->name('faqs.import');
             Route::post('/faqs', [TenantFaqController::class, 'store'])->name('faqs.store');
@@ -1072,11 +1072,15 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::get('/gateways', fn () => redirect()->route('tenant.settings.payment-gateways'));
 
         // Customer Portal Special Offers
-        Route::get('/offers', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'index'])->name('offers.index');
-        Route::post('/offers', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'store'])->name('offers.store');
-        Route::put('/offers/{offer}', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'update'])->name('offers.update');
-        Route::patch('/offers/{offer}/toggle', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'toggle'])->name('offers.toggle');
-        Route::delete('/offers/{offer}', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'destroy'])->name('offers.destroy');
+        Route::middleware('permission:settings.offers_access,settings.offers')->group(function () {
+            Route::get('/offers', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'index'])->name('offers.index');
+        });
+        Route::middleware('permission:settings.offers_manage')->group(function () {
+            Route::post('/offers', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'store'])->name('offers.store');
+            Route::put('/offers/{offer}', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'update'])->name('offers.update');
+            Route::patch('/offers/{offer}/toggle', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'toggle'])->name('offers.toggle');
+            Route::delete('/offers/{offer}', [\App\Http\Controllers\Tenant\TenantOfferController::class, 'destroy'])->name('offers.destroy');
+        });
     });
 
 });
