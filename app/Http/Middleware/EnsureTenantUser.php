@@ -43,9 +43,20 @@ class EnsureTenantUser
                 ]);
             }
 
-            $isPanelExpired = strtoupper((string) $reseller->panel_billing_status) === 'EXPIRED'
-                || ($reseller->panel_expiry_date && $reseller->panel_expiry_date->endOfDay()->isPast()
-                    && strtoupper((string) $reseller->panel_billing_status) !== 'GRACE_PERIOD');
+            $panelStatus = strtoupper((string) $reseller->panel_billing_status);
+            $isPastGrace = $reseller->panel_expiry_date
+                && $reseller->panel_expiry_date->copy()->addDay()->endOfDay()->isPast();
+            $hasUnpaidPanelInvoice = false;
+            if ($isPastGrace && $panelStatus !== 'GRACE_PERIOD' && $panelStatus !== 'EXPIRED') {
+                $hasUnpaidPanelInvoice = \App\Models\TenantResellerInvoice::where('tenant_id', $reseller->tenant_id)
+                    ->where('reseller_id', $reseller->id)
+                    ->where('type', 'PANEL_SOFTWARE_FEE')
+                    ->whereIn('payment_status', ['UNPAID', 'PARTIAL', 'PARTIALLY_PAID', 'DUE', 'OVERDUE', 'PENDING'])
+                    ->where('due_amount', '>', 0)
+                    ->exists();
+            }
+            $isPanelExpired = $panelStatus === 'EXPIRED'
+                || ($isPastGrace && $panelStatus !== 'GRACE_PERIOD' && $hasUnpaidPanelInvoice);
 
             if ($isPanelExpired && !$request->routeIs('tenant.logout', 'tenant.resellers.renew*', 'tenant.resellers.invoices.pay-wallet', 'tenant.resellers.recharge*')) {
                 $expiredMsg = "আপনার রিসেলার প্যানেলের ({$reseller->name}) মেয়াদ শেষ হয়ে গেছে (Expired)। পুনরায় চালু করতে ইনভয়েস পরিশোধ করুন অথবা অ্যাডমিনের সাথে যোগাযোগ করুন।";

@@ -199,6 +199,7 @@ class ResellerSubscriptionController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($validated['reseller_id']);
 
+            $walletBefore = round((float) $reseller->wallet_balance, 2);
             if ($method === 'WALLET_DEDUCT' && $amount > 0) {
                 $available = (float) $reseller->wallet_balance + (float) $reseller->credit_limit;
                 if ($available < $amount) {
@@ -213,13 +214,14 @@ class ResellerSubscriptionController extends Controller
                     }
                     return back()->with('error', $insufficientMsg);
                 }
-                $reseller->decrement('wallet_balance', $amount);
+                $walletAfter = round($walletBefore - $amount, 2);
+                $reseller->update(['wallet_balance' => $walletAfter]);
             }
 
-            // Calculate new expiry date
-            $currentExpiry = $reseller->panel_expiry_date ? Carbon::parse($reseller->panel_expiry_date) : Carbon::today();
+            // Calculate new expiry date without month-end overflow (e.g. Jan 31 + 1m => Feb 28)
+            $currentExpiry = $reseller->panel_expiry_date ? Carbon::parse($reseller->panel_expiry_date)->startOfDay() : Carbon::today();
             $baseDate = $currentExpiry->isPast() ? Carbon::today() : $currentExpiry;
-            $newExpiry = $baseDate->copy()->addMonths($months);
+            $newExpiry = $baseDate->copy()->addMonthsNoOverflow($months);
 
             $periodStart = $baseDate->toDateString();
             $periodEnd = $newExpiry->toDateString();
@@ -258,6 +260,24 @@ class ResellerSubscriptionController extends Controller
                     'date' => $periodEnd,
                 ]),
             ]);
+
+            if ($method === 'WALLET_DEDUCT' && $amount > 0) {
+                \App\Models\TenantResellerWalletTransaction::create([
+                    'tenant_id' => $tenant->id,
+                    'reseller_id' => $reseller->id,
+                    'trx_id' => \App\Models\TenantResellerWalletTransaction::generateTrxId($tenant->id),
+                    'type' => 'DEBIT',
+                    'amount' => $amount,
+                    'balance_before' => $walletBefore,
+                    'balance_after' => round($walletBefore - $amount, 2),
+                    'payment_method' => 'PREPAID_WALLET',
+                    'reference_no' => $invoiceNo,
+                    'reference_id' => $invoice->id,
+                    'reference_type' => TenantResellerInvoice::class,
+                    'description' => "Admin panel renewal wallet deduction for Invoice #{$invoiceNo} ({$months} month(s))",
+                    'created_by' => Auth::id(),
+                ]);
+            }
 
             TenantActivityLog::create([
                 'tenant_id' => $tenant->id,

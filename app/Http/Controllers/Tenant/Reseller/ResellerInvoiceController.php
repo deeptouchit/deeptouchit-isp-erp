@@ -35,6 +35,50 @@ class ResellerInvoiceController extends Controller
     }
 
     /**
+     * Activate reseller panel and compute expiry date only when all PANEL_SOFTWARE_FEE dues are cleared.
+     */
+    private function activateResellerPanelIfSettled(int $tenantId, TenantReseller $reseller, TenantResellerInvoice $invoice): bool
+    {
+        $hasOtherUnpaid = TenantResellerInvoice::where('tenant_id', $tenantId)
+            ->where('reseller_id', $reseller->id)
+            ->where('type', 'PANEL_SOFTWARE_FEE')
+            ->where('id', '!=', $invoice->id)
+            ->whereIn('payment_status', ['UNPAID', 'PARTIAL', 'PARTIALLY_PAID', 'DUE', 'OVERDUE', 'PENDING'])
+            ->where('due_amount', '>', 0)
+            ->exists();
+
+        if ($hasOtherUnpaid) {
+            return false;
+        }
+
+        $currentExpiry = $reseller->panel_expiry_date
+            ? Carbon::parse($reseller->panel_expiry_date)->startOfDay()
+            : null;
+        $invoicePeriodEnd = $invoice->period_end
+            ? Carbon::parse($invoice->period_end)->startOfDay()
+            : null;
+
+        if ($invoicePeriodEnd && $invoicePeriodEnd->endOfDay()->isFuture()) {
+            $newExpiry = ($currentExpiry && $currentExpiry->gt($invoicePeriodEnd))
+                ? $currentExpiry
+                : $invoicePeriodEnd;
+        } else {
+            $baseDate = ($currentExpiry && $currentExpiry->isFuture())
+                ? $currentExpiry->copy()
+                : Carbon::today();
+            $newExpiry = $baseDate->addMonthNoOverflow();
+        }
+
+        $reseller->update([
+            'panel_billing_status' => 'ACTIVE',
+            'panel_expiry_date' => $newExpiry->toDateString(),
+            'status' => 'active',
+        ]);
+
+        return true;
+    }
+
+    /**
      * Dedicated Renewal / Expired Gate Page for Resellers.
      */
     public function renewPage(Request $request)
@@ -45,9 +89,11 @@ class ResellerInvoiceController extends Controller
 
         [$authUser, $reseller, $tenant] = $this->getResellerData();
 
-        $isPanelExpired = strtoupper((string) $reseller->panel_billing_status) === 'EXPIRED'
-            || ($reseller->panel_expiry_date && $reseller->panel_expiry_date->endOfDay()->isPast()
-                && strtoupper((string) $reseller->panel_billing_status) !== 'GRACE_PERIOD');
+        $panelStatus = strtoupper((string) $reseller->panel_billing_status);
+        $isPastGrace = $reseller->panel_expiry_date
+            && $reseller->panel_expiry_date->copy()->addDay()->endOfDay()->isPast();
+        $isPanelExpired = $panelStatus === 'EXPIRED'
+            || ($isPastGrace && $panelStatus !== 'GRACE_PERIOD');
 
         $unpaidInvoices = TenantResellerInvoice::where('tenant_id', $tenant->id)
             ->where('reseller_id', $reseller->id)
@@ -316,16 +362,7 @@ class ResellerInvoiceController extends Controller
             }
 
             if ($invoiceSettled) {
-                $reactivated = true;
-                $baseDate = ($lockedReseller->panel_expiry_date && $lockedReseller->panel_expiry_date->isFuture())
-                    ? $lockedReseller->panel_expiry_date->copy()
-                    : now();
-
-                $lockedReseller->update([
-                    'panel_billing_status' => 'ACTIVE',
-                    'panel_expiry_date' => $baseDate->addMonth()->toDateString(),
-                    'status' => 'active',
-                ]);
+                $reactivated = $this->activateResellerPanelIfSettled($tenant->id, $lockedReseller, $invoice);
 
                 \App\Models\TenantActivityLog::create([
                     'tenant_id' => $tenant->id,
@@ -339,13 +376,15 @@ class ResellerInvoiceController extends Controller
                         'invoice_id' => $invoice->id,
                         'wallet_deducted' => $walletDeducted,
                         'online_paid' => $onlinePaid,
+                        'reactivated' => $reactivated,
+                        'new_expiry' => $lockedReseller->panel_expiry_date?->toDateString(),
                     ],
                 ]);
             }
         });
 
         if (!$reactivated) {
-            return redirect()->route('tenant.resellers.renew')->with('error', __('Online payment was received, but the remaining invoice balance is still unpaid. Please complete the renewal.'));
+            return redirect()->route('tenant.resellers.renew')->with('error', __('Payment was received, but another unpaid panel invoice is still pending. Please settle all due invoices to reactivate your panel.'));
         }
 
         return redirect()->route('tenant.dashboard')->with('success', __('Payment successful! Your reseller panel has been reactivated.'));
@@ -849,7 +888,8 @@ class ResellerInvoiceController extends Controller
 
             $dueCents = (int) round((float) $invoice->due_amount * 100);
             $balanceCents = (int) round((float) $reseller->wallet_balance * 100);
-            $limitCents = (int) round((float) $reseller->credit_limit * 100);
+            $isPanelFee = strtoupper((string) $invoice->type) === 'PANEL_SOFTWARE_FEE';
+            $limitCents = $isPanelFee ? 0 : (int) round((float) $reseller->credit_limit * 100);
             if (!in_array($status, ['UNPAID', 'PARTIAL', 'PARTIALLY_PAID', 'DUE', 'OVERDUE', 'PENDING'], true)
                 || $dueCents <= 0 || $balanceCents + $limitCents < $dueCents) {
                 DB::rollBack();
@@ -884,16 +924,9 @@ class ResellerInvoiceController extends Controller
                 'paid_at' => now(),
             ]);
 
+            $reactivated = false;
             if (strtoupper((string) $invoice->type) === 'PANEL_SOFTWARE_FEE') {
-                $baseDate = ($reseller->panel_expiry_date && $reseller->panel_expiry_date->isFuture())
-                    ? $reseller->panel_expiry_date->copy()
-                    : now();
-
-                $reseller->update([
-                    'panel_billing_status' => 'ACTIVE',
-                    'panel_expiry_date' => $baseDate->addMonth()->toDateString(),
-                    'status' => 'active',
-                ]);
+                $reactivated = $this->activateResellerPanelIfSettled($tenant->id, $reseller, $invoice);
 
                 \App\Models\TenantActivityLog::create([
                     'tenant_id' => $tenant->id,
@@ -906,6 +939,8 @@ class ResellerInvoiceController extends Controller
                         'reseller_id' => $reseller->id,
                         'invoice_id' => $invoice->id,
                         'wallet_deducted' => $dueToPay,
+                        'reactivated' => $reactivated,
+                        'new_expiry' => $reseller->panel_expiry_date?->toDateString(),
                     ],
                 ]);
             }
