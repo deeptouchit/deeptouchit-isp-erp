@@ -440,12 +440,12 @@
 
                 @if($showTrendCard)
                     @php
-                        $trendTitle = ($period ?? '30d') === '7d'
+                        $trendTitle = ($period ?? 'month') === '7d'
                             ? __('Collection Trend (7 Days)')
-                            : (($period ?? '30d') === 'month' ? __('Collection Trend (This Month)') : __('Collection Trend (30 Days)'));
+                            : (($period ?? 'month') === 'month' ? __('Collection Trend (This Month)') : __('Collection Trend (30 Days)'));
                     @endphp
                     <div x-data="dashboardCollectionTrend({
-                        endpoint: @js(route('tenant.dashboard.collection-trend-live', ['period' => $period ?? '30d'])),
+                        endpoint: @js(route('tenant.dashboard.collection-trend-live', ['period' => $period ?? 'month'])),
                         bars: @js($chartNodes),
                         todayFormatted: @js(currency($todayCollection)),
                         axisLabels: @js([currency($barMax), currency($barMax * 0.5), currency(0)])
@@ -541,9 +541,9 @@
                             </div>
                             <form method="GET" action="{{ route('tenant.dashboard') }}" class="inline-flex">
                                 <select name="period" onchange="this.form.submit()" aria-label="{{ __('Billing Summary Period') }}" class="h-[26px] px-2 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
-                                    <option value="30d" @selected(($period ?? '30d') === '30d')>{{ __('Last 30 Days') }}</option>
-                                    <option value="month" @selected(($period ?? '30d') === 'month')>{{ __('This Month') }}</option>
-                                    <option value="7d" @selected(($period ?? '30d') === '7d')>{{ __('Last 7 Days') }}</option>
+                                    <option value="month" @selected(($period ?? 'month') === 'month')>{{ __('This Month') }}</option>
+                                    <option value="30d" @selected(($period ?? 'month') === '30d')>{{ __('Last 30 Days') }}</option>
+                                    <option value="7d" @selected(($period ?? 'month') === '7d')>{{ __('Last 7 Days') }}</option>
                                 </select>
                             </form>
                         </div>

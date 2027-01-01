@@ -73,7 +73,7 @@ class TenantDashboardController extends Controller
         // Period filter (real server-side date window)
         $period = in_array($request->query('period'), ['7d', '30d', 'month'], true)
             ? $request->query('period')
-            : '30d';
+            : 'month';
         $periodDays = $period === '7d' ? 7 : 30;
         $periodStart = $period === 'month' ? now()->startOfMonth() : now()->subDays($periodDays)->startOfDay();
         $prevPeriodStart = $period === 'month' ? now()->subMonthNoOverflow()->startOfMonth() : (clone $periodStart)->subDays($periodDays);
@@ -472,7 +472,7 @@ class TenantDashboardController extends Controller
 
         $isCollectorRole = in_array($user->role ?? '', ['isp_collector', 'collector', 'reseller_collector'], true);
         $hasCollectedBy = Schema::hasColumn('tenant_customer_payments', 'collected_by');
-        $period = in_array($request->query('period'), ['7d', '30d', 'month'], true) ? $request->query('period') : '30d';
+        $period = in_array($request->query('period'), ['7d', '30d', 'month'], true) ? $request->query('period') : 'month';
         $trendDays = $period === '7d' ? 6 : ($period === 'month' ? max(0, now()->day - 1) : 29);
 
         $paymentQuery = TenantCustomerPayment::where('tenant_id', $tenant->id)
