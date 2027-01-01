@@ -8747,5 +8747,12 @@
     "Renew Now": "এখনই রিনিউ করুন",
     "Panel": "প্যানেল",
     "Service": "সার্ভিস",
-    "Left": "বাকি"
+    "Left": "বাকি",
+    "Purpose": "খাত",
+    "Net": "নিট",
+    "Online Bill": "অনলাইন বিল",
+    "Reseller Topup": "রিসেলার টপআপ",
+    "Wholesale Bill": "হোলসেল বিল",
+    "Manual Payment": "ম্যানুয়াল পেমেন্ট",
+    "Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal.": ":gateway-এর জন্য লাইভ রি-কোয়েরি যাচাই এখনো কনফিগার করা হয়নি। অনুগ্রহ করে সরাসরি গেটওয়ে মার্চেন্ট পোর্টালে যাচাই করুন।"
 }

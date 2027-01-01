@@ -83,7 +83,7 @@ class TenantGatewayTransaction extends Model
                 'icon' => 'fa-check-circle',
             ],
             'PENDING' => [
-                'label' => __('Pending / Processing'),
+                'label' => __('Pending'),
                 'class' => 'bg-amber-50 text-amber-700 border-amber-200',
                 'icon' => 'fa-clock',
             ],
@@ -113,22 +113,22 @@ class TenantGatewayTransaction extends Model
         $gw = strtolower($this->gateway ?? '');
         return match ($gw) {
             'bkash' => [
-                'label' => __('bKash PGW'),
+                'label' => __('bKash'),
                 'class' => 'bg-pink-50 text-pink-700 border-pink-200',
                 'icon' => 'fa-mobile-screen-button',
             ],
             'nagad' => [
-                'label' => __('Nagad Direct'),
+                'label' => __('Nagad'),
                 'class' => 'bg-orange-50 text-orange-700 border-orange-200',
                 'icon' => 'fa-wallet',
             ],
             'rocket' => [
-                'label' => __('Rocket (DBBL)'),
+                'label' => __('Rocket'),
                 'class' => 'bg-purple-50 text-purple-700 border-purple-200',
                 'icon' => 'fa-building-columns',
             ],
             'sslcommerz' => [
-                'label' => __('SSLCommerz (Cards/NetBanking)'),
+                'label' => __('SSLCommerz'),
                 'class' => 'bg-blue-50 text-blue-700 border-blue-200',
                 'icon' => 'fa-credit-card',
             ],
@@ -138,7 +138,7 @@ class TenantGatewayTransaction extends Model
                 'icon' => 'fa-money-bill-transfer',
             ],
             'stripe' => [
-                'label' => __('Stripe International'),
+                'label' => __('Stripe'),
                 'class' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
                 'icon' => 'fa-globe',
             ],
@@ -156,12 +156,13 @@ class TenantGatewayTransaction extends Model
     public function getPurposeLabelAttribute(): string
     {
         return match ($this->purpose) {
-            'CUSTOMER_BILL' => __('Subscriber Monthly Bill'),
-            'CUSTOMER_RECHARGE' => __('Prepaid Customer Recharge'),
-            'RESELLER_TOPUP' => __('Sub-ISP Wallet Recharge'),
-            'RESELLER_INVOICE' => __('Wholesale Bandwidth Invoice'),
-            'MANUAL' => __('Manual Web Payment'),
-            default => __('Online Transaction'),
+            'CUSTOMER_ONLINE_BILL' => __('Online Bill'),
+            'CUSTOMER_BILL' => __('Customer Bill'),
+            'CUSTOMER_RECHARGE' => __('Advance Recharge'),
+            'RESELLER_TOPUP' => __('Reseller Topup'),
+            'RESELLER_INVOICE' => __('Wholesale Bill'),
+            'MANUAL' => __('Manual Payment'),
+            default => __('Online Bill'),
         };
     }
 

@@ -1250,6 +1250,8 @@ class CustomerPaymentService
         string $method,
         string $purpose,
         ?Request $request,
+        ?string $payerAccount = null,
+        ?array $gatewayPayload = null,
     ): void {
         if (! in_array(strtolower($method), ['bkash', 'nagad', 'rocket', 'sslcommerz', 'shurjopay', 'upay', 'aamarpay', 'stripe', 'online', 'pos'], true)) {
             return;
@@ -1265,35 +1267,83 @@ class CustomerPaymentService
                 $gwSlug = 'sslcommerz';
             }
 
+            $sanitizedPayload = $this->sanitizeGatewayPayload($gatewayPayload);
+            $resolvedPayerAccount = $this->resolvePayerAccount($payerAccount, $sanitizedPayload);
+
+            $data = [
+                'gateway_trx_id' => $payment->transaction_id ?: null,
+                'gateway' => $gwSlug,
+                'purpose' => $purpose,
+                'customer_id' => $customer->id,
+                'reseller_id' => $customer->reseller_id,
+                'user_id' => $payment->collected_by ?: null,
+                'reference_id' => $payment->invoice_no,
+                'amount' => $payment->amount,
+                'fee_amount' => 0.00,
+                'net_amount' => $payment->amount,
+                'currency' => $tenant->currency_code ?? 'BDT',
+                'payer_account' => $resolvedPayerAccount,
+                'payer_name' => $customer->name,
+                'status' => 'SUCCESS',
+                'status_message' => __('Cleared via Customer Payment Engine'),
+                'ip_address' => $request?->ip(),
+                'initiated_at' => Carbon::now(),
+                'completed_at' => Carbon::now(),
+            ];
+
+            if ($sanitizedPayload !== null) {
+                $data['gateway_payload'] = $sanitizedPayload;
+            }
+
             TenantGatewayTransaction::updateOrCreate(
                 [
                     'tenant_id' => $tenant->id,
                     'transaction_id' => 'PGW-CUST-'.$payment->id,
                 ],
-                [
-                    'gateway_trx_id' => $payment->transaction_id ?: ('TRX-'.$payment->id),
-                    'gateway' => $gwSlug,
-                    'purpose' => $purpose,
-                    'customer_id' => $customer->id,
-                    'reseller_id' => $customer->reseller_id,
-                    'user_id' => $payment->collected_by ?: 1,
-                    'reference_id' => $payment->invoice_no,
-                    'amount' => $payment->amount,
-                    'fee_amount' => 0.00,
-                    'net_amount' => $payment->amount,
-                    'currency' => $tenant->currency_code ?? 'BDT',
-                    'payer_account' => $customer->phone,
-                    'payer_name' => $customer->name,
-                    'status' => 'SUCCESS',
-                    'status_message' => __('Cleared via Customer Payment Engine'),
-                    'ip_address' => $request?->ip(),
-                    'initiated_at' => Carbon::now(),
-                    'completed_at' => Carbon::now(),
-                ]
+                $data
             );
         } catch (\Throwable $e) {
             Log::warning('Gateway transaction log skipped: '.$e->getMessage());
         }
+    }
+
+    private function resolvePayerAccount(?string $payerAccount, ?array $payload): ?string
+    {
+        $direct = trim((string) ($payerAccount ?? ''));
+        if ($direct !== '') {
+            return $direct;
+        }
+
+        if (! is_array($payload)) {
+            return null;
+        }
+
+        foreach (['customerMsisdn', 'customer_msisdn', 'payerAccount', 'payer_account', 'payerReference', 'payer_reference', 'card_no', 'sender_number', 'sender'] as $key) {
+            $value = trim((string) ($payload[$key] ?? ''));
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    private function sanitizeGatewayPayload(?array $payload): ?array
+    {
+        if (! is_array($payload) || empty($payload)) {
+            return null;
+        }
+
+        $sensitiveKeys = ['id_token', 'refresh_token', 'password', 'app_secret', 'app_key', 'secret', 'token', 'authorization', 'store_passwd'];
+        $clean = [];
+        foreach ($payload as $key => $value) {
+            if (is_string($key) && in_array(strtolower($key), $sensitiveKeys, true)) {
+                continue;
+            }
+            $clean[$key] = is_array($value) ? $this->sanitizeGatewayPayload($value) : $value;
+        }
+
+        return empty($clean) ? null : $clean;
     }
 
     /**
@@ -1373,13 +1423,15 @@ class CustomerPaymentService
         ?string $requestKey = null,
         ?Request $request = null,
         ?callable $afterInvoiceLocked = null,
+        ?string $payerAccount = null,
+        ?array $gatewayPayload = null,
     ): array {
         $method = $this->normalizeMethod($gateway);
         $paidAt = Carbon::now();
         $currency = $tenant->currency_symbol ?: '৳';
 
         $result = DB::transaction(function () use (
-            $tenant, $invoiceId, $requestedAmount, $method, $trxId, $requestKey, $request, $afterInvoiceLocked, $paidAt, $currency
+            $tenant, $invoiceId, $requestedAmount, $method, $trxId, $requestKey, $request, $afterInvoiceLocked, $paidAt, $currency, $payerAccount, $gatewayPayload
         ): array {
             Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
 
@@ -1572,7 +1624,7 @@ class CustomerPaymentService
                 }
             }
 
-            $this->recordGatewayTransaction($tenant, $customer, $payment, $method, 'CUSTOMER_ONLINE_BILL', $request);
+            $this->recordGatewayTransaction($tenant, $customer, $payment, $method, 'CUSTOMER_ONLINE_BILL', $request, $payerAccount, $gatewayPayload);
 
             TenantActivityLog::create([
                 'tenant_id' => $tenant->id,

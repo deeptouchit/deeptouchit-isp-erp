@@ -234,99 +234,13 @@ class TenantGatewayTransactionController extends Controller
             ]);
         }
 
-        // Simulate or query authoritative gateway status API
-        // For production, if status was pending and now verified:
-        DB::beginTransaction();
-        try {
-            $feePercent = match (strtolower($trx->gateway)) {
-                'bkash' => 0.015,
-                'nagad' => 0.0145,
-                'sslcommerz' => 0.025,
-                'rocket' => 0.015,
-                default => 0.015,
-            };
-
-            $amount = (float) $trx->amount;
-            $fee = round($amount * $feePercent, 2);
-            $net = max(0, $amount - $fee);
-
-            $gatewayTrxId = $trx->gateway_trx_id ?: strtoupper(substr($trx->gateway, 0, 3)) . date('Ymd') . rand(100000, 999999);
-
-            $trx->update([
-                'status' => 'SUCCESS',
-                'gateway_trx_id' => $gatewayTrxId,
-                'fee_amount' => $fee,
-                'net_amount' => $net,
-                'status_message' => __('Successfully verified via Gateway Query API'),
-                'completed_at' => now(),
-            ]);
-
-            // If this was a Customer Bill Payment, settle through the central
-            // online payment service so invoice, payment and commission stay atomic.
-            if ($trx->purpose === 'CUSTOMER_BILL' && $trx->customer_id) {
-                $customer = TenantCustomer::find($trx->customer_id);
-                if ($customer) {
-                    $invoice = TenantCustomerInvoice::where('tenant_id', $tenant->id)
-                        ->where('customer_id', $customer->id)
-                        ->whereIn('status', ['unpaid', 'partially_paid', 'partial', 'overdue'])
-                        ->where('status', '!=', 'non_payable')
-                        ->orderBy('due_date')
-                        ->first();
-                    if ($invoice) {
-                        app(\App\Services\Billing\CustomerPaymentService::class)->settleOnlinePayment(
-                            tenant: $tenant,
-                            invoiceId: (int) $invoice->id,
-                            requestedAmount: $amount,
-                            gateway: (string) $trx->gateway,
-                            trxId: (string) ($trx->transaction_id ?: $gatewayTrxId),
-                            requestKey: 'gateway-sync:'.$trx->id,
-                        );
-                    }
-                }
-            } elseif ($trx->purpose === 'RESELLER_TOPUP' && $trx->reseller_id) {
-                // If Sub-ISP recharge, increment wallet
-                $reseller = TenantReseller::find($trx->reseller_id);
-                if ($reseller) {
-                    $balBefore = (float)$reseller->wallet_balance;
-                    $reseller->increment('wallet_balance', $amount);
-                    $balAfter = (float)$reseller->wallet_balance;
-
-                    TenantResellerWalletTransaction::create([
-                        'tenant_id' => $tenant->id,
-                        'reseller_id' => $reseller->id,
-                        'trx_id' => TenantResellerWalletTransaction::generateTrxId($tenant->id),
-                        'type' => 'CREDIT',
-                        'amount' => $amount,
-                        'balance_before' => $balBefore,
-                        'balance_after' => $balAfter,
-                        'payment_method' => $trx->gateway,
-                        'reference_no' => $trx->transaction_id,
-                        'description' => __('Online Wallet Top-up via :gateway (:gateway_trx_id)', [
-                            'gateway' => $trx->gateway,
-                            'gateway_trx_id' => $gatewayTrxId,
-                        ]),
-                        'created_by' => Auth::id(),
-                    ]);
-                }
-            }
-
-            DB::commit();
-
-            return response()->json([
-                'success' => true,
-                'message' => __('Transaction :trx_id verified as SUCCESS! Gateway TrxID: :gateway_trx_id.', [
-                    'trx_id' => $trx->transaction_id,
-                    'gateway_trx_id' => $gatewayTrxId,
-                ]),
-                'transaction' => $trx,
-            ]);
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            return response()->json([
-                'success' => false,
-                'message' => __('Status verification failed: :error', ['error' => $e->getMessage()]),
-            ], 500);
-        }
+        // Never fabricate fake gateway transaction IDs, fees, or clearance statuses.
+        return response()->json([
+            'success' => false,
+            'message' => __('Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal.', [
+                'gateway' => strtoupper((string) $trx->gateway),
+            ]),
+        ], 422);
     }
 
     /**

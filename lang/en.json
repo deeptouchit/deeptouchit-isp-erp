@@ -8735,5 +8735,12 @@
     "Renew Now": "Renew Now",
     "Panel": "Panel",
     "Service": "Service",
-    "Left": "Left"
+    "Left": "Left",
+    "Purpose": "Purpose",
+    "Net": "Net",
+    "Online Bill": "Online Bill",
+    "Reseller Topup": "Reseller Topup",
+    "Wholesale Bill": "Wholesale Bill",
+    "Manual Payment": "Manual Payment",
+    "Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal.": "Live re-query verification is not configured for :gateway yet. Please verify directly in your gateway merchant portal."
 }

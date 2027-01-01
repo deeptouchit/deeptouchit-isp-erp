@@ -181,16 +181,17 @@
             <table class="saas-table">
                 <thead>
                     <tr>
-                        <th class="w-10 text-center no-sort">#</th>
-                        <th class="text-center font-semibold">{{ __('Transaction ID') }}</th>
+                        <th class="w-9 text-center no-sort">#</th>
+                        <th class="text-center font-semibold">{{ __('Trx ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Channel') }}</th>
-                        <th class="text-center font-semibold">{{ __('Party / Customer') }}</th>
-                        <th class="text-center font-semibold">{{ __('Category / Purpose') }}</th>
-                        <th class="text-center font-semibold">{{ __('Gross Amount') }}</th>
-                        <th class="text-center font-semibold">{{ __('Net Settled') }}</th>
-                        <th class="text-center font-semibold">{{ __('Status') }}</th>
-                        <th class="text-center font-semibold">{{ __('Date & Time') }}</th>
-                        <th class="w-14 text-center no-sort">{{ __('Action') }}</th>
+                        <th class="text-center font-semibold">{{ __('Account') }}</th>
+                        <th class="text-center font-semibold">{{ __('Customer') }}</th>
+                        <th class="text-center font-semibold">{{ __('Purpose') }}</th>
+                        <th class="text-center font-semibold">{{ __('Amount') }}</th>
+                        <th class="text-center font-semibold">{{ __('Net') }}</th>
+                        <th class="text-center font-semibold no-sort">{{ __('Status') }}</th>
+                        <th class="text-center font-semibold">{{ __('Date') }}</th>
+                        <th class="w-12 text-center no-sort">{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -200,13 +201,12 @@
                             <td class="text-center font-mono text-slate-500 whitespace-nowrap">{{ $transactions->firstItem() + $index }}</td>
 
                             {{-- 1. Transaction ID (Clickable to open View Details Modal) --}}
-                            <td class="text-center font-mono font-bold text-cyan-800 whitespace-nowrap text-xs">
-                                <button type="button" 
-                                        @click="viewDetails({{ $trx->id }})" 
-                                        class="hover:text-cyan-600 hover:underline cursor-pointer inline-flex items-center gap-1"
+                            <td class="text-center font-mono font-semibold text-cyan-800 whitespace-nowrap text-xs">
+                                <button type="button"
+                                        @click="viewDetails({{ $trx->id }})"
+                                        class="hover:text-cyan-600 hover:underline cursor-pointer"
                                         title="{{ __('View Full Transaction Details') }}">
-                                    <i class="fas fa-receipt text-[10px] text-cyan-600"></i>
-                                    <span>{{ $trx->transaction_id }}</span>
+                                    {{ $trx->transaction_id }}
                                 </button>
                             </td>
 
@@ -218,55 +218,58 @@
                                 </span>
                             </td>
 
-                            {{-- 3. Subscriber / Reseller Party (Left Align Textual) --}}
-                            <td class="text-left font-semibold text-slate-800 whitespace-nowrap text-xs">
+                            {{-- 3. Payer / Sender Account Number (Center Align) --}}
+                            <td class="text-center font-mono whitespace-nowrap text-xs">
+                                @if(!empty($trx->payer_account))
+                                    <span class="text-slate-700 font-medium">{{ $trx->payer_account }}</span>
+                                @else
+                                    <span class="text-slate-400">--</span>
+                                @endif
+                            </td>
+
+                            {{-- 4. Subscriber / Reseller Party (Left Align Textual) --}}
+                            <td class="text-left font-medium text-slate-800 whitespace-nowrap text-xs">
                                 @if($trx->customer)
-                                    <div class="flex items-center gap-1.5">
-                                        <i class="fas fa-user text-[10px] text-slate-400"></i>
-                                        <span>{{ $trx->customer->name }}</span>
-                                    </div>
+                                    <span>{{ $trx->customer->name }}</span>
                                 @elseif($trx->reseller)
-                                    <div class="flex items-center gap-1.5">
-                                        <i class="fas fa-network-wired text-[10px] text-purple-600"></i>
-                                        <span class="text-purple-800">{{ $trx->reseller->name }}</span>
-                                    </div>
+                                    <span class="text-purple-800">{{ $trx->reseller->name }}</span>
                                 @else
                                     <span class="text-slate-500 italic">{{ __('Direct Web User') }}</span>
                                 @endif
                             </td>
 
-                            {{-- 4. Category / Purpose (Left Align Textual) --}}
+                            {{-- 5. Category / Purpose (Left Align Textual) --}}
                             <td class="text-left font-medium text-slate-600 whitespace-nowrap text-xs">
                                 {{ $trx->purpose_label }}
                             </td>
 
-                            {{-- 5. Gross Amount (Right Align - Accounting Standard) --}}
+                            {{-- 6. Gross Amount (Right Align - Accounting Standard) --}}
                             <td class="text-right font-mono font-bold text-slate-900 whitespace-nowrap text-xs">
                                 @currency($trx->amount)
                             </td>
 
-                            {{-- 6. Net Settled (Right Align - Accounting Standard) --}}
+                            {{-- 7. Net Settled (Right Align - Accounting Standard) --}}
                             <td class="text-right font-mono font-semibold text-emerald-700 whitespace-nowrap text-xs">
                                 @currency($trx->net_amount ?: $trx->amount)
                             </td>
 
-                            {{-- 7. Status Badge (Center Align) --}}
+                            {{-- 8. Status Badge (Center Align) --}}
                             <td class="text-center whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border {{ $trx->status_badge['class'] }}">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $trx->status_badge['class'] }}">
                                     <i class="fas {{ $trx->status_badge['icon'] }} text-[9px]"></i>
                                     <span>{{ $trx->status_badge['label'] }}</span>
                                 </span>
                             </td>
 
-                            {{-- 8. Date & Time (Center Align) --}}
+                            {{-- 9. Date & Time (Center Align) --}}
                             <td class="text-center font-mono text-slate-700 text-xs whitespace-nowrap">
-                                {{ $trx->created_at->translatedFormat('d M Y, h:i A') }}
+                                {{ $trx->created_at->translatedFormat('d M y, h:i A') }}
                             </td>
 
-                            {{-- 9. Action 3-Dot Button (Center Align) --}}
+                            {{-- 10. Action 3-Dot Button (Center Align) --}}
                             <td class="text-center whitespace-nowrap no-sort">
-                                <button type="button" 
-                                        @click.stop="toggleMenu({{ $trx->toJson() }}, $event)" 
+                                <button type="button"
+                                        @click.stop="toggleMenu({{ $trx->toJson() }}, $event)"
                                         class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-slate-900 flex items-center justify-center transition cursor-pointer mx-auto"
                                         title="{{ __('Transaction Actions') }}">
                                     <i class="fas fa-ellipsis-v text-[11px]"></i>
@@ -275,9 +278,9 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="text-center py-10 text-slate-400">
+                            <td colspan="11" class="text-center py-8 text-slate-400">
                                 <div class="max-w-xs mx-auto space-y-2">
-                                    <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
+                                    <div class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto text-base shadow-2xs">
                                         <i class="fas fa-receipt text-slate-400"></i>
                                     </div>
                                     <div class="space-y-0.5">
@@ -294,11 +297,11 @@
 
         {{-- Table Pagination --}}
         @if($transactions->hasPages())
-            <div class="px-3 py-2 border-t border-slate-200 bg-slate-50/60 flex items-center justify-between">
-                <div class="text-[11px] text-slate-500">
+            <div class="px-3 py-2 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="text-[11px] text-slate-500 text-center sm:text-left">
                     {{ __('Showing :from to :to of :total transactions', ['from' => $transactions->firstItem() ?? 0, 'to' => $transactions->lastItem() ?? 0, 'total' => $transactions->total()]) }}
                 </div>
-                <div>
+                <div class="flex justify-center sm:justify-end flex-wrap">
                     {{ $transactions->links() }}
                 </div>
             </div>
@@ -844,7 +847,7 @@
             },
 
             formatCurrency(amount) {
-                const sym = @json($currencySymbol ?? 'à§³');
+                const sym = @json($currencySymbol ?? '৳');
                 return sym + ' ' + this.formatNumber(amount);
             }
         };

@@ -524,6 +524,18 @@ class PublicOnlinePaymentController extends Controller
             });
         }
 
+        $gatewayPayload = is_array($exec['data'] ?? null) ? $exec['data'] : null;
+        $payerAccount = null;
+        if ($gatewayPayload) {
+            foreach (['customerMsisdn', 'payerAccount', 'payerReference'] as $payerKey) {
+                $candidate = trim((string) ($gatewayPayload[$payerKey] ?? ''));
+                if ($candidate !== '') {
+                    $payerAccount = $candidate;
+                    break;
+                }
+            }
+        }
+
         $settled = $paymentService->settleOnlinePayment(
             tenant: $tenant,
             invoiceId: $invoiceId,
@@ -541,6 +553,8 @@ class PublicOnlinePaymentController extends Controller
 
                 return false;
             },
+            payerAccount: $payerAccount,
+            gatewayPayload: $gatewayPayload,
         );
 
         if ($settled['payment']) {
