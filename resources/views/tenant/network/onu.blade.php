@@ -354,9 +354,6 @@
             <table class="saas-table">
                 <thead>
                     <tr>
-                        <th class="w-10 text-center font-semibold no-sort">
-                            <input type="checkbox" x-show="canDelete" @change="toggleAllVisible()" :checked="allVisibleSelected" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
-                        </th>
                         <th class="w-10 text-center font-semibold">#</th>
                         <th class="text-center font-semibold">{{ __('Client / ONU Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Area') }}</th>
@@ -429,11 +426,6 @@
                             ];
                         @endphp
                         <tr>
-                            <td class="text-center whitespace-nowrap">
-                                @if($onu->status !== 'online')
-                                    <input type="checkbox" x-show="canDelete" value="{{ $onu->id }}" x-model="selectedIds" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
-                                @endif
-                            </td>
                             <!-- 1. Serial # (Center Align) -->
                             <td class="text-center font-mono text-slate-400 whitespace-nowrap">
                                 {{ $onus->firstItem() + $index }}
@@ -615,7 +607,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="15" class="py-10 text-center">
+                            <td colspan="14" class="py-10 text-center">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100 shadow-xs">
                                         <i class="fas fa-satellite-dish"></i>
