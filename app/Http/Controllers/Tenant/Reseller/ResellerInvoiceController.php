@@ -69,9 +69,21 @@ class ResellerInvoiceController extends Controller
 
         $activeGateways = collect();
         if (class_exists(\App\Models\PaymentGateway::class)) {
-            $activeGateways = \App\Models\PaymentGateway::where('is_active', true)
-                ->orderBy('sort_order', 'asc')
-                ->get();
+            $activeGateways = \App\Models\PaymentGateway::orderBy('sort_order', 'asc')
+                ->get()
+                ->filter(function ($gw) use ($tenant): bool {
+                    $slug = strtolower(trim((string) $gw->slug));
+                    $enabled = \App\Models\Setting::get("{$slug}_enabled", null, $tenant->id);
+                    if ($enabled === null && $slug === 'card') {
+                        $enabled = \App\Models\Setting::get('sslcommerz_enabled', null, $tenant->id);
+                    }
+                    if ($enabled === null) {
+                        return (bool) $gw->is_active;
+                    }
+
+                    return filter_var($enabled, FILTER_VALIDATE_BOOLEAN);
+                })
+                ->values();
         }
 
         return view('tenant.resellers.subscriptions.renew', compact(
@@ -119,6 +131,24 @@ class ResellerInvoiceController extends Controller
         }
 
         $gatewaySlug = strtolower(trim($validated['gateway']));
+        $enabledSetting = \App\Models\Setting::get("{$gatewaySlug}_enabled", null, $tenant->id);
+        if ($enabledSetting === null && $gatewaySlug === 'card') {
+            $enabledSetting = \App\Models\Setting::get('sslcommerz_enabled', null, $tenant->id);
+        }
+        $gwRecord = class_exists(\App\Models\PaymentGateway::class)
+            ? \App\Models\PaymentGateway::where('slug', $gatewaySlug)->first()
+            : null;
+        $isGatewayEnabled = $enabledSetting !== null
+            ? filter_var($enabledSetting, FILTER_VALIDATE_BOOLEAN)
+            : (bool) ($gwRecord?->is_active ?? false);
+
+        if (!$isGatewayEnabled) {
+            return response()->json([
+                'success' => false,
+                'message' => __(':gateway payment gateway is currently disabled.', ['gateway' => strtoupper($gatewaySlug)]),
+            ], 422);
+        }
+
         $dueAmount = round((float) $invoice->due_amount, 2);
         $walletBalance = max(0, round((float) $reseller->wallet_balance, 2));
         $walletToUse = round(min($walletBalance, $dueAmount), 2);

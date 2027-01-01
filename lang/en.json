@@ -8836,5 +8836,6 @@
     "Pay Online": "Pay Online",
     "No online payment gateway is currently active. Please recharge your wallet or contact the ISP administrator.": "No online payment gateway is currently active. Please recharge your wallet or contact the ISP administrator.",
     "Your wallet balance covers the full invoice amount. Please use Pay & Renew from Wallet.": "Your wallet balance covers the full invoice amount. Please use Pay & Renew from Wallet.",
-    "Online payment was received, but the remaining invoice balance is still unpaid. Please complete the renewal.": "Online payment was received, but the remaining invoice balance is still unpaid. Please complete the renewal."
+    "Online payment was received, but the remaining invoice balance is still unpaid. Please complete the renewal.": "Online payment was received, but the remaining invoice balance is still unpaid. Please complete the renewal.",
+    ":gateway payment gateway is currently disabled.": ":gateway payment gateway is currently disabled."
 }

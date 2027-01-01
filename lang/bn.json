@@ -8848,5 +8848,6 @@
     "Pay Online": "অনলাইনে পরিশোধ করুন",
     "No online payment gateway is currently active. Please recharge your wallet or contact the ISP administrator.": "বর্তমানে কোনো অনলাইন পেমেন্ট গেটওয়ে সক্রিয় নেই। অনুগ্রহ করে ওয়ালেট রিচার্জ করুন অথবা ISP অ্যাডমিনের সাথে যোগাযোগ করুন।",
     "Your wallet balance covers the full invoice amount. Please use Pay & Renew from Wallet.": "আপনার ওয়ালেট ব্যালেন্সেই সম্পূর্ণ ইনভয়েস পরিশোধ করা যাবে। অনুগ্রহ করে ওয়ালেট থেকে রিনিউ অপশন ব্যবহার করুন।",
-    "Online payment was received, but the remaining invoice balance is still unpaid. Please complete the renewal.": "অনলাইন পেমেন্ট পাওয়া গেছে, কিন্তু ইনভয়েসের বাকি অংশ এখনো অপরিশোধিত রয়েছে। অনুগ্রহ করে রিনিউ সম্পন্ন করুন।"
+    "Online payment was received, but the remaining invoice balance is still unpaid. Please complete the renewal.": "অনলাইন পেমেন্ট পাওয়া গেছে, কিন্তু ইনভয়েসের বাকি অংশ এখনো অপরিশোধিত রয়েছে। অনুগ্রহ করে রিনিউ সম্পন্ন করুন।",
+    ":gateway payment gateway is currently disabled.": ":gateway পেমেন্ট গেটওয়ে বর্তমানে নিষ্ক্রিয় রয়েছে।"
 }
