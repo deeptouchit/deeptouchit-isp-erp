@@ -158,58 +158,29 @@ class IspCustomerAutomationService
             ->with(['package', 'reseller'])
             ->get();
 
+        $expiryBilling = app(\App\Services\Billing\ExpiryBillingService::class);
+        $billingDate = \Carbon\CarbonImmutable::parse($today->toDateString(), $tenant->timezone ?: config('app.timezone'));
+
         foreach ($upcomingSubscribers as $customer) {
             try {
-                $created = DB::transaction(function () use ($tenant, $customer, $today, $leadDays): bool {
+                $createdInvoice = DB::transaction(function () use ($tenant, $customer, $billingDate, $expiryBilling): ?TenantCustomerInvoice {
                     Tenant::whereKey($tenant->id)->lockForUpdate()->firstOrFail();
                     $lockedCustomer = TenantCustomer::where('tenant_id', $tenant->id)
                         ->whereKey($customer->id)->lockForUpdate()->with('package')->firstOrFail();
-                    $customerTargetExpiry = Carbon::parse($lockedCustomer->expiry_date);
-                    $cycleMonth = $customerTargetExpiry->format('Y-m');
-                    $cycleKey = 'expiry:' . $customerTargetExpiry->toDateString();
-                    $monthlyBill = (float) ($lockedCustomer->monthly_bill ?? 0);
-                    if ($monthlyBill <= 0) {
-                        return false;
-                    }
 
-                    if (TenantCustomerInvoice::where('tenant_id', $tenant->id)
-                        ->where('customer_id', $lockedCustomer->id)
-                        ->where('cycle_key', $cycleKey)->exists()) {
-                        return false;
+                    $invoice = $expiryBilling->generateForCustomer($tenant, (int) $lockedCustomer->id, $billingDate);
+                    if (! $invoice) {
+                        return null;
                     }
-
-                    $invoiceNo = TenantCustomerInvoice::generateInvoiceNo($tenant->id, $cycleMonth);
-                    TenantCustomerInvoice::create([
-                        'tenant_id' => $tenant->id,
-                        'reseller_id' => $lockedCustomer->reseller_id,
-                        'customer_id' => $lockedCustomer->id,
-                        'invoice_no' => $invoiceNo,
-                        'billing_month' => $cycleMonth,
-                        'cycle_key' => $cycleKey,
-                        'package_id' => $lockedCustomer->package_id,
-                        'package_name' => $lockedCustomer->package_display_name ?: ($lockedCustomer->package?->name ?? 'Internet Package'),
-                        'amount' => $monthlyBill,
-                        'discount' => 0.00,
-                        'vat_tax' => 0.00,
-                        'total_payable' => $monthlyBill,
-                        'total_amount' => $monthlyBill,
-                        'paid_amount' => 0.00,
-                        'due_amount' => $monthlyBill,
-                        'issue_date' => $today->toDateString(),
-                        'due_date' => $customerTargetExpiry->toDateString(),
-                        'status' => 'unpaid',
-                        'auto_generated' => true,
-                        'notes' => "Auto-generated {$leadDays}-day cycle subscription bill for {$cycleMonth}.",
-                        'created_by' => null,
-                    ]);
 
                     // Update customer due amount
-                    $lockedCustomer->due_amount = (float) ($lockedCustomer->due_amount ?? 0) + $monthlyBill;
+                    $lockedCustomer->due_amount = (float) ($lockedCustomer->due_amount ?? 0) + (float) $invoice->total_payable;
                     $lockedCustomer->save();
-                    return true;
+
+                    return $invoice;
                 });
 
-                if ($created) {
+                if ($createdInvoice) {
                     $lastRadiusError = null;
                     for ($attempt = 1; $attempt <= 2; $attempt++) {
                         try {
@@ -230,11 +201,7 @@ class IspCustomerAutomationService
                     }
 
                     if ($settings->auto_send_bill_sms && !empty($customer->phone)) {
-                        $generatedInvoiceId = TenantCustomerInvoice::where('tenant_id', $tenant->id)
-                            ->where('customer_id', $customer->id)
-                            ->where('cycle_key', 'expiry:' . Carbon::parse($customer->expiry_date)->toDateString())
-                            ->latest('id')
-                            ->value('id');
+                        $generatedInvoiceId = $createdInvoice->id;
                         SendNotificationSmsJob::dispatch(
                             (int) $tenant->id,
                             (int) $customer->id,
