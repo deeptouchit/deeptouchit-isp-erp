@@ -35,73 +35,81 @@
                 </div>
             @endif
 
-            {{-- Unpaid Invoices --}}
+            {{-- Checkout Invoice Summary --}}
             @if($unpaidInvoices->isNotEmpty())
-                <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
-                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
-                            <i class="fas fa-file-invoice-dollar text-cyan-600"></i>
-                            {{ __('Due Invoices') }}
-                        </span>
-                        <span class="text-[11px] font-semibold text-slate-500">{{ $unpaidInvoices->count() }} {{ __('Pending') }}</span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="bg-slate-50/60 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                    <th class="px-4 py-2.5 whitespace-nowrap">{{ __('Invoice #') }}</th>
-                                    <th class="px-4 py-2.5 whitespace-nowrap text-center">{{ __('Month') }}</th>
-                                    <th class="px-4 py-2.5 whitespace-nowrap text-right">{{ __('Software & Hosting') }}</th>
-                                    <th class="px-4 py-2.5 whitespace-nowrap text-right">{{ __('SMS Charge') }}</th>
-                                    <th class="px-4 py-2.5 whitespace-nowrap text-right">{{ __('Service Charge') }}</th>
-                                    <th class="px-4 py-2.5 whitespace-nowrap text-right">{{ __('Total Due') }}</th>
-                                    <th class="px-4 py-2.5 whitespace-nowrap text-center">{{ __('Status') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                @foreach($unpaidInvoices as $inv)
-                                    @php
-                                        $monthLabel = $inv->billing_month
-                                            ? \Carbon\Carbon::parse($inv->billing_month)->format('M Y')
-                                            : __('Subscription');
-                                        $swCharge = (float) ($inv->software_hosting_charge ?? 0) > 0
-                                            ? (float) $inv->software_hosting_charge
-                                            : (float) $inv->amount;
-                                        $smsCharge = (float) ($inv->sms_charge ?? 0);
-                                        $svcCharge = (float) ($inv->service_charge ?? 0);
-                                    @endphp
-                                    <tr class="hover:bg-slate-50/70 transition">
-                                        <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                                            {{ $inv->invoice_no }}
-                                        </td>
-                                        <td class="px-4 py-3 text-center whitespace-nowrap">
-                                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">
-                                                {{ $monthLabel }}
-                                            </span>
-                                        </td>
-                                        <td class="px-4 py-3 text-right font-mono text-slate-700 whitespace-nowrap">
-                                            @currency($swCharge)
-                                        </td>
-                                        <td class="px-4 py-3 text-right font-mono text-slate-700 whitespace-nowrap">
-                                            @currency($smsCharge)
-                                        </td>
-                                        <td class="px-4 py-3 text-right font-mono text-slate-700 whitespace-nowrap">
-                                            @currency($svcCharge)
-                                        </td>
-                                        <td class="px-4 py-3 text-right font-mono font-bold text-rose-600 whitespace-nowrap">
-                                            @currency((float) $inv->due_amount)
-                                        </td>
-                                        <td class="px-4 py-3 text-center whitespace-nowrap">
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                                {{ __('Unpaid') }}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                <div class="space-y-3">
+                    @foreach($unpaidInvoices as $inv)
+                        @php
+                            $monthLabel = $inv->billing_month
+                                ? \Carbon\Carbon::parse($inv->billing_month)->format('F Y')
+                                : __('Subscription');
+                            $swCharge = (float) ($inv->software_hosting_charge ?? 0) > 0
+                                ? (float) $inv->software_hosting_charge
+                                : (float) $inv->amount;
+                            $smsCharge = (float) ($inv->sms_charge ?? 0);
+                            $svcCharge = (float) ($inv->service_charge ?? 0);
+                            $billedUsers = (int) ($inv->billed_users_count ?? 0);
+                            $billedSms = (int) ($inv->billed_sms_count ?? 0);
+                            $paidAmt = (float) ($inv->paid_amount ?? 0);
+                            $dueAmt = (float) $inv->due_amount;
+                            $dueDateLabel = $inv->due_date
+                                ? \Carbon\Carbon::parse($inv->due_date)->format('d M Y')
+                                : null;
+                        @endphp
+                        <div class="border border-slate-200 rounded-lg overflow-hidden bg-white">
+                            {{-- Invoice Card Header --}}
+                            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fas fa-file-invoice-dollar text-cyan-600 text-xs"></i>
+                                        <span class="font-mono text-xs font-bold text-slate-900">{{ $inv->invoice_no }}</span>
+                                    </div>
+                                    <p class="mt-0.5 text-[11px] text-slate-500">
+                                        {{ $monthLabel }}@if($dueDateLabel) &middot; {{ __('Due Date') }}: {{ $dueDateLabel }}@endif
+                                    </p>
+                                </div>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                    {{ __('Unpaid') }}
+                                </span>
+                            </div>
+
+                            {{-- Itemized Charges --}}
+                            <div class="divide-y divide-slate-100 text-xs">
+                                <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                                    <span class="text-slate-700">{{ __('Software & Hosting') }}</span>
+                                    <span class="font-mono font-semibold text-slate-900 whitespace-nowrap">@currency($swCharge)</span>
+                                </div>
+                                @if($smsCharge > 0 || $billedSms > 0)
+                                    <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                                        <span class="text-slate-700">
+                                            {{ __('SMS Charge') }}
+                                            @if($billedUsers > 0 || $billedSms > 0)
+                                                <span class="text-[11px] text-slate-400">({{ $billedUsers }} {{ __('Users') }}, {{ $billedSms }} SMS)</span>
+                                            @endif
+                                        </span>
+                                        <span class="font-mono font-semibold text-slate-900 whitespace-nowrap">@currency($smsCharge)</span>
+                                    </div>
+                                @endif
+                                @if($svcCharge > 0)
+                                    <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                                        <span class="text-slate-700">{{ __('Service Charge') }}</span>
+                                        <span class="font-mono font-semibold text-slate-900 whitespace-nowrap">@currency($svcCharge)</span>
+                                    </div>
+                                @endif
+                                @if($paidAmt > 0)
+                                    <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                                        <span class="text-slate-500">{{ __('Paid Amount') }}</span>
+                                        <span class="font-mono font-semibold text-emerald-600 whitespace-nowrap">-@currency($paidAmt)</span>
+                                    </div>
+                                @endif
+                                <div class="px-4 py-3 bg-slate-50/70 flex items-center justify-between gap-3">
+                                    <span class="text-xs font-bold text-slate-900">{{ __('Total Due') }}</span>
+                                    <span class="font-mono text-sm font-bold text-rose-600 whitespace-nowrap">@currency($dueAmt)</span>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             @else
                 <div class="p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
