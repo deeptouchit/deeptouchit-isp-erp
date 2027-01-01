@@ -3,6 +3,10 @@
 @section('title', __('Live Chat Auto-Reply'))
 
 @section('content')
+@php
+    $canManageAutoReply = (bool) ($autoReplyPermissions['canManage'] ?? false);
+    $canTestAutoReply = (bool) ($autoReplyPermissions['canTest'] ?? false);
+@endphp
 <div class="space-y-3" x-data="autoReplyManager()">
 
     {{-- Compact Page Header Card --}}
@@ -13,17 +17,19 @@
             </div>
             <h1 class="text-sm font-bold text-slate-800 truncate whitespace-nowrap">{{ __('Live Chat Auto-Reply') }}</h1>
         </div>
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+        <div class="grid {{ $canManageAutoReply ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5">
             <a href="{{ route('tenant.tickets.index') }}"
                class="h-[34px] px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-md border border-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap transition">
                 <i class="fas fa-headset text-[11px]"></i>
                 <span>{{ __('Support Tickets') }}</span>
             </a>
-            <button type="submit" form="autoReplyForm"
-                    class="h-[34px] px-4 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold rounded-md flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer">
-                <i class="fas fa-floppy-disk text-[11px]"></i>
-                <span>{{ __('Save Settings') }}</span>
-            </button>
+            @if($canManageAutoReply)
+                <button type="submit" form="autoReplyForm"
+                        class="h-[34px] px-4 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold rounded-md flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer">
+                    <i class="fas fa-floppy-disk text-[11px]"></i>
+                    <span>{{ __('Save Settings') }}</span>
+                </button>
+            @endif
         </div>
     </div>
 
@@ -288,11 +294,13 @@
                         <input type="text" x-model="sampleQuestion"
                                placeholder="{{ __('Sample question (e.g. নেট স্লো হলে কী করব?)') }}"
                                class="flex-1 h-[34px] rounded-md border border-slate-200 bg-slate-50 px-3 text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden">
-                        <button type="button" @click="testAi()" :disabled="testing"
-                                class="h-[34px] px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold rounded-md flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition">
-                            <i class="fas" :class="testing ? 'fa-spinner fa-spin' : 'fa-flask'"></i>
-                            <span x-text="testing ? @js(__('Testing...')) : @js(__('Test AI'))"></span>
-                        </button>
+                        @if($canTestAutoReply)
+                            <button type="button" @click="testAi()" :disabled="testing"
+                                    class="h-[34px] px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold rounded-md flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition">
+                                <i class="fas" :class="testing ? 'fa-spinner fa-spin' : 'fa-flask'"></i>
+                                <span x-text="testing ? @js(__('Testing...')) : @js(__('Test AI'))"></span>
+                            </button>
+                        @endif
                     </div>
                     <div x-show="testResult" x-cloak class="rounded-md border p-2.5 text-xs space-y-1.5"
                          :class="testOk ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-700'">

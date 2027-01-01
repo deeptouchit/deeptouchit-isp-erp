@@ -8750,5 +8750,10 @@
     "Manage payroll & salary profiles": "Manage payroll & salary profiles",
     "Disburse salary payments": "Disburse salary payments",
     "Delete payroll & advances": "Delete payroll & advances",
-    "Export payroll": "Export payroll"
+    "Export payroll": "Export payroll",
+    "Reseller accounts cannot access ISP Live Chat Auto-Reply settings.": "Reseller accounts cannot access ISP Live Chat Auto-Reply settings.",
+    "Access auto-reply menu": "Access auto-reply menu",
+    "View auto-reply settings": "View auto-reply settings",
+    "Manage auto-reply settings": "Manage auto-reply settings",
+    "Test AI auto-reply": "Test AI auto-reply"
 }

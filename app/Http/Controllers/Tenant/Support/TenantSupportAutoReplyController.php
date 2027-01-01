@@ -18,6 +18,8 @@ class TenantSupportAutoReplyController extends Controller
     protected function getTenant(): Tenant
     {
         $user = auth()->user();
+        abort_if($user?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP Live Chat Auto-Reply settings.'));
+
         $tenant = $user?->tenant;
         if (! $tenant && $user?->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
@@ -34,6 +36,16 @@ class TenantSupportAutoReplyController extends Controller
         return $tenant;
     }
 
+    protected function autoReplyPermissions(): array
+    {
+        $user = auth()->user();
+
+        return [
+            'canManage' => (bool) ($user && $user->hasPermission('support.auto_reply_manage')),
+            'canTest' => (bool) ($user && $user->hasPermission('support.auto_reply_test')),
+        ];
+    }
+
     public function index(): View
     {
         $tenant = $this->getTenant();
@@ -45,13 +57,15 @@ class TenantSupportAutoReplyController extends Controller
         $todayUsage = $setting->exists ? $setting->getTodayAiUsage() : 0;
 
         $keywordRules = is_array($setting->keyword_rules) ? array_values($setting->keyword_rules) : [];
+        $autoReplyPermissions = $this->autoReplyPermissions();
 
         return view('tenant.tickets.auto_reply', compact(
             'tenant',
             'setting',
             'hasApiKey',
             'todayUsage',
-            'keywordRules'
+            'keywordRules',
+            'autoReplyPermissions'
         ));
     }
 

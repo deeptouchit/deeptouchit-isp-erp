@@ -907,11 +907,14 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // 6. Live Chat Hybrid Auto-Reply (Welcome + Keywords + Gemini/Groq Free Tier)
-        Route::middleware('permission:support.tickets_manage,support.tickets_access')->group(function () {
+        Route::middleware('permission:support.auto_reply_access,support.auto_reply')->group(function () {
             Route::get('/auto-reply', [\App\Http\Controllers\Tenant\Support\TenantSupportAutoReplyController::class, 'index'])->name('auto-reply');
+        });
+        Route::middleware('permission:support.auto_reply_manage')->group(function () {
             Route::post('/auto-reply', [\App\Http\Controllers\Tenant\Support\TenantSupportAutoReplyController::class, 'update'])->name('auto-reply.update');
+        });
+        Route::middleware(['permission:support.auto_reply_test', 'throttle:10,1'])->group(function () {
             Route::post('/auto-reply/test', [\App\Http\Controllers\Tenant\Support\TenantSupportAutoReplyController::class, 'testAi'])
-                ->middleware('throttle:10,1')
                 ->name('auto-reply.test');
         });
     });

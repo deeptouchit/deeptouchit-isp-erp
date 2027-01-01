@@ -603,16 +603,17 @@ return [
         'icon'        => 'fas fa-headset',
         'color'       => 'blue',
         'active'      => ['tenant.tickets*', 'tenant.helpdesk*', 'tenant.support*'],
-        'permissions' => ['support.tickets_access', 'support.field_jobs_access', 'support.installations_access', 'support.escalations_access', 'support.sla_access'],
+        'permissions' => ['support.tickets_access', 'support.field_jobs_access', 'support.installations_access', 'support.escalations_access', 'support.sla_access', 'support.auto_reply_access'],
         'keywords'    => 'helpdesk support noc tickets ticketing complaints slow internet line disconnections fiber splicing onu replacement home visits field jobs new installation cable pulling reseller escalations sla performance analytics response resolution',
         'children'    => [
             [
                 'title'              => 'Live Chat Auto-Reply',
                 'route'              => 'tenant.tickets.auto-reply',
                 'active'             => ['tenant.tickets.auto-reply*'],
-                'permission'         => 'support.tickets_access',
+                'exclude_reseller'   => true,
+                'permission'         => 'support.auto_reply_access',
                 'keywords'           => 'live chat auto reply ai gemini groq keyword welcome bot support automation',
-                'matrix_permissions' => ['support.tickets_access', 'support.tickets_manage'],
+                'matrix_permissions' => ['support.auto_reply_access', 'support.auto_reply', 'support.auto_reply_manage', 'support.auto_reply_test'],
             ],
             [
                 'title'              => 'Support Tickets',

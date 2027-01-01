@@ -8762,5 +8762,10 @@
     "Manage payroll & salary profiles": "পেরোল ও বেতন প্রোফাইল পরিচালনা",
     "Disburse salary payments": "বেতন পরিশোধ করা",
     "Delete payroll & advances": "পেরোল ও অগ্রিম মুছে ফেলা",
-    "Export payroll": "পেরোল এক্সপোর্ট"
+    "Export payroll": "পেরোল এক্সপোর্ট",
+    "Reseller accounts cannot access ISP Live Chat Auto-Reply settings.": "রিসেলার অ্যাকাউন্ট থেকে ISP লাইভ চ্যাট অটো-রিপ্লাই সেটিংস অ্যাক্সেস করা যাবে না।",
+    "Access auto-reply menu": "অটো-রিপ্লাই মেনু অ্যাক্সেস",
+    "View auto-reply settings": "অটো-রিপ্লাই সেটিংস দেখা",
+    "Manage auto-reply settings": "অটো-রিপ্লাই সেটিংস পরিচালনা",
+    "Test AI auto-reply": "এআই অটো-রিপ্লাই টেস্ট"
 }
