@@ -8834,5 +8834,19 @@
     "Please select at least one package.": "অন্তত একটি প্যাকেজ নির্বাচন করুন।",
     "Please select at least one area / zone.": "অন্তত একটি এরিয়া / জোন নির্বাচন করুন।",
     "Please select at least one reseller / Direct HQ.": "অন্তত একটি রিসেলার / Direct HQ নির্বাচন করুন।",
-    "No active subscribers match the selected target.": "নির্বাচিত টার্গেটে কোনো সক্রিয় গ্রাহক পাওয়া যায়নি।"
+    "No active subscribers match the selected target.": "নির্বাচিত টার্গেটে কোনো সক্রিয় গ্রাহক পাওয়া যায়নি।",
+    "Renew from Wallet Balance": "ওয়ালেট ব্যালেন্স থেকে রিনিউ করুন",
+    "Your wallet has sufficient balance. The amount will be deducted only after you click the button below.": "আপনার ওয়ালেটে পর্যাপ্ত ব্যালেন্স রয়েছে। নিচের বাটনে ক্লিক করলেই কেবল টাকা কাটা হবে।",
+    "Invoice Due": "ইনভয়েস বকেয়া",
+    "Current Wallet": "বর্তমান ওয়ালেট",
+    "Remaining Balance": "অবশিষ্ট ব্যালেন্স",
+    "Pay & Renew from Wallet": "ওয়ালেট থেকে পরিশোধ ও রিনিউ করুন",
+    "Use from Wallet": "ওয়ালেট থেকে ব্যবহার",
+    "Online Payable": "অনলাইনে পরিশোধযোগ্য",
+    "Your wallet balance will be applied first. Pay only the remaining amount online:": "আপনার ওয়ালেট ব্যালেন্স আগে সমন্বয় করা হবে। কেবল বাকি টাকাটি অনলাইনে পরিশোধ করুন:",
+    "Select an online payment method and click Pay Now:": "একটি অনলাইন পেমেন্ট মেথড নির্বাচন করে পে করুন:",
+    "Pay Online": "অনলাইনে পরিশোধ করুন",
+    "No online payment gateway is currently active. Please recharge your wallet or contact the ISP administrator.": "বর্তমানে কোনো অনলাইন পেমেন্ট গেটওয়ে সক্রিয় নেই। অনুগ্রহ করে ওয়ালেট রিচার্জ করুন অথবা ISP অ্যাডমিনের সাথে যোগাযোগ করুন।",
+    "Your wallet balance covers the full invoice amount. Please use Pay & Renew from Wallet.": "আপনার ওয়ালেট ব্যালেন্সেই সম্পূর্ণ ইনভয়েস পরিশোধ করা যাবে। অনুগ্রহ করে ওয়ালেট থেকে রিনিউ অপশন ব্যবহার করুন।",
+    "Online payment was received, but the remaining invoice balance is still unpaid. Please complete the renewal.": "অনলাইন পেমেন্ট পাওয়া গেছে, কিন্তু ইনভয়েসের বাকি অংশ এখনো অপরিশোধিত রয়েছে। অনুগ্রহ করে রিনিউ সম্পন্ন করুন।"
 }

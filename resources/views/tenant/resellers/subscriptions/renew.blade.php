@@ -109,75 +109,134 @@
                 </div>
             @endif
 
-            {{-- Payment Method Selection (Wallet + Online Gateways) --}}
+            {{-- Payment Section --}}
             @php
                 $firstInv = $unpaidInvoices->first();
-                $availableWallet = (float) $reseller->wallet_balance + (float) $reseller->credit_limit;
-                $canPayWallet = $firstInv && $availableWallet >= (float) $firstInv->due_amount;
+                $invoiceDue = $firstInv ? round((float) $firstInv->due_amount, 2) : 0.0;
+                $walletBal = isset($walletBalance) ? (float) $walletBalance : max(0, round((float) $reseller->wallet_balance, 2));
+                $useFromWallet = round(min($walletBal, $invoiceDue), 2);
+                $onlinePay = round(max(0, $invoiceDue - $useFromWallet), 2);
+                $remainWallet = round(max(0, $walletBal - $useFromWallet), 2);
+                $fullWallet = $invoiceDue > 0 && $walletBal >= $invoiceDue;
+                $firstGw = $activeGateways->first();
             @endphp
-            <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/60">
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <h2 class="text-xs font-bold uppercase tracking-wide text-slate-700 flex items-center gap-1.5">
-                        <i class="fas fa-credit-card text-cyan-600"></i>
-                        {{ __('Payment Method') }}
-                    </h2>
-                </div>
-                <p class="text-xs text-slate-600 mb-2.5">{{ __('Select a payment method and click Pay Now:') }}</p>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="gateway-grid">
-                    {{-- Wallet Option --}}
-                    <button type="button"
-                            data-gateway-slug="wallet"
-                            data-gateway-name="{{ __('Wallet') }}"
-                            @if(!$canPayWallet) disabled title="{{ __('Insufficient wallet balance') }}" @endif
-                            onclick="selectGateway(this)"
-                            class="gateway-card relative p-2.5 rounded-lg border text-center flex flex-col items-center justify-center gap-1.5 transition {{ !$canPayWallet ? 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed' : ($activeGateways->isEmpty() ? 'border-cyan-500 ring-2 ring-cyan-500/20 bg-cyan-50/30 cursor-pointer' : 'border-slate-200 bg-white hover:bg-slate-50 cursor-pointer') }}">
-                        <span class="w-9 h-9 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+
+            @if($invoiceDue > 0 && $fullWallet)
+                {{-- Wallet-Only Renewal (Hide online gateways completely) --}}
+                <div class="border border-emerald-200 rounded-lg p-4 bg-emerald-50/50 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
                             <i class="fas fa-wallet text-sm"></i>
                         </span>
-                        <span class="block text-[11px] font-bold text-slate-800 leading-tight">{{ __('Wallet') }} (@currency((float) $reseller->wallet_balance))</span>
-                    </button>
+                        <div>
+                            <h2 class="text-xs font-bold uppercase tracking-wide text-emerald-800">{{ __('Renew from Wallet Balance') }}</h2>
+                            <p class="text-[11px] text-emerald-700">{{ __('Your wallet has sufficient balance. The amount will be deducted only after you click the button below.') }}</p>
+                        </div>
+                    </div>
 
-                    @foreach($activeGateways as $idx => $gw)
-                        @php
-                            $slug = strtolower((string) $gw->slug);
-                            $brandMap = [
-                                'bkash'  => ['bg' => 'bg-pink-50 border-pink-200 text-pink-600', 'icon' => 'fas fa-mobile-screen-button'],
-                                'nagad'  => ['bg' => 'bg-orange-50 border-orange-200 text-orange-600', 'icon' => 'fas fa-wallet'],
-                                'rocket' => ['bg' => 'bg-purple-50 border-purple-200 text-purple-600', 'icon' => 'fas fa-rocket'],
-                                'card'   => ['bg' => 'bg-blue-50 border-blue-200 text-blue-600', 'icon' => 'fas fa-credit-card'],
-                                'bank'   => ['bg' => 'bg-emerald-50 border-emerald-200 text-emerald-600', 'icon' => 'fas fa-building-columns'],
-                            ];
-                            $brand = $brandMap[$slug] ?? ['bg' => 'bg-cyan-50 border-cyan-200 text-cyan-600', 'icon' => 'fas fa-globe'];
-                            $logoUrl = $gw->logo_url ?? (!empty($gw->logo_path) ? asset('storage/' . ltrim($gw->logo_path, '/')) : null);
-                        @endphp
-                        <button type="button"
-                                data-gateway-slug="{{ $gw->slug }}"
-                                data-gateway-name="{{ $gw->name }}"
-                                onclick="selectGateway(this)"
-                                class="gateway-card relative p-2.5 rounded-lg border text-center flex flex-col items-center justify-center gap-1.5 transition cursor-pointer {{ $idx === 0 ? 'border-cyan-500 ring-2 ring-cyan-500/20 bg-cyan-50/30' : 'border-slate-200 bg-white hover:bg-slate-50' }}">
-                            <span class="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center shrink-0 overflow-hidden p-1">
-                                @if($logoUrl)
-                                    <img src="{{ $logoUrl }}" alt="{{ $gw->name }}" class="w-full h-full object-contain">
-                                @else
-                                    <i class="{{ $brand['icon'] }} text-sm {{ str_replace(['bg-', 'border-'], '', $brand['bg']) }}"></i>
-                                @endif
-                            </span>
-                            <span class="block text-[11px] font-bold text-slate-800 leading-tight line-clamp-1">{{ $gw->name }}</span>
-                        </button>
-                    @endforeach
-                </div>
+                    <div class="grid grid-cols-3 gap-2 text-xs">
+                        <div class="p-2.5 rounded-md bg-white border border-slate-200">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">{{ __('Invoice Due') }}</span>
+                            <span class="block mt-0.5 font-mono font-bold text-slate-900">@currency($invoiceDue)</span>
+                        </div>
+                        <div class="p-2.5 rounded-md bg-white border border-slate-200">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">{{ __('Current Wallet') }}</span>
+                            <span class="block mt-0.5 font-mono font-bold text-emerald-600">@currency($walletBal)</span>
+                        </div>
+                        <div class="p-2.5 rounded-md bg-white border border-slate-200">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">{{ __('Remaining Balance') }}</span>
+                            <span class="block mt-0.5 font-mono font-bold text-slate-900">@currency($remainWallet)</span>
+                        </div>
+                    </div>
 
-                @php $firstGw = $activeGateways->first(); @endphp
-                <div class="mt-4">
                     <button type="button"
-                            id="pay-now-btn"
-                            onclick="payOnlineNow()"
-                            class="w-full h-[40px] px-5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm">
-                        <i class="fas fa-lock text-[11px]"></i>
-                        <span id="pay-now-label">{{ __('Pay Now') }} ({{ $firstGw ? $firstGw->name : __('Wallet') }})</span>
+                            id="wallet-renew-btn"
+                            onclick="payWithWallet({{ $firstInv->id }}, '{{ $firstInv->invoice_no }}')"
+                            class="w-full h-[40px] px-5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm">
+                        <i class="fas fa-check-circle text-[11px]"></i>
+                        <span>{{ __('Pay & Renew from Wallet') }} (@currency($invoiceDue))</span>
                     </button>
                 </div>
-            </div>
+            @elseif($invoiceDue > 0)
+                {{-- Split Wallet + Online Payment --}}
+                <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/60 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wide text-slate-700 flex items-center gap-1.5">
+                            <i class="fas fa-credit-card text-cyan-600"></i>
+                            {{ __('Payment Method') }}
+                        </h2>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-xs">
+                        <div class="p-2.5 rounded-md bg-white border border-slate-200">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">{{ __('Invoice Due') }}</span>
+                            <span class="block mt-0.5 font-mono font-bold text-slate-900">@currency($invoiceDue)</span>
+                        </div>
+                        <div class="p-2.5 rounded-md bg-white border border-slate-200">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">{{ __('Use from Wallet') }}</span>
+                            <span class="block mt-0.5 font-mono font-bold text-emerald-600">@currency($useFromWallet)</span>
+                        </div>
+                        <div class="p-2.5 rounded-md bg-cyan-50/70 border border-cyan-200">
+                            <span class="block text-[10px] font-semibold uppercase text-cyan-700">{{ __('Online Payable') }}</span>
+                            <span class="block mt-0.5 font-mono font-bold text-cyan-800">@currency($onlinePay)</span>
+                        </div>
+                    </div>
+
+                    @if($activeGateways->isNotEmpty())
+                        <p class="text-xs text-slate-600">
+                            @if($useFromWallet > 0)
+                                {{ __('Your wallet balance will be applied first. Pay only the remaining amount online:') }}
+                            @else
+                                {{ __('Select an online payment method and click Pay Now:') }}
+                            @endif
+                        </p>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="gateway-grid">
+                            @foreach($activeGateways as $idx => $gw)
+                                @php
+                                    $slug = strtolower((string) $gw->slug);
+                                    $brandMap = [
+                                        'bkash'  => ['bg' => 'bg-pink-50 border-pink-200 text-pink-600', 'icon' => 'fas fa-mobile-screen-button'],
+                                        'nagad'  => ['bg' => 'bg-orange-50 border-orange-200 text-orange-600', 'icon' => 'fas fa-wallet'],
+                                        'rocket' => ['bg' => 'bg-purple-50 border-purple-200 text-purple-600', 'icon' => 'fas fa-rocket'],
+                                        'card'   => ['bg' => 'bg-blue-50 border-blue-200 text-blue-600', 'icon' => 'fas fa-credit-card'],
+                                        'bank'   => ['bg' => 'bg-emerald-50 border-emerald-200 text-emerald-600', 'icon' => 'fas fa-building-columns'],
+                                    ];
+                                    $brand = $brandMap[$slug] ?? ['bg' => 'bg-cyan-50 border-cyan-200 text-cyan-600', 'icon' => 'fas fa-globe'];
+                                    $logoUrl = $gw->logo_url ?? (!empty($gw->logo_path) ? asset('storage/' . ltrim($gw->logo_path, '/')) : null);
+                                @endphp
+                                <button type="button"
+                                        data-gateway-slug="{{ $gw->slug }}"
+                                        data-gateway-name="{{ $gw->name }}"
+                                        onclick="selectGateway(this)"
+                                        class="gateway-card relative p-2.5 rounded-lg border text-center flex flex-col items-center justify-center gap-1.5 transition cursor-pointer {{ $idx === 0 ? 'border-cyan-500 ring-2 ring-cyan-500/20 bg-cyan-50/30' : 'border-slate-200 bg-white hover:bg-slate-50' }}">
+                                    <span class="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center shrink-0 overflow-hidden p-1">
+                                        @if($logoUrl)
+                                            <img src="{{ $logoUrl }}" alt="{{ $gw->name }}" class="w-full h-full object-contain">
+                                        @else
+                                            <i class="{{ $brand['icon'] }} text-sm {{ str_replace(['bg-', 'border-'], '', $brand['bg']) }}"></i>
+                                        @endif
+                                    </span>
+                                    <span class="block text-[11px] font-bold text-slate-800 leading-tight line-clamp-1">{{ $gw->name }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+
+                        <div class="pt-1">
+                            <button type="button"
+                                    id="pay-now-btn"
+                                    onclick="payOnlineNow()"
+                                    class="w-full h-[40px] px-5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm">
+                                <i class="fas fa-lock text-[11px]"></i>
+                                <span id="pay-now-label">{{ __('Pay Online') }} ({{ $firstGw->name }}) — @currency($onlinePay)</span>
+                            </button>
+                        </div>
+                    @else
+                        <div class="p-3 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                            {{ __('No online payment gateway is currently active. Please recharge your wallet or contact the ISP administrator.') }}
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
 
         {{-- Footer --}}
@@ -195,6 +254,7 @@
 
     <script>
         let selectedGateway = @json($activeGateways->first() ? ['slug' => $activeGateways->first()->slug, 'name' => $activeGateways->first()->name] : null);
+        const onlinePayLabel = @json($tenant->currency_symbol ?? 'BDT') + ' ' + @json(number_format((float) ($onlinePay ?? 0), 2));
 
         function selectGateway(el) {
             document.querySelectorAll('.gateway-card').forEach(card => {
@@ -212,7 +272,7 @@
 
             const lbl = document.getElementById('pay-now-label');
             if (lbl) {
-                lbl.textContent = `{{ __('Pay Now') }} (${selectedGateway.name})`;
+                lbl.textContent = `{{ __('Pay Online') }} (${selectedGateway.name}) — ${onlinePayLabel}`;
             }
         }
 

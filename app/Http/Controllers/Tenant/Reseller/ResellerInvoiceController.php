@@ -60,9 +60,14 @@ class ResellerInvoiceController extends Controller
             return redirect()->route('tenant.dashboard');
         }
 
-        $totalDue = (float) $unpaidInvoices->sum('due_amount');
+        $totalDue = round((float) $unpaidInvoices->sum('due_amount'), 2);
+        $walletBalance = max(0, round((float) $reseller->wallet_balance, 2));
+        $walletUsable = round(min($walletBalance, $totalDue), 2);
+        $onlineShortfall = round(max(0, $totalDue - $walletUsable), 2);
+        $remainingWallet = round(max(0, $walletBalance - $walletUsable), 2);
+        $hasFullWallet = $totalDue > 0 && $walletBalance >= $totalDue;
 
-        $activeGateways = [];
+        $activeGateways = collect();
         if (class_exists(\App\Models\PaymentGateway::class)) {
             $activeGateways = \App\Models\PaymentGateway::where('is_active', true)
                 ->orderBy('sort_order', 'asc')
@@ -74,6 +79,11 @@ class ResellerInvoiceController extends Controller
             'tenant',
             'unpaidInvoices',
             'totalDue',
+            'walletBalance',
+            'walletUsable',
+            'onlineShortfall',
+            'remainingWallet',
+            'hasFullWallet',
             'activeGateways'
         ));
     }
@@ -110,12 +120,22 @@ class ResellerInvoiceController extends Controller
 
         $gatewaySlug = strtolower(trim($validated['gateway']));
         $dueAmount = round((float) $invoice->due_amount, 2);
+        $walletBalance = max(0, round((float) $reseller->wallet_balance, 2));
+        $walletToUse = round(min($walletBalance, $dueAmount), 2);
+        $onlinePayable = round(max(0, $dueAmount - $walletToUse), 2);
+
+        if ($onlinePayable <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Your wallet balance covers the full invoice amount. Please use Pay & Renew from Wallet.'),
+            ], 422);
+        }
 
         if ($gatewaySlug === 'bkash') {
             $callbackUrl = route('tenant.resellers.renew.bkash.callback');
             $result = \App\Services\Payment\BkashPaymentService::forTenant($tenant->id)
                 ->createResellerCheckoutSession(
-                    $dueAmount,
+                    $onlinePayable,
                     (string) $invoice->invoice_no,
                     $callbackUrl,
                     $tenant->id
@@ -128,7 +148,7 @@ class ResellerInvoiceController extends Controller
                     'payment_method' => 'reseller_invoice',
                     'gateway' => 'bkash',
                     'transaction_reference' => 'reseller-renew-bkash:' . $paymentId,
-                    'amount' => $dueAmount,
+                    'amount' => $onlinePayable,
                     'currency' => 'BDT',
                     'status' => 'pending',
                     'initiated_at' => now(),
@@ -136,6 +156,9 @@ class ResellerInvoiceController extends Controller
                         'reseller_id' => $reseller->id,
                         'invoice_id' => $invoice->id,
                         'payment_id' => $paymentId,
+                        'invoice_due' => $dueAmount,
+                        'wallet_to_use' => $walletToUse,
+                        'online_payable' => $onlinePayable,
                         'merchant_invoice' => $result['merchant_invoice'] ?? $invoice->invoice_no,
                         'created_by' => $authUser->id,
                     ],
@@ -190,39 +213,110 @@ class ResellerInvoiceController extends Controller
             return redirect()->route('tenant.resellers.renew')->with('error', $exec['message'] ?? __('bKash payment verification failed.'));
         }
 
-        DB::transaction(function () use ($tenant, $reseller, $session, $exec) {
-            $session->update([
+        $reactivated = false;
+        DB::transaction(function () use ($tenant, $reseller, $session, $exec, $authUser, &$reactivated) {
+            $lockedSession = \App\Models\PaymentTransaction::whereKey($session->id)->lockForUpdate()->first();
+            if (!$lockedSession || $lockedSession->status === 'successful') {
+                return;
+            }
+
+            $lockedReseller = TenantReseller::where('tenant_id', $tenant->id)
+                ->lockForUpdate()
+                ->findOrFail($reseller->id);
+
+            $lockedSession->update([
                 'status' => 'successful',
                 'completed_at' => now(),
-                'gateway_response' => array_merge($session->gateway_response ?? [], ['execute' => $exec]),
+                'gateway_response' => array_merge($lockedSession->gateway_response ?? [], ['execute' => $exec]),
             ]);
 
-            $invoiceId = (int) ($session->gateway_response['invoice_id'] ?? 0);
+            $invoiceId = (int) ($lockedSession->gateway_response['invoice_id'] ?? 0);
             $invoice = TenantResellerInvoice::where('tenant_id', $tenant->id)
-                ->where('reseller_id', $reseller->id)
+                ->where('reseller_id', $lockedReseller->id)
                 ->lockForUpdate()
                 ->find($invoiceId);
 
+            $onlinePaid = round((float) $lockedSession->amount, 2);
+            $walletToUse = max(0, round((float) ($lockedSession->gateway_response['wallet_to_use'] ?? 0), 2));
+            $walletDeducted = 0.00;
+            $invoiceSettled = false;
+
             if ($invoice && (float) $invoice->due_amount > 0) {
-                $paidNow = (float) $invoice->due_amount;
+                $invoiceDue = round((float) $invoice->due_amount, 2);
+
+                if ($walletToUse > 0) {
+                    $availableBalance = max(0, round((float) $lockedReseller->wallet_balance, 2));
+                    $maxWalletNeeded = max(0, round($invoiceDue - $onlinePaid, 2));
+                    $walletDeducted = round(min($walletToUse, $availableBalance, $maxWalletNeeded), 2);
+
+                    if ($walletDeducted > 0) {
+                        $balanceBefore = round((float) $lockedReseller->wallet_balance, 2);
+                        $balanceAfter = round($balanceBefore - $walletDeducted, 2);
+                        $lockedReseller->update(['wallet_balance' => $balanceAfter]);
+
+                        TenantResellerWalletTransaction::create([
+                            'tenant_id' => $tenant->id,
+                            'reseller_id' => $lockedReseller->id,
+                            'trx_id' => TenantResellerWalletTransaction::generateTrxId($tenant->id),
+                            'type' => 'DEBIT',
+                            'amount' => $walletDeducted,
+                            'balance_before' => $balanceBefore,
+                            'balance_after' => $balanceAfter,
+                            'payment_method' => 'PREPAID_WALLET',
+                            'reference_no' => $invoice->invoice_no,
+                            'reference_id' => $invoice->id,
+                            'reference_type' => TenantResellerInvoice::class,
+                            'description' => "Split renewal wallet deduction for Invoice #{$invoice->invoice_no} (Online paid: {$onlinePaid})",
+                            'created_by' => $authUser->id,
+                        ]);
+                    }
+                }
+
+                $totalApplied = round($onlinePaid + $walletDeducted, 2);
+                $newDue = round(max(0, $invoiceDue - $totalApplied), 2);
+                $invoiceSettled = $newDue <= 0.0;
+
                 $invoice->update([
-                    'paid_amount' => (float) $invoice->paid_amount + $paidNow,
-                    'due_amount' => 0.00,
-                    'payment_status' => 'PAID',
-                    'paid_at' => now(),
+                    'paid_amount' => round((float) $invoice->paid_amount + min($totalApplied, $invoiceDue), 2),
+                    'due_amount' => $newDue,
+                    'payment_status' => $invoiceSettled ? 'PAID' : 'PARTIAL',
+                    'payment_method' => $walletDeducted > 0 ? 'WALLET+BKASH' : 'BKASH',
+                    'paid_at' => $invoiceSettled ? now() : $invoice->paid_at,
                 ]);
             }
 
-            $baseDate = ($reseller->panel_expiry_date && $reseller->panel_expiry_date->isFuture())
-                ? $reseller->panel_expiry_date->copy()
-                : now();
+            if ($invoiceSettled) {
+                $reactivated = true;
+                $baseDate = ($lockedReseller->panel_expiry_date && $lockedReseller->panel_expiry_date->isFuture())
+                    ? $lockedReseller->panel_expiry_date->copy()
+                    : now();
 
-            $reseller->update([
-                'panel_billing_status' => 'ACTIVE',
-                'panel_expiry_date' => $baseDate->addMonth()->toDateString(),
-                'status' => 'active',
-            ]);
+                $lockedReseller->update([
+                    'panel_billing_status' => 'ACTIVE',
+                    'panel_expiry_date' => $baseDate->addMonth()->toDateString(),
+                    'status' => 'active',
+                ]);
+
+                \App\Models\TenantActivityLog::create([
+                    'tenant_id' => $tenant->id,
+                    'actor_type' => 'reseller',
+                    'actor_id' => $authUser->id,
+                    'actor_name' => $authUser->name,
+                    'event_type' => 'reseller.subscription.renewed_split_online',
+                    'description' => "Reseller {$lockedReseller->name} manually renewed panel invoice {$invoice->invoice_no} (Wallet: {$walletDeducted}, bKash: {$onlinePaid})",
+                    'metadata' => [
+                        'reseller_id' => $lockedReseller->id,
+                        'invoice_id' => $invoice->id,
+                        'wallet_deducted' => $walletDeducted,
+                        'online_paid' => $onlinePaid,
+                    ],
+                ]);
+            }
         });
+
+        if (!$reactivated) {
+            return redirect()->route('tenant.resellers.renew')->with('error', __('Online payment was received, but the remaining invoice balance is still unpaid. Please complete the renewal.'));
+        }
 
         return redirect()->route('tenant.dashboard')->with('success', __('Payment successful! Your reseller panel has been reactivated.'));
     }
@@ -759,6 +853,32 @@ class ResellerInvoiceController extends Controller
                 'payment_method' => 'PREPAID_WALLET',
                 'paid_at' => now(),
             ]);
+
+            if (strtoupper((string) $invoice->type) === 'PANEL_SOFTWARE_FEE') {
+                $baseDate = ($reseller->panel_expiry_date && $reseller->panel_expiry_date->isFuture())
+                    ? $reseller->panel_expiry_date->copy()
+                    : now();
+
+                $reseller->update([
+                    'panel_billing_status' => 'ACTIVE',
+                    'panel_expiry_date' => $baseDate->addMonth()->toDateString(),
+                    'status' => 'active',
+                ]);
+
+                \App\Models\TenantActivityLog::create([
+                    'tenant_id' => $tenant->id,
+                    'actor_type' => 'reseller',
+                    'actor_id' => $authUser->id,
+                    'actor_name' => $authUser->name,
+                    'event_type' => 'reseller.subscription.renewed_wallet',
+                    'description' => "Reseller {$reseller->name} manually renewed panel invoice {$invoice->invoice_no} from wallet ({$dueToPay})",
+                    'metadata' => [
+                        'reseller_id' => $reseller->id,
+                        'invoice_id' => $invoice->id,
+                        'wallet_deducted' => $dueToPay,
+                    ],
+                ]);
+            }
 
             DB::commit();
 

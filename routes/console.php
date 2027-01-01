@@ -108,7 +108,7 @@ Schedule::call(function () {
     }
 })->timezone(config('app.timezone', 'Asia/Dhaka'))->everyMinute()->name('resellers:generate-panel-invoices')->withoutOverlapping();
 
-// Enforce 1-day grace period and auto-expire overdue reseller panel licenses
+// Enforce 1-day grace period and auto-expire overdue reseller panel licenses (only when an unpaid invoice exists)
 Schedule::call(function () {
     $today = \Carbon\Carbon::today();
 
@@ -119,6 +119,21 @@ Schedule::call(function () {
                 $expiry = \Carbon\Carbon::parse($reseller->panel_expiry_date)->startOfDay();
                 $graceEnd = $expiry->copy()->addDay(); // 1-day grace period
                 $currentStatus = strtoupper((string) $reseller->panel_billing_status);
+
+                if ($today->lte($expiry)) {
+                    continue;
+                }
+
+                $hasUnpaidPanelInvoice = \App\Models\TenantResellerInvoice::where('tenant_id', $reseller->tenant_id)
+                    ->where('reseller_id', $reseller->id)
+                    ->where('type', 'PANEL_SOFTWARE_FEE')
+                    ->whereIn('payment_status', ['UNPAID', 'PARTIAL', 'PARTIALLY_PAID', 'DUE', 'OVERDUE', 'PENDING'])
+                    ->where('due_amount', '>', 0)
+                    ->exists();
+
+                if (!$hasUnpaidPanelInvoice) {
+                    continue;
+                }
 
                 if ($today->gt($graceEnd) && $currentStatus !== 'EXPIRED') {
                     $reseller->update(['panel_billing_status' => 'EXPIRED']);
