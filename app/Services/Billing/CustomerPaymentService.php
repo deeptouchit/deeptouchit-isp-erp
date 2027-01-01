@@ -244,12 +244,13 @@ class CustomerPaymentService
             );
 
             $customer->due_amount = $policyResult['new_due'];
-            if ($policyResult['new_expiry']) {
-                $customer->expiry_date = $policyResult['new_expiry'];
+            $resolvedExpiry = $this->ensureExpiryCoversPaidInvoicePeriod($policyResult['new_expiry'], $invoice);
+            if ($resolvedExpiry) {
+                $customer->expiry_date = $resolvedExpiry;
             }
 
             $reactivated = false;
-            if ($policyResult['can_reactivate'] && in_array($customer->status, ['due', 'expired', 'suspended'], true)) {
+            if (($policyResult['can_reactivate'] || ($customer->due_amount <= 0 && $resolvedExpiry && $resolvedExpiry->greaterThan($paidAt))) && in_array($customer->status, ['due', 'expired', 'suspended'], true)) {
                 $customer->status = 'active';
                 $customer->online_status = 'offline';
                 $reactivated = true;
@@ -1547,12 +1548,13 @@ class CustomerPaymentService
             );
 
             $customer->due_amount = $policyResult['new_due'];
-            if ($policyResult['new_expiry']) {
-                $customer->expiry_date = $policyResult['new_expiry'];
+            $resolvedExpiry = $this->ensureExpiryCoversPaidInvoicePeriod($policyResult['new_expiry'], $invoice);
+            if ($resolvedExpiry) {
+                $customer->expiry_date = $resolvedExpiry;
             }
 
             $reactivated = false;
-            if ($policyResult['can_reactivate'] && in_array($customer->status, ['due', 'expired', 'suspended'], true)) {
+            if (($policyResult['can_reactivate'] || ($customer->due_amount <= 0 && $resolvedExpiry && $resolvedExpiry->greaterThan($paidAt))) && in_array($customer->status, ['due', 'expired', 'suspended'], true)) {
                 $customer->status = 'active';
                 $customer->online_status = 'offline';
                 $reactivated = true;
@@ -1676,5 +1678,23 @@ class CustomerPaymentService
             'mikrotik_synced' => $mikrotikSynced,
             'radius_synced' => $radiusSynced,
         ];
+    }
+
+    /**
+     * Guarantee a fully paid invoice never leaves the customer's expiry date
+     * earlier than the invoice's billed service_period_end.
+     */
+    private function ensureExpiryCoversPaidInvoicePeriod(?Carbon $calculatedExpiry, TenantCustomerInvoice $invoice): ?Carbon
+    {
+        if ((float) ($invoice->due_amount ?? 0) > 0 || empty($invoice->service_period_end)) {
+            return $calculatedExpiry;
+        }
+
+        $periodEnd = Carbon::parse($invoice->service_period_end)->endOfDay();
+        if (! $calculatedExpiry || $periodEnd->greaterThan($calculatedExpiry)) {
+            return $periodEnd;
+        }
+
+        return $calculatedExpiry;
     }
 }
