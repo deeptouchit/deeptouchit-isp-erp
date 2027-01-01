@@ -44,14 +44,130 @@ class VsolDriver implements OltDriverContract
 
     public function parseDiagnostics(?string $html): array
     {
-        $result = []; if (!$html || !preg_match_all('/<tr>\s*<td[^>]*>EPON0\/(\d+):(\d+)<\/td>\s*<td[^>]*>[^<]*<\/td>\s*<td[^>]*>[^<]*<\/td>\s*<td[^>]*>([-\d.]+)<\/td>\s*<td[^>]*>([-\d.]+)<\/td>\s*<td[^>]*>([-\d.]+)<\/td>\s*<td[^>]*>([-\d.]+)<\/td>\s*<td[^>]*>([-\d.]+)<\/td>\s*<td[^>]*>([-\d.]+)<\/td>/is', $html, $rows, PREG_SET_ORDER)) return $result;
-        foreach ($rows as $row) { $last = count($row) - 1; $result["0/{$row[1]}:{$row[2]}"] = ['distance_m' => (int) $row[5], 'tx_power_dbm' => (float) $row[$last - 1], 'rx_power_dbm' => (float) $row[$last]]; } return $result;
+        $rows = $this->parseTableByHeaders($html);
+        $result = [];
+
+        foreach ($rows as $row) {
+            $rawId = $this->pickColumn($row, ['onu id', 'onuid']);
+            if (!$rawId || !preg_match('/EPON0\/(\d+):(\d+)/i', $rawId, $m)) {
+                continue;
+            }
+
+            $distanceRaw = $this->pickColumn($row, ['distance']);
+            $txPowerRaw = $this->pickColumn($row, ['tx power', 'txpower']);
+            $rxPowerRaw = $this->pickColumn($row, ['rx power', 'rxpower']);
+
+            $result["0/{$m[1]}:{$m[2]}"] = [
+                'distance_m' => $this->number($distanceRaw) !== null ? (int) round($this->number($distanceRaw)) : null,
+                'tx_power_dbm' => $this->number($txPowerRaw),
+                'rx_power_dbm' => $this->number($rxPowerRaw),
+            ];
+        }
+
+        return $result;
     }
 
     public function parseStatus(?string $html): array
     {
-        $result = []; if (!$html || !preg_match_all('/<tr>\s*<td[^>]*>EPON0\/(\d+):(\d+)<\/td>\s*<td[^>]*>(.*?)<\/td>\s*<td[^>]*>([^<]*)<\/td>\s*<td[^>]*>([^<]*)<\/td>\s*<td[^>]*>([^<]*)<\/td>/is', $html, $rows, PREG_SET_ORDER)) return $result;
-        foreach ($rows as $row) { $raw = strtolower(trim(strip_tags($row[3]))); $result["0/{$row[1]}:{$row[2]}"] = ['status' => str_contains($raw, 'online') || str_contains($raw, 'up') ? 'online' : 'offline', 'mac_address' => trim($row[4]), 'name' => trim($row[5]), 'distance_m' => is_numeric(str_replace('m', '', trim($row[6]))) ? (int) str_replace('m', '', trim($row[6])) : null]; } return $result;
+        $rows = $this->parseTableByHeaders($html);
+        $result = [];
+
+        foreach ($rows as $row) {
+            $rawId = $this->pickColumn($row, ['onu id', 'onuid']);
+            if (!$rawId || !preg_match('/EPON0\/(\d+):(\d+)/i', $rawId, $m)) {
+                continue;
+            }
+
+            $statusRaw = strtolower((string) $this->pickColumn($row, ['status']));
+            $macRaw = trim((string) $this->pickColumn($row, ['mac address', 'macaddress', 'mac']));
+            $descRaw = trim((string) $this->pickColumn($row, ['description', 'desc', 'name']));
+            $distanceRaw = $this->pickColumn($row, ['distance']);
+
+            $result["0/{$m[1]}:{$m[2]}"] = [
+                'status' => str_contains($statusRaw, 'online') || str_contains($statusRaw, 'up') ? 'online' : 'offline',
+                'mac_address' => $macRaw,
+                'name' => $descRaw,
+                'distance_m' => $this->number($distanceRaw) !== null ? (int) round($this->number($distanceRaw)) : null,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Dynamically parse HTML data tables by header labels so column reordering
+     * or firmware variations never shift distance/power values.
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function parseTableByHeaders(?string $html): array
+    {
+        if (!$html || !preg_match_all('/<table[^>]*>(.*?)<\/table>/is', $html, $tables)) {
+            return [];
+        }
+
+        foreach ($tables[1] as $tableHtml) {
+            if (!preg_match_all('/<tr[^>]*>(.*?)<\/tr>/is', $tableHtml, $trMatches)) {
+                continue;
+            }
+
+            $headers = [];
+            $parsedRows = [];
+
+            foreach ($trMatches[1] as $trHtml) {
+                if (!preg_match_all('/<(?:td|th)[^>]*>(.*?)<\/(?:td|th)>/is', $trHtml, $cellMatches)) {
+                    continue;
+                }
+
+                $cells = array_map(
+                    static fn (string $cell): string => trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($cell), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? ''),
+                    $cellMatches[1]
+                );
+
+                if (empty($headers)) {
+                    $joined = strtolower(implode(' ', $cells));
+                    if (str_contains($joined, 'onu id') && (str_contains($joined, 'distance') || str_contains($joined, 'rx power') || str_contains($joined, 'status'))) {
+                        $headers = array_map(static fn (string $h): string => strtolower($h), $cells);
+                    }
+                    continue;
+                }
+
+                if (count($cells) < 2) {
+                    continue;
+                }
+
+                $assoc = [];
+                foreach ($headers as $idx => $headerName) {
+                    if ($headerName !== '') {
+                        $assoc[$headerName] = $cells[$idx] ?? '';
+                    }
+                }
+                $parsedRows[] = $assoc;
+            }
+
+            if (!empty($parsedRows)) {
+                return $parsedRows;
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param array<string, string> $row
+     * @param array<int, string> $needles
+     */
+    private function pickColumn(array $row, array $needles): ?string
+    {
+        foreach ($needles as $needle) {
+            foreach ($row as $header => $value) {
+                if (str_contains($header, $needle)) {
+                    return $value;
+                }
+            }
+        }
+
+        return null;
     }
 
     public function buildSyncPlan(TenantOlt $olt, array $snapshot): array
@@ -69,7 +185,7 @@ class VsolDriver implements OltDriverContract
 
     public function persistSyncPlan(TenantOlt $olt, array $plan): array
     {
-        return DB::transaction(function () use ($olt, $plan) { $ids = []; foreach ($plan['onus'] as $payload) { $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]); $ids[] = $saved->id; } if ($ids) TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete(); $system = $plan['system'] ?? []; $olt->update(['status' => 'online', 'model' => $system['model'] ?? $olt->model, 'serial_number' => $system['serial_number'] ?? $olt->serial_number, 'mac_address' => $system['mac_address'] ?? $olt->mac_address, 'hardware_version' => $system['hardware_version'] ?? $olt->hardware_version, 'firmware_version' => $system['firmware_version'] ?? $olt->firmware_version, 'uptime' => $system['uptime'] ?? $olt->uptime, 'cpu_load' => $this->number($system['cpu_load'] ?? null) ?? $olt->cpu_load, 'memory_usage' => $this->number($system['memory_usage'] ?? null) ?? $olt->memory_usage, 'total_onus_count' => $plan['total_onus'], 'online_onus_count' => $plan['online_onus'], 'offline_onus_count' => $plan['offline_onus'], 'last_sync_at' => now(), 'last_error' => null]); TenantOltSyncRun::create(['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'operation_uuid' => (string) Str::uuid(), 'trigger' => 'manual', 'status' => 'completed', 'source' => $this->vendorKey(), 'inventory_complete' => true, 'onus_seen' => $plan['total_onus'], 'onus_online' => $plan['online_onus'], 'started_at' => now(), 'completed_at' => now()]); return ['success' => true, 'message' => __('ONU operation completed.'), 'total_onus' => $plan['total_onus'], 'online_onus' => $plan['online_onus'], 'offline_onus' => $plan['offline_onus'], 'synced_count' => count($ids)]; });
+        return DB::transaction(function () use ($olt, $plan) { $ids = []; foreach ($plan['onus'] as $payload) { $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null, 'last_seen_at' => $payload['status'] === 'online' ? now() : null]); $ids[] = $saved->id; } if ($ids) TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete(); $system = $plan['system'] ?? []; $olt->update(['status' => 'online', 'model' => $system['model'] ?? $olt->model, 'serial_number' => $system['serial_number'] ?? $olt->serial_number, 'mac_address' => $system['mac_address'] ?? $olt->mac_address, 'hardware_version' => $system['hardware_version'] ?? $olt->hardware_version, 'firmware_version' => $system['firmware_version'] ?? $olt->firmware_version, 'uptime' => $system['uptime'] ?? $olt->uptime, 'cpu_load' => $this->number($system['cpu_load'] ?? null) ?? $olt->cpu_load, 'memory_usage' => $this->number($system['memory_usage'] ?? null) ?? $olt->memory_usage, 'total_onus_count' => $plan['total_onus'], 'online_onus_count' => $plan['online_onus'], 'offline_onus_count' => $plan['offline_onus'], 'last_sync_at' => now(), 'last_error' => null]); TenantOltSyncRun::create(['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'operation_uuid' => (string) Str::uuid(), 'trigger' => 'manual', 'status' => 'completed', 'source' => $this->vendorKey(), 'inventory_complete' => true, 'onus_seen' => $plan['total_onus'], 'onus_online' => $plan['online_onus'], 'started_at' => now(), 'completed_at' => now()]); return ['success' => true, 'message' => __('ONU operation completed.'), 'total_onus' => $plan['total_onus'], 'online_onus' => $plan['online_onus'], 'offline_onus' => $plan['offline_onus'], 'synced_count' => count($ids)]; });
     }
 
     public function compareSyncSummary(array $legacy, array $parallel): array { $differences = []; foreach (['total_onus', 'online_onus', 'offline_onus', 'success'] as $field) if (($legacy[$field] ?? null) !== ($parallel[$field] ?? null)) $differences[$field] = ['legacy' => $legacy[$field] ?? null, 'parallel' => $parallel[$field] ?? null]; return ['matches' => $differences === [], 'differences' => $differences]; }
