@@ -51,7 +51,11 @@ class SyncTenantOnus implements ShouldQueue
             $failedDevices = [];
             $this->refreshActiveCallerIds($mikrotik);
             if (! $this->linkOnly) {
-                foreach (TenantOlt::where('tenant_id', $this->tenantId)->get() as $olt) {
+                $oltQuery = TenantOlt::where('tenant_id', $this->tenantId);
+                if ($this->oltId) {
+                    $oltQuery->whereKey($this->oltId);
+                }
+                foreach ($oltQuery->get() as $olt) {
                     try {
                         $result = $api->syncOlt($olt, 'bulk');
                         if (empty($result['success'])) {
@@ -78,6 +82,9 @@ class SyncTenantOnus implements ShouldQueue
             }
             $exit = Artisan::call('isp:auto-link-onus', array_filter(['--tenant' => $this->tenantId, '--olt' => $this->oltId]));
             $query = TenantOnu::where('tenant_id', $this->tenantId);
+            if ($this->oltId) {
+                $query->where('olt_id', $this->oltId);
+            }
             $this->status([
                 'state' => $failed || $exit ? 'partial' : 'completed',
                 'success' => ! $failed && ! $exit,

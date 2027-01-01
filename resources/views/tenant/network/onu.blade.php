@@ -1600,13 +1600,15 @@ function onuManager() {
             }
 
             try {
+                const selectedOltId = document.querySelector('select[name="olt_id"]')?.value || new URLSearchParams(window.location.search).get('olt_id') || '';
                 const response = await fetch('{{ route('tenant.network.onu.sync-all') }}', {
                     method: 'POST',
                     headers: {
                         'Accept': 'application/json',
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    }
+                    },
+                    body: JSON.stringify({ olt_id: selectedOltId || null })
                 });
                 let data = await response.json();
                 if (data.state === 'queued' || data.state === 'running') {
@@ -1749,6 +1751,7 @@ function onuManager() {
             }
 
             try {
+                const selectedOltId = document.querySelector('select[name="olt_id"]')?.value || new URLSearchParams(window.location.search).get('olt_id') || '';
                 const response = await fetch('{{ route('tenant.network.onu.auto-link') }}', {
                     method: 'POST',
                     headers: {
@@ -1756,7 +1759,7 @@ function onuManager() {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
-                    body: JSON.stringify({ olt_id: new URLSearchParams(window.location.search).get('olt_id') })
+                    body: JSON.stringify({ olt_id: selectedOltId || null })
                 });
                 let data = await response.json();
                 if (data.state === 'queued' || data.state === 'running') {

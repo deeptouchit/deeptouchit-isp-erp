@@ -232,7 +232,7 @@ class OnuController extends Controller
      */
     public function syncAll(Request $request)
     {
-        return $this->queueOperation(false);
+        return $this->queueOperation(false, $request->integer('olt_id') ?: null);
     }
 
     /**
