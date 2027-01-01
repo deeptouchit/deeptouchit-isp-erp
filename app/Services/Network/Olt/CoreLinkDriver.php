@@ -38,21 +38,77 @@ class CoreLinkDriver implements OltDriverContract
         return ['system' => $system, 'inventory' => $this->request($olt, 'get=onualllist&sysUnit=1')];
     }
 
-    private function systemInfoPage(string $ip, int $port): ?string { $response = Http::withoutVerifying()->timeout(10)->get("http://{$ip}:{$port}/m/system_info.htm"); return $response->successful() ? $response->body() : null; }
+    private function systemInfoPage(string $ip, int $port): ?string
+    {
+        try {
+            $response = Http::withoutVerifying()->timeout(5)->get("http://{$ip}:{$port}/m/system_info.htm");
+            return $response->successful() ? $response->body() : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
     private function parseSystemInfoPage(?string $html): array { $html = (string) $html; if (preg_match('/var\s+sysInfo\s*=\s*new\s+Array\((.*?)\);/is', $html, $match)) { $values = str_getcsv($match[1], ',', '"'); $uptime = null; if (isset($values[18], $values[19], $values[20], $values[21])) $uptime = trim($values[18]).' days '.trim($values[19]).' hours '.trim($values[20]).' minutes '.trim($values[21]).' seconds'; return ['model' => $values[3] ?? null, 'version' => $values[4] ?? null, 'hw_version' => $values[6] ?? null, 'sn' => $values[7] ?? null, 'sys_mac' => $values[8] ?? null, 'cpu' => $values[10] ?? null, 'memory' => $values[11] ?? null, 'uptime' => $uptime]; } return []; }
+
+    private function convertDistanceMeters(mixed $raw): ?int
+    {
+        if (!is_numeric($raw) || (float) $raw <= 0) return null;
+        $distance = (float) $raw * 1.6393;
+        return $distance > 157 ? (int) round($distance - 157) : 1;
+    }
 
     public function parseInventory(?string $body): array
     {
         $rows = []; if (!$body || !preg_match_all('/<item\s+onu="([^"]+)"/i', $body, $matches)) return $rows;
-        foreach ($matches[1] as $value) { $cols = array_map('trim', explode(',', $value)); $identity = $cols[0] ?? ''; $parts = explode(':', $identity); if (count($parts) < 2) continue; $rows[] = ['pon_port' => $parts[0], 'onu_id' => (int) $parts[1], 'mac_address' => $cols[2] ?? null, 'status' => strtolower($cols[3] ?? 'down') === 'up' ? 'online' : 'offline', 'distance_m' => isset($cols[10]) && is_numeric($cols[10]) ? (int) $cols[10] : null, 'tx_power_dbm' => isset($cols[14]) && is_numeric($cols[14]) ? (float) $cols[14] : null, 'rx_power_dbm' => isset($cols[15]) && is_numeric($cols[15]) ? (float) $cols[15] : null]; }
+        foreach ($matches[1] as $value) { $cols = array_map('trim', explode(',', $value)); $identity = $cols[0] ?? ''; $parts = explode(':', $identity); if (count($parts) < 2) continue; $rows[] = ['pon_port' => $parts[0], 'onu_id' => (int) $parts[1], 'mac_address' => $cols[2] ?? null, 'status' => strtolower($cols[3] ?? 'down') === 'up' ? 'online' : 'offline', 'distance_m' => $this->convertDistanceMeters($cols[10] ?? null), 'tx_power_dbm' => isset($cols[14]) && is_numeric($cols[14]) ? (float) $cols[14] : null, 'rx_power_dbm' => isset($cols[15]) && is_numeric($cols[15]) ? (float) $cols[15] : null]; }
         return $rows;
     }
 
     public function buildSyncPlan(TenantOlt $olt, array $snapshot): array
     {
-        $rows = $this->parseInventory($snapshot['inventory'] ?? null); $complete = ($snapshot['inventory'] ?? null) !== null; $onus = [];
-        foreach ($rows as $row) { $routerMac = null; $clean = preg_replace('/[^0-9]/', '', substr($row['pon_port'], strrpos($row['pon_port'], '/') ?: 0)); $pon = (int) $clean; $key = str_replace('/', '_', $row['pon_port']); $macBody = $this->request($olt, "get=onumaclist&sysUnit=1&ponport={$pon}&onuid={$key}"); if ($macBody && preg_match('/<item\s+mac="([0-9a-f:]{17})"/i', $macBody, $m)) $routerMac = strtoupper($m[1]); $onus[] = ['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'pon_port' => $row['pon_port'], 'onu_id' => $row['onu_id'], 'name' => "ONU {$row['pon_port']}:{$row['onu_id']}", 'mac_address' => $row['mac_address'], 'router_mac' => $routerMac, 'router_mac_source' => $routerMac ? 'olt_fdb' : 'not_observed', 'vendor' => 'CoreLink', 'model' => 'HA7302V', 'status' => $row['status'], 'running_state' => $row['status'] === 'online' ? 1 : 0, 'rx_power_dbm' => $row['rx_power_dbm'], 'tx_power_dbm' => $row['tx_power_dbm'], 'distance_m' => $row['distance_m']]; }
-        $online = count(array_filter($onus, fn ($o) => $o['status'] === 'online')); return ['success' => $complete, 'inventory_complete' => $complete, 'total_onus' => count($onus), 'online_onus' => $online, 'offline_onus' => count($onus) - $online, 'onus' => $onus, 'system' => $snapshot['system'] ?? []];
+        $rows = $this->parseInventory($snapshot['inventory'] ?? null);
+        $complete = ($snapshot['inventory'] ?? null) !== null;
+        $onus = [];
+        $now = now();
+        $oltModel = ($snapshot['system']['model'] ?? null) ?: ($olt->model ?: null);
+        foreach ($rows as $row) {
+            $routerMac = null;
+            $onuMac = strtoupper(str_replace('-', ':', trim((string) ($row['mac_address'] ?? ''))));
+            if ($row['status'] === 'online') {
+                $clean = preg_replace('/[^0-9]/', '', substr($row['pon_port'], strrpos($row['pon_port'], '/') ?: 0));
+                $pon = (int) $clean;
+                $onuKey = str_replace('/', '_', $row['pon_port']).':'.$row['onu_id'];
+                $macBody = $this->request($olt, "get=onumaclist&sysUnit=1&ponport={$pon}&onuid={$onuKey}");
+                if ($macBody && preg_match_all('/<item\s+mac="([0-9a-fA-F:]{17})"/i', $macBody, $m)) {
+                    foreach ($m[1] as $candidate) {
+                        $normalized = strtoupper($candidate);
+                        if ($onuMac !== '' && $normalized === $onuMac) continue;
+                        $routerMac = $normalized;
+                        break;
+                    }
+                }
+            }
+            $hasOptical = $row['rx_power_dbm'] !== null || $row['tx_power_dbm'] !== null || $row['distance_m'] !== null;
+            $onus[] = [
+                'tenant_id' => $olt->tenant_id,
+                'olt_id' => $olt->id,
+                'pon_port' => $row['pon_port'],
+                'onu_id' => $row['onu_id'],
+                'name' => "ONU {$row['pon_port']}:{$row['onu_id']}",
+                'mac_address' => $row['mac_address'],
+                'router_mac' => $routerMac,
+                'router_mac_source' => $routerMac ? 'olt_fdb' : 'not_observed',
+                'vendor' => $olt->vendor ?: 'CoreLink',
+                'model' => $oltModel,
+                'status' => $row['status'],
+                'running_state' => $row['status'] === 'online' ? 1 : 0,
+                'rx_power_dbm' => $row['rx_power_dbm'],
+                'tx_power_dbm' => $row['tx_power_dbm'],
+                'distance_m' => $row['distance_m'],
+                'optical_observed_at' => $hasOptical ? $now : null,
+            ];
+        }
+        $online = count(array_filter($onus, fn ($o) => $o['status'] === 'online'));
+        return ['success' => $complete, 'inventory_complete' => $complete, 'total_onus' => count($onus), 'online_onus' => $online, 'offline_onus' => count($onus) - $online, 'onus' => $onus, 'system' => $snapshot['system'] ?? []];
     }
 
     public function syncOnus(TenantOlt $olt): array { $plan = $this->buildSyncPlan($olt, $this->collectSnapshot($olt)); if (!$plan['success']) return ['success' => false, 'message' => __('CoreLink ONU inventory response was incomplete; existing inventory was preserved.'), 'synced_count' => 0]; return $this->persistSyncPlan($olt, $plan); }
@@ -60,8 +116,9 @@ class CoreLinkDriver implements OltDriverContract
     {
         return DB::transaction(function () use ($olt, $plan) {
             $ids = [];
+            $now = now();
             foreach ($plan['onus'] as $payload) {
-                $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]);
+                $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + ['control_flag' => 1, 'last_seen_at' => $payload['status'] === 'online' ? $now : null, 'last_online_at' => $payload['status'] === 'online' ? $now : null]);
                 $ids[] = $saved->id;
             }
             if ($ids) TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete();

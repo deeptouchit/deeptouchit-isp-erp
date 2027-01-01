@@ -1379,7 +1379,10 @@ class OltApiService
                     $curPon = $pParts[0] ?? '';
                     $curId = isset($pParts[1]) ? (int)$pParts[1] : 0;
                     if ($curId === $onuId && $curPon === $ponPort) {
-                        $distance = isset($cols[10]) && is_numeric($cols[10]) ? (int)$cols[10] : null;
+                        $rawDist = $cols[10] ?? null;
+                        $distance = is_numeric($rawDist) && (float) $rawDist > 0
+                            ? (((float) $rawDist * 1.6393) > 157 ? (int) round(((float) $rawDist * 1.6393) - 157) : 1)
+                            : null;
                         $txPower = isset($cols[14]) && is_numeric($cols[14]) ? (float)$cols[14] : null;
                         $rxPower = isset($cols[15]) && is_numeric($cols[15]) ? (float)$cols[15] : null;
 
