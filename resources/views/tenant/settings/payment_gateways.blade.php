@@ -120,32 +120,19 @@
         </div>
     </div>
 
-    {{-- 3. TOP-LEVEL VIEW SWITCHER (Gateways Table vs Logs) --}}
+    {{-- 3. PAYMENT GATEWAY REGISTRY --}}
     <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-        <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-3 pt-2 gap-2 overflow-x-auto">
-            <div class="flex items-center gap-1">
-                <button type="button"
-                        @click="activeView = 'gateways'"
-                        class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
-                        :class="activeView === 'gateways' ? 'bg-white text-cyan-700 border-cyan-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                    <i class="fas fa-table-list text-cyan-600 text-xs"></i>
-                    <span>{{ __('Payment Gateway Registry') }}</span>
-                    <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono">{{ $gatewayRegistry->count() }}</span>
-                </button>
-
-                <button type="button"
-                        @click="activeView = 'logs'"
-                        class="h-[36px] px-4 text-xs font-bold rounded-t-lg transition flex items-center gap-2 border-t-2 cursor-pointer whitespace-nowrap"
-                        :class="activeView === 'logs' ? 'bg-white text-blue-700 border-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900 border-transparent'">
-                    <i class="fas fa-list-check text-blue-600 text-xs"></i>
-                    <span>{{ __('Gateway Logs & Webhooks (:count)', ['count' => $logs->total()]) }}</span>
-                </button>
+        <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-3 py-2 gap-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-cyan-700 whitespace-nowrap">
+                <i class="fas fa-table-list text-cyan-600 text-xs"></i>
+                <span>{{ __('Payment Gateway Registry') }}</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono">{{ $gatewayRegistry->count() }}</span>
             </div>
         </div>
 
         <div class="p-3 sm:p-4 space-y-3">
-            {{-- VIEW 1: GATEWAY REGISTRY TABLE --}}
-            <div x-show="activeView === 'gateways'" class="space-y-3">
+            {{-- GATEWAY REGISTRY TABLE --}}
+            <div class="space-y-3">
                 {{-- Filter Toolbar --}}
                 <form method="GET" action="{{ route('tenant.settings.payment-gateways') }}" class="flex flex-col md:flex-row md:items-center gap-2 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/80">
                     <div class="relative flex-1 min-w-[200px]">
@@ -256,185 +243,8 @@
                 </div>
             </div>
 
-            <div x-show="activeView === 'logs'" x-cloak class="space-y-3">
-                
-                {{-- Search & Multi-Filter Bar --}}
-                <x-owner.filter-toolbar
-                    :action="route('tenant.settings.payment-gateways')"
-                    :reset-url="route('tenant.settings.payment-gateways', ['tab' => 'logs'])"
-                    :search-placeholder="__('Search by Txn ID, customer name, mobile...')"
-                    :show-per-page="false"
-                >
-                    <x-slot:primary>
-                        <input type="hidden" name="tab" value="logs">
-
-                        <div class="w-full md:w-44 flex-shrink-0">
-                            <select name="gateway" aria-label="{{ __('Gateway') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                                <option value="all">{{ __('All Gateways') }}</option>
-                                <option value="bkash" {{ $gatewayFilter === 'bkash' ? 'selected' : '' }}>{{ __('bKash PGW') }}</option>
-                                <option value="nagad" {{ $gatewayFilter === 'nagad' ? 'selected' : '' }}>{{ __('Nagad PGW') }}</option>
-                                <option value="bank" {{ $gatewayFilter === 'bank' ? 'selected' : '' }}>{{ __('Bank / QR') }}</option>
-                            </select>
-                        </div>
-
-                        <div class="w-full md:w-40 flex-shrink-0">
-                            <select name="status" aria-label="{{ __('Status') }}" class="h-[34px] w-full bg-slate-50 border border-slate-200 rounded-lg text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition cursor-pointer">
-                                <option value="all">{{ __('All Statuses') }}</option>
-                                <option value="SUCCESS" {{ $statusFilter === 'SUCCESS' ? 'selected' : '' }}>{{ __('Success') }}</option>
-                                <option value="PENDING" {{ $statusFilter === 'PENDING' ? 'selected' : '' }}>{{ __('Pending') }}</option>
-                                <option value="FAILED" {{ $statusFilter === 'FAILED' ? 'selected' : '' }}>{{ __('Failed') }}</option>
-                            </select>
-                        </div>
-                    </x-slot:primary>
-                </x-owner.filter-toolbar>
-
-                {{-- Master Compact Table (<table class="saas-table">) --}}
-                <div class="bg-white rounded-md border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="m-[3px] overflow-x-auto">
-                        <table class="saas-table">
-                            <thead>
-                                <tr>
-                                    <th class="w-10 text-center font-semibold">#</th>
-                                    <th class="w-36 text-center font-semibold">{{ __('Transaction #') }}</th>
-                                    <th class="w-28 text-center font-semibold">{{ __('Gateway') }}</th>
-                                    <th class="text-center font-semibold">{{ __('Customer / Reference') }}</th>
-                                    <th class="w-32 text-center font-semibold">{{ __('Amount') }}</th>
-                                    <th class="w-28 text-center font-semibold">{{ __('Status') }}</th>
-                                    <th class="w-36 text-center font-semibold">{{ __('Date & Time') }}</th>
-                                    <th class="w-16 text-center no-sort font-semibold">{{ __('Action') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($logs as $idx => $log)
-                                    <tr>
-                                        <td class="text-center font-mono text-slate-500">
-                                            {{ ($logs->currentPage() - 1) * $logs->perPage() + $idx + 1 }}
-                                        </td>
-                                        <td class="text-center font-mono font-bold text-cyan-700">
-                                            {{ $log->transaction_id ?? $log->gateway_trx_id ?? ('TXN-' . $log->id) }}
-                                        </td>
-                                        <td class="text-center">
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border {{ $log->gateway_badge['class'] ?? 'bg-slate-100 text-slate-700 border-slate-200' }} whitespace-nowrap">
-                                                <span>{{ $log->gateway_badge['label'] ?? ucfirst($log->gateway) }}</span>
-                                            </span>
-                                        </td>
-                                        <td class="text-left text-slate-800 text-xs font-medium">
-                                            {{ $log->customer?->name ?? __('Online Subscriber') }}
-                                        </td>
-                                        <td class="text-right font-mono font-bold text-emerald-600">
-                                            @currency($log->amount)
-                                        </td>
-                                        <td class="text-center">
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $log->status_badge['class'] ?? 'bg-emerald-50 text-emerald-700 border-emerald-200' }} whitespace-nowrap">
-                                                <span>{{ $log->status_badge['label'] ?? __($log->status) }}</span>
-                                            </span>
-                                        </td>
-                                        <td class="text-center font-mono text-slate-600 text-xs">
-                                            {{ $log->created_at ? $log->created_at->translatedFormat('d M Y, h:i A') : '—' }}
-                                        </td>
-                                        <td class="text-center">
-                                            <button type="button" 
-                                                    @click="viewTransactionDetails({{ json_encode($log) }})"
-                                                    class="h-[28px] px-2.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 rounded-md text-xs font-semibold border border-cyan-200 transition inline-flex items-center justify-center gap-1 mx-auto cursor-pointer">
-                                                <i class="fas fa-eye text-[10px]"></i>
-                                                <span>{{ __('View') }}</span>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="8" class="py-10 text-center text-slate-400 text-xs">
-                                            <div class="flex flex-col items-center justify-center">
-                                                <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-2">
-                                                    <i class="fas fa-receipt text-base"></i>
-                                                </div>
-                                                <span class="text-xs font-semibold text-slate-600">{{ __('No Gateway Transactions Found') }}</span>
-                                                <p class="text-[11px] text-slate-400 mt-1">{{ __('Online transactions processed via bKash, Nagad, and Bank QR will appear here.') }}</p>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-
-                    @if($logs->hasPages())
-                        <div class="p-3 border-t border-slate-200 bg-slate-50/50 flex items-center justify-between">
-                            <span class="text-xs text-slate-500 font-mono">
-                                {{ __('Showing :from to :to of :total entries', ['from' => $logs->firstItem(), 'to' => $logs->lastItem(), 'total' => $logs->total()]) }}
-                            </span>
-                            <div>
-                                {{ $logs->links() }}
-                            </div>
-                        </div>
-                    @endif
-                </div>
-
-            </div>
-
         </div>
 
-    </div>
-
-    {{-- MODAL: VIEW TRANSACTION DETAILS --}}
-    <div x-show="txDetailsModalOpen" 
-         x-cloak
-         class="bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 fixed inset-0 z-50">
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xl w-full max-w-lg overflow-hidden" @click.away="txDetailsModalOpen = false">
-            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
-                        <i class="fas fa-receipt"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-xs font-semibold text-slate-800">{{ __('Gateway Transaction Details') }}</h3>
-                        <span class="text-[10.5px] text-slate-500 font-normal font-mono" x-text="activeTx?.transaction_id || activeTx?.gateway_trx_id"></span>
-                    </div>
-                </div>
-                <button type="button" @click="txDetailsModalOpen = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer">
-                    <i class="fas fa-xmark text-xs"></i>
-                </button>
-            </div>
-
-            <div class="p-4 space-y-3 text-xs">
-                <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200/80">
-                    <div>
-                        <span class="text-[10px] uppercase font-bold text-slate-400 block">{{ __('Transaction ID') }}</span>
-                        <span class="font-mono font-bold text-slate-800 text-xs" x-text="activeTx?.transaction_id || activeTx?.gateway_trx_id || i18n.na"></span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] uppercase font-bold text-slate-400 block">{{ __('Gateway Status') }}</span>
-                        <span class="font-bold uppercase text-xs" :class="activeTx?.status === 'SUCCESS' ? 'text-emerald-600' : 'text-rose-600'" x-text="activeTx?.status_badge?.label || activeTx?.status"></span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] uppercase font-bold text-slate-400 block">{{ __('Amount') }}</span>
-                        <span class="font-mono font-bold text-emerald-600 text-sm" x-text="`${currencySymbol}${activeTx?.amount || '0.00'}`"></span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] uppercase font-bold text-slate-400 block">{{ __('Gateway Method') }}</span>
-                        <span class="font-bold uppercase text-slate-800 text-xs" x-text="activeTx?.gateway_badge?.label || activeTx?.gateway"></span>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{{ __('Customer / Reference') }}</label>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-slate-800 font-medium" x-text="activeTx?.customer?.name || i18n.onlineSubscriber"></div>
-                </div>
-
-                <template x-if="activeTx?.payload || activeTx?.gateway_response">
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{{ __('Raw Gateway Payload') }}</label>
-                        <pre class="p-3 bg-slate-900 text-cyan-300 rounded-lg font-mono text-[10.5px] overflow-x-auto max-h-40 leading-relaxed" x-text="formatJson(activeTx?.payload || activeTx?.gateway_response)"></pre>
-                    </div>
-                </template>
-            </div>
-
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end">
-                <button type="button" @click="txDetailsModalOpen = false" class="h-[34px] py-0 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-lg transition cursor-pointer">
-                    {{ __('Close') }}
-                </button>
-            </div>
-        </div>
     </div>
 
     {{-- 4. GLOBAL FLOATING 3-DOT ACTION DRAWER (Outside table, ip_pools pattern) --}}
@@ -849,7 +659,6 @@
 function paymentGatewayManager() {
     return {
         activeTab: '{{ $tab }}',
-        activeView: '{{ $tab === "logs" ? "logs" : "gateways" }}',
         actionMenuOpen: false,
         menuTop: 0,
         menuLeft: 0,
