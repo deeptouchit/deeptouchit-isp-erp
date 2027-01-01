@@ -121,6 +121,20 @@ final class ExpiryBillingService
                     'non_payable_at' => now(),
                 ]);
 
+            // Zero-paid automatic expiry-period invoices superseded by a new renewal.
+            TenantCustomerInvoice::where('tenant_id', $tenant->id)
+                ->where('customer_id', $customer->id)
+                ->where('auto_generated', true)
+                ->where('cycle_key', 'like', 'expiry-period:%')
+                ->where('paid_amount', '<=', 0)
+                ->whereIn('status', [InvoiceStatus::Unpaid->value, 'overdue', 'due'])
+                ->whereDate('service_period_end', '<', $period['start']->toDateString())
+                ->update([
+                    'status' => InvoiceStatus::NonPayable->value,
+                    'non_payable_reason' => 'Expired unused expiry-period invoice superseded by a new renewal period.',
+                    'non_payable_at' => now(),
+                ]);
+
             $amount = (float) $customer->monthly_bill;
             return TenantCustomerInvoice::create([
                 'tenant_id' => $tenant->id,
