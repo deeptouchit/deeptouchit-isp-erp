@@ -236,7 +236,7 @@ class TenantInventoryReportController extends Controller
                 'warranty_expiry' => null,
                 'status' => $normalizedStatus,
                 'notes' => null,
-                'edit_url' => route('tenant.network.routers'),
+                'edit_url' => route('tenant.network.mikrotik'),
             ]);
         }
 
@@ -268,7 +268,7 @@ class TenantInventoryReportController extends Controller
                 'warranty_expiry' => null,
                 'status' => $normalizedStatus,
                 'notes' => null,
-                'edit_url' => route('tenant.network.olts'),
+                'edit_url' => route('tenant.network.olt'),
             ]);
         }
 
