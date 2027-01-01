@@ -24,14 +24,33 @@ class TenantStaffPayrollController extends Controller
     private function getTenant(): Tenant
     {
         $user = Auth::user();
-        abort_if($user?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP staff payroll.'));
-
         $tenant = $user?->tenant;
         if (! $tenant && $user?->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
         }
 
         return $tenant ?? abort(403, __('No active tenant found.'));
+    }
+
+    private function activeResellerId(): ?int
+    {
+        $resellerId = Auth::user()?->reseller_id;
+
+        return $resellerId !== null ? (int) $resellerId : null;
+    }
+
+    private function scopeByUser($query, int $tenantId)
+    {
+        $resellerId = $this->activeResellerId();
+
+        return $query->whereHas('user', function ($uq) use ($tenantId, $resellerId): void {
+            $uq->where('tenant_id', $tenantId);
+            if ($resellerId !== null) {
+                $uq->where('reseller_id', $resellerId);
+            } else {
+                $uq->whereNull('reseller_id');
+            }
+        });
     }
 
     private function payrollPermissions(): array
@@ -49,9 +68,15 @@ class TenantStaffPayrollController extends Controller
 
     private function eligibleStaffQuery(int $tenantId)
     {
+        $resellerId = $this->activeResellerId();
+
         return User::query()
             ->where('tenant_id', $tenantId)
-            ->whereNull('reseller_id')
+            ->when(
+                $resellerId !== null,
+                fn ($q) => $q->where('reseller_id', $resellerId),
+                fn ($q) => $q->whereNull('reseller_id')
+            )
             ->where(function ($q): void {
                 $q->whereNull('role')->orWhereNotIn('role', ['owner', 'super_admin']);
             });
@@ -76,11 +101,11 @@ class TenantStaffPayrollController extends Controller
             ->orderBy('name')
             ->get(['id', 'staff_id', 'name', 'role', 'designation', 'phone', 'status']);
 
-        $profiles = TenantStaffSalaryProfile::where('tenant_id', $tenant->id)
+        $profiles = $this->scopeByUser(TenantStaffSalaryProfile::where('tenant_id', $tenant->id), $tenant->id)
             ->get()
             ->keyBy('user_id');
 
-        $pendingAdvancesByUser = TenantStaffAdvance::where('tenant_id', $tenant->id)
+        $pendingAdvancesByUser = $this->scopeByUser(TenantStaffAdvance::where('tenant_id', $tenant->id), $tenant->id)
             ->where('status', 'pending')
             ->selectRaw('user_id, SUM(GREATEST(0, amount - deducted_amount)) as total_advance')
             ->groupBy('user_id')
@@ -102,9 +127,12 @@ class TenantStaffPayrollController extends Controller
             })
             : collect();
 
-        $payrollQuery = TenantStaffPayroll::with(['user:id,staff_id,name,role,designation,phone', 'payer:id,name'])
-            ->where('tenant_id', $tenant->id)
-            ->where('salary_month', $selectedMonth);
+        $payrollQuery = $this->scopeByUser(
+            TenantStaffPayroll::with(['user:id,staff_id,name,role,designation,phone', 'payer:id,name'])
+                ->where('tenant_id', $tenant->id)
+                ->where('salary_month', $selectedMonth),
+            $tenant->id
+        );
 
         if (in_array($statusFilter, ['unpaid', 'partial', 'paid'], true)) {
             $payrollQuery->where('status', $statusFilter);
@@ -119,9 +147,11 @@ class TenantStaffPayrollController extends Controller
 
         $payrolls = $payrollQuery->orderBy('id', 'desc')->paginate($perPage)->withQueryString();
 
-        $allMonthPayrolls = TenantStaffPayroll::where('tenant_id', $tenant->id)
-            ->where('salary_month', $selectedMonth)
-            ->get();
+        $allMonthPayrolls = $this->scopeByUser(
+            TenantStaffPayroll::where('tenant_id', $tenant->id)
+                ->where('salary_month', $selectedMonth),
+            $tenant->id
+        )->get();
 
         $stats = [
             'staff_count' => $staffList->where('status', 'active')->count(),
@@ -129,13 +159,19 @@ class TenantStaffPayrollController extends Controller
             'total_paid' => (float) $allMonthPayrolls->sum('paid_amount'),
             'total_due' => (float) $allMonthPayrolls->sum('due_amount'),
             'total_advance_deducted' => (float) $allMonthPayrolls->sum('advance_deduction'),
-            'pending_advances' => (float) TenantStaffAdvance::where('tenant_id', $tenant->id)->where('status', 'pending')->selectRaw('SUM(GREATEST(0, amount - deducted_amount)) as total')->value('total'),
+            'pending_advances' => (float) $this->scopeByUser(
+                TenantStaffAdvance::where('tenant_id', $tenant->id)->where('status', 'pending'),
+                $tenant->id
+            )->selectRaw('SUM(GREATEST(0, amount - deducted_amount)) as total')->value('total'),
         ];
 
         $advanceSearch = trim((string) $request->input('adv_search', ''));
         $advanceStatus = strtolower((string) $request->input('adv_status', 'all'));
-        $advQuery = TenantStaffAdvance::with(['user:id,name,designation', 'creator:id,name'])
-            ->where('tenant_id', $tenant->id);
+        $advQuery = $this->scopeByUser(
+            TenantStaffAdvance::with(['user:id,name,designation', 'creator:id,name'])
+                ->where('tenant_id', $tenant->id),
+            $tenant->id
+        );
         if (in_array($advanceStatus, ['pending', 'deducted'], true)) {
             $advQuery->where('status', $advanceStatus);
         }
@@ -372,7 +408,7 @@ class TenantStaffPayrollController extends Controller
             'reason' => 'nullable|string|max:255',
         ]);
 
-        $advance = TenantStaffAdvance::where('tenant_id', $tenant->id)->findOrFail($id);
+        $advance = $this->scopeByUser(TenantStaffAdvance::where('tenant_id', $tenant->id), $tenant->id)->findOrFail($id);
         if ($advance->status === 'deducted' || (float) ($advance->deducted_amount ?? 0) > 0) {
             $err = __('Cannot edit an advance that has already been deducted from payroll.');
             return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
@@ -397,7 +433,7 @@ class TenantStaffPayrollController extends Controller
     public function destroyAdvance(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $tenant = $this->getTenant();
-        $advance = TenantStaffAdvance::where('tenant_id', $tenant->id)->findOrFail($id);
+        $advance = $this->scopeByUser(TenantStaffAdvance::where('tenant_id', $tenant->id), $tenant->id)->findOrFail($id);
         if ($advance->status === 'deducted' || (float) ($advance->deducted_amount ?? 0) > 0) {
             $err = __('Cannot delete an advance that has already been deducted from payroll.');
             return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
@@ -515,7 +551,7 @@ class TenantStaffPayrollController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
-        $payroll = TenantStaffPayroll::with('user')->where('tenant_id', $tenant->id)->findOrFail($id);
+        $payroll = $this->scopeByUser(TenantStaffPayroll::with('user')->where('tenant_id', $tenant->id), $tenant->id)->findOrFail($id);
 
         $basic = (float) $validated['basic_salary'];
         $allowance = (float) ($validated['allowance'] ?? 0);
@@ -557,7 +593,7 @@ class TenantStaffPayrollController extends Controller
     public function destroyPayroll(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $tenant = $this->getTenant();
-        $payroll = TenantStaffPayroll::where('tenant_id', $tenant->id)->findOrFail($id);
+        $payroll = $this->scopeByUser(TenantStaffPayroll::where('tenant_id', $tenant->id), $tenant->id)->findOrFail($id);
         if ((float) $payroll->paid_amount > 0) {
             $err = __('Cannot delete a payroll sheet that already has payments recorded.');
             return $request->wantsJson() ? response()->json(['success' => false, 'message' => $err], 422) : back()->with('error', $err);
@@ -595,10 +631,12 @@ class TenantStaffPayrollController extends Controller
 
         DB::beginTransaction();
         try {
-            $payroll = TenantStaffPayroll::with('user')
-                ->where('tenant_id', $tenant->id)
-                ->lockForUpdate()
-                ->findOrFail($id);
+            $payroll = $this->scopeByUser(
+                TenantStaffPayroll::with('user')
+                    ->where('tenant_id', $tenant->id)
+                    ->lockForUpdate(),
+                $tenant->id
+            )->findOrFail($id);
 
             $commissionBonus = isset($validated['commission_bonus']) ? (float) $validated['commission_bonus'] : (float) $payroll->commission_bonus;
             $otherDeduction = isset($validated['other_deduction']) ? (float) $validated['other_deduction'] : (float) $payroll->other_deduction;
@@ -676,9 +714,12 @@ class TenantStaffPayrollController extends Controller
         $statusFilter = strtolower((string) $request->input('status', 'all'));
         $search = trim((string) $request->input('search', ''));
 
-        $query = TenantStaffPayroll::with('user:id,staff_id,name,designation,phone')
-            ->where('tenant_id', $tenant->id)
-            ->where('salary_month', $selectedMonth);
+        $query = $this->scopeByUser(
+            TenantStaffPayroll::with('user:id,staff_id,name,designation,phone')
+                ->where('tenant_id', $tenant->id)
+                ->where('salary_month', $selectedMonth),
+            $tenant->id
+        );
 
         if (in_array($statusFilter, ['unpaid', 'partial', 'paid'], true)) {
             $query->where('status', $statusFilter);
@@ -740,9 +781,11 @@ class TenantStaffPayrollController extends Controller
     public function payslip(int $id): View
     {
         $tenant = $this->getTenant();
-        $payroll = TenantStaffPayroll::with(['user:id,staff_id,name,designation,role,phone,email', 'payer:id,name', 'payments.payer:id,name'])
-            ->where('tenant_id', $tenant->id)
-            ->findOrFail($id);
+        $payroll = $this->scopeByUser(
+            TenantStaffPayroll::with(['user:id,staff_id,name,designation,role,phone,email', 'payer:id,name', 'payments.payer:id,name'])
+                ->where('tenant_id', $tenant->id),
+            $tenant->id
+        )->findOrFail($id);
 
         return view('tenant.staff.payroll_payslip', compact('tenant', 'payroll'));
     }

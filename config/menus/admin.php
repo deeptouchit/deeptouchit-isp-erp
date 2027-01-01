@@ -337,7 +337,6 @@ return [
                 'title'              => 'Salary & Payroll',
                 'route'              => 'tenant.staff.payroll.index',
                 'active'             => ['tenant.staff.payroll*'],
-                'exclude_reseller'   => true,
                 'permission'         => 'staff.payroll_access',
                 'matrix_permissions' => ['staff.payroll_access', 'staff.payroll', 'staff.payroll_manage', 'staff.payroll_pay', 'staff.payroll_delete', 'staff.payroll_export'],
                 'keywords'           => 'salary payroll advance payslip staff payment hrm',
