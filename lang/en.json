@@ -8777,5 +8777,6 @@
     "Target": "Target",
     "This will connect directly to :name and:": "This will connect directly to :name and:",
     "Synchronizing :name...": "Synchronizing :name...",
-    "Connecting to :name, pulling optical telemetry & pairing client accounts...": "Connecting to :name, pulling optical telemetry & pairing client accounts..."
+    "Connecting to :name, pulling optical telemetry & pairing client accounts...": "Connecting to :name, pulling optical telemetry & pairing client accounts...",
+    "Click to zoom": "Click to zoom"
 }

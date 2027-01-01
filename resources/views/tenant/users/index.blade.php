@@ -180,7 +180,7 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
-                        <th class="w-12 text-center font-semibold no-sort">{{ __('Photo') }}</th>
+                        <th class="w-14 text-center font-semibold no-sort">{{ __('Photo') }}</th>
                         <th class="text-center font-semibold">{{ __('User Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Email / Login ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Phone') }}</th>
@@ -202,11 +202,16 @@
                             </td>
 
                             {{-- Photo (Center) --}}
-                            <td class="text-center whitespace-nowrap">
+                            <td class="text-center whitespace-nowrap py-1">
                                 @if(!empty($u->avatar_url))
-                                    <img src="{{ $u->avatar_url }}" alt="{{ $u->name }}" loading="lazy" class="w-6 h-6 rounded-full object-cover border border-slate-200 inline-block align-middle">
+                                    <button type="button"
+                                            @click="openPhotoPreview(@js($u->avatar_url), @js($u->name))"
+                                            class="inline-block align-middle cursor-zoom-in rounded-md overflow-hidden border border-slate-200 hover:border-cyan-500 transition shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-cyan-500/30"
+                                            title="{{ __('Click to zoom') }}">
+                                        <img src="{{ $u->avatar_url }}" alt="{{ $u->name }}" loading="lazy" class="w-8 h-8 object-cover block">
+                                    </button>
                                 @else
-                                    <span class="w-6 h-6 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-bold inline-flex items-center justify-center align-middle">{{ strtoupper(mb_substr($u->name, 0, 1)) }}</span>
+                                    <span class="w-8 h-8 rounded-md bg-slate-100 border border-slate-200 text-slate-500 text-xs font-bold inline-flex items-center justify-center align-middle">{{ strtoupper(mb_substr($u->name, 0, 1)) }}</span>
                                 @endif
                             </td>
 
@@ -611,6 +616,30 @@
         </div>
     </div>
 
+    {{-- Photo Zoom Preview Modal --}}
+    <div x-show="showPhotoModal" x-cloak
+         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+         @keydown.escape.window="showPhotoModal = false"
+         @click="showPhotoModal = false">
+        <div @click.stop
+             class="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden flex flex-col">
+            <div class="bg-slate-50/80 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-6 h-6 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-[11px] flex-shrink-0">
+                        <i class="fas fa-image"></i>
+                    </div>
+                    <h3 class="text-xs font-semibold text-slate-800 truncate" x-text="photoPreviewName"></h3>
+                </div>
+                <button type="button" @click="showPhotoModal = false" class="w-6 h-6 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+            <div class="p-3 bg-slate-100/70 flex items-center justify-center">
+                <img :src="photoPreviewUrl" :alt="photoPreviewName" class="max-h-[70vh] w-auto max-w-full rounded-md object-contain border border-slate-200 bg-white shadow-xs">
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -625,6 +654,16 @@
             showEditModal: false,
             showDetailsModal: false,
             showPasswordModal: false,
+            showPhotoModal: false,
+            photoPreviewUrl: '',
+            photoPreviewName: '',
+
+            openPhotoPreview(url, name) {
+                if (!url) return;
+                this.photoPreviewUrl = url;
+                this.photoPreviewName = name || '';
+                this.showPhotoModal = true;
+            },
 
             selectedUser: null,
             passwordUser: null,

@@ -8789,5 +8789,6 @@
     "Target": "টার্গেট",
     "This will connect directly to :name and:": "এটি সরাসরি :name-এর সাথে সংযোগ করে:",
     "Synchronizing :name...": ":name সিঙ্ক হচ্ছে...",
-    "Connecting to :name, pulling optical telemetry & pairing client accounts...": ":name-এর সাথে সংযোগ করে অপটিক্যাল টেলিমেন্ট্রি ও ক্লায়েন্ট অ্যাকাউন্ট পেয়ার করা হচ্ছে..."
+    "Connecting to :name, pulling optical telemetry & pairing client accounts...": ":name-এর সাথে সংযোগ করে অপটিক্যাল টেলিমেন্ট্রি ও ক্লায়েন্ট অ্যাকাউন্ট পেয়ার করা হচ্ছে...",
+    "Click to zoom": "জুম করে দেখতে ক্লিক করুন"
 }
