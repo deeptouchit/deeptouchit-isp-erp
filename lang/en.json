@@ -8808,5 +8808,19 @@
     "No bandwidth schedules found.": "No bandwidth schedules found.",
     "Delete Schedule?": "Delete Schedule?",
     "The subscriber will return to their base package pool.": "The subscriber will return to their base package pool.",
-    "Filter subscribers by name or username...": "Filter subscribers by name or username..."
+    "Filter subscribers by name or username...": "Filter subscribers by name or username...",
+    "Target Audience": "Target Audience",
+    "By Package": "By Package",
+    "By Area": "By Area",
+    "By Reseller": "By Reseller",
+    "Filter by Package": "Filter by Package",
+    "Speed & Time Policy": "Speed & Time Policy",
+    "Apply immediately (PoD reconnect)": "Apply immediately (PoD reconnect)",
+    "No matching active subscribers.": "No matching active subscribers.",
+    "Optional note for this schedule...": "Optional note for this schedule...",
+    "active": "active",
+    "Please select at least one package.": "Please select at least one package.",
+    "Please select at least one area / zone.": "Please select at least one area / zone.",
+    "Please select at least one reseller / Direct HQ.": "Please select at least one reseller / Direct HQ.",
+    "No active subscribers match the selected target.": "No active subscribers match the selected target."
 }

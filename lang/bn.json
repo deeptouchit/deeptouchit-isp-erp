@@ -8820,5 +8820,19 @@
     "No bandwidth schedules found.": "কোনো ব্যান্ডউইথ শিডিউল পাওয়া যায়নি।",
     "Delete Schedule?": "শিডিউল ডিলিট করবেন?",
     "The subscriber will return to their base package pool.": "গ্রাহক পুনরায় তার মূল প্যাকেজ পুলে ফিরে যাবেন।",
-    "Filter subscribers by name or username...": "নাম বা ইউজারনেম দিয়ে গ্রাহক খুঁজুন..."
+    "Filter subscribers by name or username...": "নাম বা ইউজারনেম দিয়ে গ্রাহক খুঁজুন...",
+    "Target Audience": "টার্গেট গ্রাহক",
+    "By Package": "প্যাকেজ অনুযায়ী",
+    "By Area": "এরিয়া অনুযায়ী",
+    "By Reseller": "রিসেলার অনুযায়ী",
+    "Filter by Package": "প্যাকেজ দিয়ে ছাঁকুন",
+    "Speed & Time Policy": "স্পিড ও সময় নীতি",
+    "Apply immediately (PoD reconnect)": "এখনই প্রয়োগ করুন (PoD রিকানেক্ট)",
+    "No matching active subscribers.": "কোনো সক্রিয় গ্রাহক মেলেনি।",
+    "Optional note for this schedule...": "এই শিডিউলের জন্য ঐচ্ছিক নোট...",
+    "active": "সক্রিয়",
+    "Please select at least one package.": "অন্তত একটি প্যাকেজ নির্বাচন করুন।",
+    "Please select at least one area / zone.": "অন্তত একটি এরিয়া / জোন নির্বাচন করুন।",
+    "Please select at least one reseller / Direct HQ.": "অন্তত একটি রিসেলার / Direct HQ নির্বাচন করুন।",
+    "No active subscribers match the selected target.": "নির্বাচিত টার্গেটে কোনো সক্রিয় গ্রাহক পাওয়া যায়নি।"
 }

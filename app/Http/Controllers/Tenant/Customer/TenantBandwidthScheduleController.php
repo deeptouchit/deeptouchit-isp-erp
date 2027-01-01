@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\TenantActivityLog;
+use App\Models\TenantCoverageZone;
 use App\Models\TenantCustomer;
 use App\Models\TenantCustomerBandwidthSchedule;
 use App\Models\TenantInternetPackage;
@@ -113,7 +114,12 @@ class TenantBandwidthScheduleController extends Controller
             ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId))
             ->where('status', 'active')
             ->orderBy('username')
-            ->get(['id', 'customer_id', 'username', 'name', 'reseller_id', 'package_id']);
+            ->get(['id', 'customer_id', 'username', 'name', 'reseller_id', 'package_id', 'zone_id']);
+
+        $zones = TenantCoverageZone::where('tenant_id', $tenant->id)
+            ->when($resellerId, fn ($q) => $q->where('reseller_id', $resellerId))
+            ->orderBy('name')
+            ->get(['id', 'name', 'reseller_id']);
 
         $resellers = $resellerId
             ? collect()
@@ -125,6 +131,7 @@ class TenantBandwidthScheduleController extends Controller
             'stats',
             'packages',
             'customers',
+            'zones',
             'resellers',
             'perPage',
             'resellerId'
@@ -139,8 +146,16 @@ class TenantBandwidthScheduleController extends Controller
         $resellerId = $this->activeResellerId();
 
         $validated = $request->validate([
-            'customer_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'target_type' => ['nullable', 'in:customers,package,zone,reseller'],
+            'customer_ids' => ['nullable', 'array', 'max:500'],
             'customer_ids.*' => ['integer', 'distinct'],
+            'package_ids' => ['nullable', 'array', 'max:50'],
+            'package_ids.*' => ['integer', 'distinct'],
+            'zone_ids' => ['nullable', 'array', 'max:100'],
+            'zone_ids.*' => ['integer', 'distinct'],
+            'reseller_ids' => ['nullable', 'array', 'max:100'],
+            'reseller_ids.*' => ['string'],
+            'filter_package_id' => ['nullable', 'integer'],
             'peak_package_id' => ['required', 'integer', 'exists:tenant_internet_packages,id'],
             'off_peak_package_id' => ['required', 'integer', 'exists:tenant_internet_packages,id'],
             'peak_start_time' => ['required', 'date_format:H:i'],
@@ -151,22 +166,92 @@ class TenantBandwidthScheduleController extends Controller
             'apply_immediately' => ['nullable', 'boolean'],
         ]);
 
+        $targetType = $validated['target_type'] ?? 'customers';
+        if ($targetType === 'reseller' && $resellerId) {
+            return response()->json([
+                'success' => false,
+                'message' => __('Unauthorized target scope.'),
+            ], 403);
+        }
+
         // Verify packages belong to this tenant
         $peakPkg = TenantInternetPackage::where('tenant_id', $tenant->id)->findOrFail($validated['peak_package_id']);
         $offPeakPkg = TenantInternetPackage::where('tenant_id', $tenant->id)->findOrFail($validated['off_peak_package_id']);
 
         $customerQuery = TenantCustomer::where('tenant_id', $tenant->id)
-            ->whereIn('id', $validated['customer_ids']);
+            ->where('status', 'active');
         if ($resellerId) {
             $customerQuery->where('reseller_id', $resellerId);
         }
+
+        $targetIds = [];
+        if ($targetType === 'customers') {
+            $targetIds = array_values(array_filter(array_map('intval', $validated['customer_ids'] ?? [])));
+            if ($targetIds === []) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('Please select at least one subscriber.'),
+                    'errors' => ['customer_ids' => [__('Please select at least one subscriber.')]],
+                ], 422);
+            }
+            $customerQuery->whereIn('id', $targetIds);
+        } elseif ($targetType === 'package') {
+            $pkgIds = array_values(array_filter(array_map('intval', $validated['package_ids'] ?? [])));
+            if ($pkgIds === []) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('Please select at least one package.'),
+                    'errors' => ['package_ids' => [__('Please select at least one package.')]],
+                ], 422);
+            }
+            $customerQuery->whereIn('package_id', $pkgIds);
+        } elseif ($targetType === 'zone') {
+            $zoneIds = array_values(array_filter(array_map('intval', $validated['zone_ids'] ?? [])));
+            if ($zoneIds === []) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('Please select at least one area / zone.'),
+                    'errors' => ['zone_ids' => [__('Please select at least one area / zone.')]],
+                ], 422);
+            }
+            $customerQuery->whereIn('zone_id', $zoneIds);
+        } elseif ($targetType === 'reseller') {
+            $rawResellers = $validated['reseller_ids'] ?? [];
+            if ($rawResellers === []) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('Please select at least one reseller / Direct HQ.'),
+                    'errors' => ['reseller_ids' => [__('Please select at least one reseller / Direct HQ.')]],
+                ], 422);
+            }
+            $includeDirect = in_array('direct', $rawResellers, true);
+            $numericIds = array_values(array_filter(array_map('intval', array_filter($rawResellers, 'is_numeric'))));
+            $customerQuery->where(function ($q) use ($includeDirect, $numericIds) {
+                if ($includeDirect) {
+                    $q->whereNull('reseller_id');
+                }
+                if ($numericIds !== []) {
+                    $includeDirect ? $q->orWhereIn('reseller_id', $numericIds) : $q->whereIn('reseller_id', $numericIds);
+                }
+            });
+            if (!empty($validated['filter_package_id'])) {
+                $customerQuery->where('package_id', (int) $validated['filter_package_id']);
+            }
+        }
+
         $customers = $customerQuery->get();
 
         if ($customers->isEmpty()) {
+            $errorKey = match ($targetType) {
+                'package' => 'package_ids',
+                'zone' => 'zone_ids',
+                'reseller' => 'reseller_ids',
+                default => 'customer_ids',
+            };
             return response()->json([
                 'success' => false,
-                'message' => __('No eligible subscribers found.'),
-                'errors' => ['customer_ids' => [__('Please select at least one valid subscriber.')]],
+                'message' => __('No active subscribers match the selected target.'),
+                'errors' => [$errorKey => [__('No active subscribers match the selected target.')]],
             ], 422);
         }
 
