@@ -155,15 +155,17 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Tenant Portal Settings') }}</h1>
         </div>
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+        <div class="grid {{ ($canEditPortal ?? false) ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5">
             <a href="{{ url('/') }}" target="_blank" rel="noopener noreferrer" class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200/80 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <i class="fas fa-external-link-alt text-slate-500 text-[11px]"></i>
                 <span class="truncate">{{ __('View Portal') }}</span>
             </a>
-            <button type="submit" form="portalSettingsForm" class="h-[32px] sm:h-[34px] py-0 px-3 sm:px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-floppy-disk text-[11px]"></i>
-                <span class="truncate">{{ __('Save Settings') }}</span>
-            </button>
+            @if($canEditPortal ?? false)
+                <button type="submit" form="portalSettingsForm" class="h-[32px] sm:h-[34px] py-0 px-3 sm:px-4 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fas fa-floppy-disk text-[11px]"></i>
+                    <span class="truncate">{{ __('Save Settings') }}</span>
+                </button>
+            @endif
         </div>
     </div>
 
@@ -278,6 +280,7 @@
     {{-- 4. MAIN FORM --}}
     <form id="portalSettingsForm" action="{{ route('tenant.settings.portal.update') }}" method="POST" enctype="multipart/form-data" novalidate class="space-y-0">
         @csrf
+        <fieldset @disabled(!($canEditPortal ?? false)) class="space-y-0">
 
         {{-- TAB 1: BRANDING & LOGOS --}}
         <div x-show="activeTab === 'branding'" x-cloak class="bg-white p-4 sm:p-5 rounded-b-xl border border-t-0 border-slate-200 shadow-xs space-y-5">
@@ -825,6 +828,7 @@
                 </div>
             </div>
         </div>
+        </fieldset>
     </form>
 </div>
 @endsection

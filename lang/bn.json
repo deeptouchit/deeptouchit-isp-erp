@@ -8767,5 +8767,9 @@
     "Access auto-reply menu": "অটো-রিপ্লাই মেনু অ্যাক্সেস",
     "View auto-reply settings": "অটো-রিপ্লাই সেটিংস দেখা",
     "Manage auto-reply settings": "অটো-রিপ্লাই সেটিংস পরিচালনা",
-    "Test AI auto-reply": "এআই অটো-রিপ্লাই টেস্ট"
+    "Test AI auto-reply": "এআই অটো-রিপ্লাই টেস্ট",
+    "Reseller accounts cannot access ISP Tenant Portal Settings.": "রিসেলার অ্যাকাউন্ট থেকে ISP টেন্যান্ট পোর্টাল সেটিংস অ্যাক্সেস করা যাবে না।",
+    "Access portal settings menu": "পোর্টাল সেটিংস মেনু অ্যাক্সেস",
+    "View portal settings": "পোর্টাল সেটিংস দেখা",
+    "Edit portal settings": "পোর্টাল সেটিংস সম্পাদনা"
 }

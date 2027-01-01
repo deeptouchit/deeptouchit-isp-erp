@@ -8755,5 +8755,9 @@
     "Access auto-reply menu": "Access auto-reply menu",
     "View auto-reply settings": "View auto-reply settings",
     "Manage auto-reply settings": "Manage auto-reply settings",
-    "Test AI auto-reply": "Test AI auto-reply"
+    "Test AI auto-reply": "Test AI auto-reply",
+    "Reseller accounts cannot access ISP Tenant Portal Settings.": "Reseller accounts cannot access ISP Tenant Portal Settings.",
+    "Access portal settings menu": "Access portal settings menu",
+    "View portal settings": "View portal settings",
+    "Edit portal settings": "Edit portal settings"
 }

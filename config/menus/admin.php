@@ -664,7 +664,7 @@ return [
         'icon'        => 'fas fa-gear',
         'color'       => 'slate',
         'active'      => ['tenant.settings.profile*', 'tenant.settings.portal*', 'tenant.settings.faqs*', 'tenant.settings.offers.*', 'tenant.settings.sms-gateway*', 'tenant.settings.whatsapp.*', 'tenant.settings.payment-gateways*', 'tenant.settings.automation', 'tenant.settings.automation.print'],
-        'permissions' => ['settings.profile_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access'],
+        'permissions' => ['settings.profile_access', 'settings.portal_access', 'settings.sms_access', 'billing.gateways_access', 'settings.automation_access'],
         'keywords'    => 'system settings administration company profile sms whatsapp gateway automation auto-cut',
         'children'    => [
             [
@@ -679,8 +679,9 @@ return [
                 'title'              => 'Tenant Portal Settings',
                 'route'              => 'tenant.settings.portal',
                 'active'             => ['tenant.settings.portal*'],
-                'permission'         => 'settings.profile_access',
-                'matrix_permissions' => ['settings.profile_access', 'settings.profile', 'settings.profile_edit'],
+                'exclude_reseller'   => true,
+                'permission'         => 'settings.portal_access',
+                'matrix_permissions' => ['settings.portal_access', 'settings.portal', 'settings.portal_edit'],
                 'keywords'           => 'tenant portal settings appearance website logo bangla name ftp live tv about contact',
             ],
             [

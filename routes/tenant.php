@@ -932,10 +932,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
 
         // 1.B Tenant Public Portal Settings
-        Route::middleware('permission:settings.profile_access,settings.profile')->group(function () {
+        Route::middleware('permission:settings.portal_access,settings.portal')->group(function () {
             Route::get('/portal', [TenantPortalSettingController::class, 'index'])->name('portal');
         });
-        Route::middleware('permission:settings.profile_edit,settings.profile')->group(function () {
+        Route::middleware('permission:settings.portal_edit')->group(function () {
             Route::post('/portal', [TenantPortalSettingController::class, 'update'])->name('portal.update');
         });
         // Customer Portal FAQs

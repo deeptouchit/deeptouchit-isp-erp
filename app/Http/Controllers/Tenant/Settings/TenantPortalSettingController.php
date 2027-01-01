@@ -18,6 +18,8 @@ class TenantPortalSettingController extends Controller
 
     public function index(): View
     {
+        abort_if(auth()->user()?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP Tenant Portal Settings.'));
+
         $tenant = $this->getTenant();
         $setting = TenantPortalSetting::firstOrNew(
             ['tenant_id' => $tenant->id],
@@ -35,12 +37,15 @@ class TenantPortalSettingController extends Controller
         $canUseTvSubdomain = PlanQuotaService::hasFeature($tenant, 'live_tv_subdomain');
         $tvSubdomainLockedMsg = $canUseTvSubdomain ? '' : PlanQuotaService::featureLockedMessage($tenant, 'live_tv_subdomain');
         $serverIp = (string) config('app.server_ip', '103.59.177.138');
+        $canEditPortal = (bool) (auth()->user()?->hasPermission('settings.portal_edit'));
 
-        return view('tenant.settings.portal', compact('tenant', 'setting', 'canUseTvSubdomain', 'tvSubdomainLockedMsg', 'serverIp'));
+        return view('tenant.settings.portal', compact('tenant', 'setting', 'canUseTvSubdomain', 'tvSubdomainLockedMsg', 'serverIp', 'canEditPortal'));
     }
 
     public function update(Request $request): RedirectResponse
     {
+        abort_if(auth()->user()?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP Tenant Portal Settings.'));
+
         $tenant = $this->getTenant();
         $setting = TenantPortalSetting::firstOrNew(['tenant_id' => $tenant->id]);
 
