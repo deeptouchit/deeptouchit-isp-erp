@@ -68,6 +68,44 @@ final class NormalizedOnuRecord
         ];
     }
 
+    /**
+     * Enforce shared persistence invariants across all OLT drivers:
+     * - Normalize MAC addresses and never persist an ONU's own MAC as router_mac.
+     * - Record last_seen_at / last_online_at when status is online.
+     * - Record optical_observed_at when real optical/distance telemetry exists.
+     * - Attach dynamic data_source, data_confidence, and control_flag.
+     *
+     * @return array<string, mixed>
+     */
+    public static function persistenceAttributes(string $source, array $payload, mixed $observedAt = null): array
+    {
+        $now = $observedAt ?: now();
+        $onuMac = self::mac($payload['mac_address'] ?? null);
+        $routerMac = self::mac($payload['router_mac'] ?? null);
+        $isOnline = strtolower(trim((string) ($payload['status'] ?? ''))) === 'online';
+        $hasOptical = ($payload['rx_power_dbm'] ?? null) !== null
+            || ($payload['tx_power_dbm'] ?? null) !== null
+            || ($payload['distance_m'] ?? null) !== null;
+
+        if ($onuMac !== null && $routerMac !== null && $onuMac === $routerMac) {
+            $routerMac = null;
+        }
+
+        $attributes = array_merge($payload, self::provenance($source, $payload), [
+            'mac_address' => $onuMac,
+            'router_mac' => $routerMac,
+            'router_mac_source' => $routerMac !== null
+                ? ($payload['router_mac_source'] ?? 'olt_fdb')
+                : 'not_observed',
+            'control_flag' => 1,
+            'last_seen_at' => $isOnline ? $now : null,
+            'last_online_at' => $isOnline ? $now : null,
+            'optical_observed_at' => $hasOptical ? ($payload['optical_observed_at'] ?? $now) : null,
+        ]);
+
+        return $attributes;
+    }
+
     private static function value(array $raw, array $keys, mixed $default = null): mixed
     {
         foreach ($keys as $key) {

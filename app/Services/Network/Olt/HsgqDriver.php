@@ -95,27 +95,28 @@ class HsgqDriver implements OltDriverContract
         $cpu = $this->request($ip, $port, $username, $password, 'board?info=cpu');
         $clock = $this->request($ip, $port, $username, $password, 'time?form=info');
         $pon = $this->request($ip, $port, $username, $password, 'board?info=pon');
-        $inventory = $this->request($ip, $port, $username, $password, 'onumgmt?form=base-info');
         $uiTable = $this->request($ip, $port, $username, $password, 'onutable');
-        if (is_array($uiTable['data'] ?? null) && $uiTable['data'] !== []) {
+        $tableAuthoritative = is_array($uiTable['data'] ?? null) && $uiTable['data'] !== [];
+
+        if ($tableAuthoritative) {
             $inventory = $uiTable;
-        }
-        $state = $this->request($ip, $port, $username, $password, 'onu_allow_list?t=' . now()->timestamp);
-        $portRows = [];
-        foreach (($pon['data'] ?? []) as $ponRow) {
-            if (!is_array($ponRow)) continue;
-            $portId = (int) ($ponRow['port_id'] ?? ($ponRow['pon_id'] ?? 0));
-            if ($portId < 1) continue;
-            $portResponse = $this->request($ip, $port, $username, $password, 'onu_allow_list?port_id='.$portId.'&t='.now()->timestamp);
-            if (is_array($portResponse['data'] ?? null)) {
-                $portRows = array_merge($portRows, $portResponse['data']);
-            }
-        }
-        if ($portRows !== []) {
-            $state = ['data' => $portRows];
-        }
-        if (is_array($uiTable['data'] ?? null) && $uiTable['data'] !== []) {
             $state = $uiTable;
+        } else {
+            $inventory = $this->request($ip, $port, $username, $password, 'onumgmt?form=base-info');
+            $state = $this->request($ip, $port, $username, $password, 'onu_allow_list?t=' . now()->timestamp);
+            $portRows = [];
+            foreach (($pon['data'] ?? []) as $ponRow) {
+                if (!is_array($ponRow)) continue;
+                $portId = (int) ($ponRow['port_id'] ?? ($ponRow['pon_id'] ?? 0));
+                if ($portId < 1) continue;
+                $portResponse = $this->request($ip, $port, $username, $password, 'onu_allow_list?port_id='.$portId.'&t='.now()->timestamp);
+                if (is_array($portResponse['data'] ?? null)) {
+                    $portRows = array_merge($portRows, $portResponse['data']);
+                }
+            }
+            if ($portRows !== []) {
+                $state = ['data' => $portRows];
+            }
         }
         $learned = $this->request($ip, $port, $username, $password, 'pon_mac_table?t=' . round(microtime(true) * 1000));
 
@@ -132,7 +133,7 @@ class HsgqDriver implements OltDriverContract
             'pon' => $pon,
             'inventory' => $inventory,
             'state' => $state,
-            'table_authoritative' => is_array($uiTable['data'] ?? null) && $uiTable['data'] !== [],
+            'table_authoritative' => $tableAuthoritative,
             'learned_mac' => $this->parseLearnedMacRows($learnedRows),
         ];
     }
@@ -308,7 +309,6 @@ class HsgqDriver implements OltDriverContract
         $plan = $this->buildSyncPlan($olt, $snapshot);
 
         if (!$plan['success']) {
-            foreach ($plan['onus'] as $payload) TenantOnu::updateOrCreate(['olt_id' => $payload['olt_id'], 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + ['control_flag' => 1]);
             return [
                 'success' => false,
                 'message' => __('HSGQ ONU inventory response was incomplete; existing inventory was preserved.'),
@@ -330,11 +330,12 @@ class HsgqDriver implements OltDriverContract
     {
         return DB::transaction(function () use ($olt, $plan): array {
             $savedIds = [];
+            $now = now();
 
             foreach ($plan['onus'] as $payload) {
                 $saved = TenantOnu::updateOrCreate(
                     ['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']],
-                    $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + ['control_flag' => 1, 'last_online_at' => $payload['status'] === 'online' ? now() : null]
+                    NormalizedOnuRecord::persistenceAttributes($this->vendorKey(), $payload, $now)
                 );
                 $savedIds[] = $saved->id;
             }
@@ -348,13 +349,13 @@ class HsgqDriver implements OltDriverContract
                 'total_onus_count' => $plan['total_onus'],
                 'online_onus_count' => $plan['online_onus'],
                 'offline_onus_count' => $plan['offline_onus'],
-                'last_sync_at' => now(),
+                'last_sync_at' => $now,
                 'last_error' => null,
             ]);
             $uptime = $plan['uptime'] ?? [];
             $memory = $plan['cpu']['memory_usage'] ?? null;
             $olt->update(array_filter(['vendor' => $plan['system']['vendor'] ?? null, 'model' => $plan['system']['product_name'] ?? null, 'serial_number' => $plan['system']['sn'] ?? null, 'hardware_version' => $plan['system']['hw_ver'] ?? null, 'firmware_version' => $plan['system']['fw_ver'] ?? null, 'mac_address' => $plan['system']['macaddr'] ?? null, 'cpu_load' => $plan['cpu']['cpu_usage'] ?? null, 'memory_usage' => $memory, 'uptime' => is_array($uptime) ? (($uptime[0] ?? 0).' days '.($uptime[1] ?? 0).' hours '.($uptime[2] ?? 0).' minutes '.($uptime[3] ?? 0).' seconds') : $uptime], fn ($v) => $v !== null && $v !== ''));
-            \App\Models\TenantOltSyncRun::create(['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'operation_uuid' => (string) \Illuminate\Support\Str::uuid(), 'trigger' => 'manual', 'status' => 'completed', 'source' => 'hsgq', 'inventory_complete' => true, 'onus_seen' => $plan['total_onus'], 'onus_online' => $plan['online_onus'], 'started_at' => now(), 'completed_at' => now()]);
+            \App\Models\TenantOltSyncRun::create(['tenant_id' => $olt->tenant_id, 'olt_id' => $olt->id, 'operation_uuid' => (string) \Illuminate\Support\Str::uuid(), 'trigger' => 'manual', 'status' => 'completed', 'source' => 'hsgq', 'inventory_complete' => true, 'onus_seen' => $plan['total_onus'], 'onus_online' => $plan['online_onus'], 'started_at' => $now, 'completed_at' => $now]);
 
             return [
                 'success' => true,

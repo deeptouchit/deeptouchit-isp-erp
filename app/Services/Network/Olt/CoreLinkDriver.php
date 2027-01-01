@@ -118,7 +118,10 @@ class CoreLinkDriver implements OltDriverContract
             $ids = [];
             $now = now();
             foreach ($plan['onus'] as $payload) {
-                $saved = TenantOnu::updateOrCreate(['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']], $payload + NormalizedOnuRecord::provenance($this->vendorKey(), $payload) + ['control_flag' => 1, 'last_seen_at' => $payload['status'] === 'online' ? $now : null, 'last_online_at' => $payload['status'] === 'online' ? $now : null]);
+                $saved = TenantOnu::updateOrCreate(
+                    ['olt_id' => $olt->id, 'pon_port' => $payload['pon_port'], 'onu_id' => $payload['onu_id']],
+                    NormalizedOnuRecord::persistenceAttributes($this->vendorKey(), $payload, $now)
+                );
                 $ids[] = $saved->id;
             }
             if ($ids) TenantOnu::where('olt_id', $olt->id)->whereNotIn('id', $ids)->delete();
