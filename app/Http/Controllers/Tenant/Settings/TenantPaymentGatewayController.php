@@ -125,11 +125,9 @@ class TenantPaymentGatewayController extends Controller
             'is_active' => (bool) Setting::get('bank_qr_enabled', $bankGateway?->is_active ?? true, $tenantId),
         ];
 
-        // 3. Compute 6 KPI Summary Cards
-        $totalTransactions = TenantGatewayTransaction::where('tenant_id', $tenantId)->count();
+        // 3. Compute KPI Summary Cards
         $successfulTx = TenantGatewayTransaction::where('tenant_id', $tenantId)->where('status', 'SUCCESS')->count();
         $failedTx = TenantGatewayTransaction::where('tenant_id', $tenantId)->whereIn('status', ['FAILED', 'EXPIRED'])->count();
-        $totalCollected = (float) TenantGatewayTransaction::where('tenant_id', $tenantId)->where('status', 'SUCCESS')->sum('amount');
         
         $activeChannelsCount = 0;
         if ($bkashSettings['is_active']) $activeChannelsCount++;
@@ -142,7 +140,6 @@ class TenantPaymentGatewayController extends Controller
             'active_channels' => $activeChannelsCount,
             'bkash_mode' => $bkashSettings['is_active'] ? ($bkashSettings['mode'] === 'live' ? __('Live PGW') : __('Sandbox Test')) : __('Disabled'),
             'nagad_mode' => $nagadSettings['is_active'] ? ($nagadSettings['mode'] === 'live' ? __('Live PGW') : __('Sandbox Test')) : __('Disabled'),
-            'total_collected' => $totalCollected,
             'successful_tx' => $successfulTx,
             'failed_tx' => $failedTx,
         ];

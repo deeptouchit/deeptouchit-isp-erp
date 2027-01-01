@@ -19,7 +19,7 @@
             </div>
             <h1 class="text-xs sm:text-sm font-bold text-slate-800 tracking-tight truncate">{{ __('Payment Gateways') }}</h1>
         </div>
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
             <button type="button"
                     @click="addModalOpen = true"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
@@ -32,15 +32,11 @@
                 <i class="fas fa-plug text-slate-500 text-[10px] sm:text-xs"></i>
                 <span class="truncate">{{ __('Test API') }}</span>
             </button>
-            <a href="{{ route('tenant.finance.gateway-transactions') }}" class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
-                <i class="fas fa-receipt text-[10px] sm:text-xs"></i>
-                <span class="truncate">{{ __('Transactions') }}</span>
-            </a>
         </div>
     </div>
 
-    {{-- 2. KPI SUMMARY STRIP (Strictly 6 Cards - AGENTS.md Rule 2.B) --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+    {{-- 2. KPI SUMMARY STRIP --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
         {{-- Card 1: Active Channels --}}
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
@@ -80,20 +76,7 @@
             </div>
         </div>
 
-        {{-- Card 4: Total Gateway Collections --}}
-        <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
-            <div class="min-w-0 pr-1">
-                <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Online Collected') }}</span>
-                <span class="text-[13px] font-bold font-mono text-emerald-600 leading-tight block truncate">
-                    @currency($stats['total_collected'])
-                </span>
-            </div>
-            <div class="w-6 h-6 rounded-md text-[10px] border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-coins"></i>
-            </div>
-        </div>
-
-        {{-- Card 5: Successful Payments --}}
+        {{-- Card 4: Successful Payments --}}
         <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-between">
             <div class="min-w-0 pr-1">
                 <span class="text-[9px] font-medium uppercase tracking-wider text-slate-500 block truncate">{{ __('Successful') }}</span>
