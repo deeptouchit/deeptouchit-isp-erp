@@ -8772,5 +8772,10 @@
     "Selected ONU inventory records will be removed from the database. Physical OLT devices and customer accounts are unaffected, and the next Sync will restore live ONUs.": "Selected ONU inventory records will be removed from the database. Physical OLT devices and customer accounts are unaffected, and the next Sync will restore live ONUs.",
     "Selected ONU records deleted successfully.": "Selected ONU records deleted successfully.",
     "Could not delete selected ONU records.": "Could not delete selected ONU records.",
-    ":count ONU record deleted successfully.|:count ONU records deleted successfully.": ":count ONU record deleted successfully.|:count ONU records deleted successfully."
+    ":count ONU record deleted successfully.|:count ONU records deleted successfully.": ":count ONU record deleted successfully.|:count ONU records deleted successfully.",
+    "Synchronize :name?": "Synchronize :name?",
+    "Target": "Target",
+    "This will connect directly to :name and:": "This will connect directly to :name and:",
+    "Synchronizing :name...": "Synchronizing :name...",
+    "Connecting to :name, pulling optical telemetry & pairing client accounts...": "Connecting to :name, pulling optical telemetry & pairing client accounts..."
 }

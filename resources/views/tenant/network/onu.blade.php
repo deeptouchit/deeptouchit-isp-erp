@@ -1068,7 +1068,11 @@ function onuManager() {
             fetchTelemetryFailFallback: @js(__('Could not fetch live telemetry from OLT.')),
             refreshTelemetryNetworkError: @js(__('Network error while refreshing telemetry.')),
             syncTitle: @js(__('Synchronize All OLT Gateways?')),
+            syncSingleTitle: @js(__('Synchronize :name?')),
+            allOlts: @js(__('All OLTs')),
+            syncTargetLabel: @js(__('Target')),
             syncIntro: @js(__('This will connect directly to all registered OLT hardware devices across the network and:')),
+            syncSingleIntro: @js(__('This will connect directly to :name and:')),
             syncBullet1: @js(__('Discover & synchronize all connected client ONUs / ONT terminals')),
             syncBullet2: @js(__('Fetch live optical Rx/Tx power (dBm), distance, and online status')),
             syncBullet3: @js(__('Automatically pair terminals with customer accounts and router MACs')),
@@ -1076,7 +1080,9 @@ function onuManager() {
             yesStartSync: @js(__('Yes, Start Sync')),
             syncConfirmFallback: @js(__('Synchronize all active OLT hardware devices and auto-link customer terminals now?')),
             syncProgressTitle: @js(__('Synchronizing OLT Hardware...')),
+            syncProgressTargetTitle: @js(__('Synchronizing :name...')),
             syncProgressText: @js(__('Connecting to OLTs, pulling optical telemetry & pairing client accounts...')),
+            syncProgressSingleText: @js(__('Connecting to :name, pulling optical telemetry & pairing client accounts...')),
             pleaseWait: @js(__('Please wait, do not close or reload this page.')),
             syncToastConnecting: @js(__('Connecting to OLT hardware & pulling live ONU telemetry...')),
             syncCompleteTitle: @js(__('Synchronization Complete!')),
@@ -1532,15 +1538,35 @@ function onuManager() {
             }
         },
 
+        getSelectedOlt() {
+            const select = document.querySelector('select[name="olt_id"]');
+            const id = select?.value || new URLSearchParams(window.location.search).get('olt_id') || '';
+            let label = this.i18n.allOlts;
+            if (id && select) {
+                const opt = select.options[select.selectedIndex];
+                if (opt && opt.textContent.trim()) {
+                    label = opt.textContent.trim();
+                }
+            }
+            return { id: id || null, label };
+        },
+
         async syncAllOlts() {
             if (this.syncingAll || this.linkingClients) return;
+            const target = this.getSelectedOlt();
+            const title = target.id ? this.i18n.syncSingleTitle.replace(':name', target.label) : this.i18n.syncTitle;
+            const intro = target.id ? this.i18n.syncSingleIntro.replace(':name', target.label) : this.i18n.syncIntro;
 
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
-                    title: this.i18n.syncTitle,
+                    title: title,
                     html: `
                         <div class="text-xs text-slate-600 mt-2 space-y-2 text-left">
-                            <p>${this.escapeHtml(this.i18n.syncIntro)}</p>
+                            <div class="flex items-center gap-1.5 pb-1">
+                                <span class="text-slate-500 font-medium">${this.escapeHtml(this.i18n.syncTargetLabel)}:</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">${this.escapeHtml(target.label)}</span>
+                            </div>
+                            <p>${this.escapeHtml(intro)}</p>
                             <ul class="list-disc pl-5 space-y-1 text-slate-700 font-medium">
                                 <li>${this.escapeHtml(this.i18n.syncBullet1)}</li>
                                 <li>${this.escapeHtml(this.i18n.syncBullet2)}</li>
@@ -1575,16 +1601,25 @@ function onuManager() {
 
         async executeSyncAllOlts() {
             this.syncingAll = true;
+            const target = this.getSelectedOlt();
+            const progressTitle = this.i18n.syncProgressTargetTitle.replace(':name', target.label);
+            const progressText = target.id ? this.i18n.syncProgressSingleText.replace(':name', target.label) : this.i18n.syncProgressText;
 
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
-                    title: this.i18n.syncProgressTitle,
+                    title: progressTitle,
                     html: `
                         <div class="py-4 text-center space-y-3">
                             <div class="inline-block animate-spin text-cyan-600 text-3xl">
                                 <i class="fas fa-circle-notch"></i>
                             </div>
-                            <p class="text-xs text-slate-600 font-medium">${this.escapeHtml(this.i18n.syncProgressText)}</p>
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                                    <i class="fas fa-network-wired text-[10px]"></i>
+                                    ${this.escapeHtml(target.label)}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-600 font-medium">${this.escapeHtml(progressText)}</p>
                             <p class="text-[11px] text-slate-400">${this.escapeHtml(this.i18n.pleaseWait)}</p>
                         </div>
                     `,
@@ -1600,7 +1635,6 @@ function onuManager() {
             }
 
             try {
-                const selectedOltId = document.querySelector('select[name="olt_id"]')?.value || new URLSearchParams(window.location.search).get('olt_id') || '';
                 const response = await fetch('{{ route('tenant.network.onu.sync-all') }}', {
                     method: 'POST',
                     headers: {
@@ -1608,7 +1642,7 @@ function onuManager() {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
-                    body: JSON.stringify({ olt_id: selectedOltId || null })
+                    body: JSON.stringify({ olt_id: target.id })
                 });
                 let data = await response.json();
                 if (data.state === 'queued' || data.state === 'running') {
@@ -1689,12 +1723,17 @@ function onuManager() {
 
         async autoLinkClients() {
             if (this.syncingAll || this.linkingClients) return;
+            const target = this.getSelectedOlt();
 
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     title: this.i18n.autoLinkTitle,
                     html: `
                         <div class="text-xs text-slate-600 mt-2 space-y-2 text-left">
+                            <div class="flex items-center gap-1.5 pb-1">
+                                <span class="text-slate-500 font-medium">${this.escapeHtml(this.i18n.syncTargetLabel)}:</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">${this.escapeHtml(target.label)}</span>
+                            </div>
                             <p>${this.escapeHtml(this.i18n.autoLinkIntro)}</p>
                             <ul class="list-disc pl-5 space-y-1 text-slate-700 font-medium">
                                 <li>${this.escapeHtml(this.i18n.autoLinkBullet1)}</li>
@@ -1727,6 +1766,7 @@ function onuManager() {
 
         async executeAutoLinkClients() {
             this.linkingClients = true;
+            const target = this.getSelectedOlt();
 
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
@@ -1735,6 +1775,12 @@ function onuManager() {
                         <div class="py-4 text-center space-y-3">
                             <div class="inline-block animate-spin text-cyan-600 text-3xl">
                                 <i class="fas fa-circle-notch"></i>
+                            </div>
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                                    <i class="fas fa-network-wired text-[10px]"></i>
+                                    ${this.escapeHtml(target.label)}
+                                </span>
                             </div>
                             <p class="text-xs text-slate-600 font-medium">${this.escapeHtml(this.i18n.pairingText)}</p>
                         </div>
@@ -1751,7 +1797,6 @@ function onuManager() {
             }
 
             try {
-                const selectedOltId = document.querySelector('select[name="olt_id"]')?.value || new URLSearchParams(window.location.search).get('olt_id') || '';
                 const response = await fetch('{{ route('tenant.network.onu.auto-link') }}', {
                     method: 'POST',
                     headers: {
@@ -1759,7 +1804,7 @@ function onuManager() {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
-                    body: JSON.stringify({ olt_id: selectedOltId || null })
+                    body: JSON.stringify({ olt_id: target.id })
                 });
                 let data = await response.json();
                 if (data.state === 'queued' || data.state === 'running') {

@@ -8784,5 +8784,10 @@
     "Selected ONU inventory records will be removed from the database. Physical OLT devices and customer accounts are unaffected, and the next Sync will restore live ONUs.": "নির্বাচিত ONU ইনভেন্টরি রেকর্ডগুলো ডাটাবেস থেকে মুছে ফেলা হবে। মূল OLT ডিভাইস ও গ্রাহক অ্যাকাউন্টের কোনো ক্ষতি হবে না, এবং পরবর্তী Sync করলে লাইভ ONU-গুলো পুনরায় চলে আসবে।",
     "Selected ONU records deleted successfully.": "নির্বাচিত ONU রেকর্ডগুলো সফলভাবে ডিলিট হয়েছে।",
     "Could not delete selected ONU records.": "নির্বাচিত ONU রেকর্ডগুলো ডিলিট করা যায়নি।",
-    ":count ONU record deleted successfully.|:count ONU records deleted successfully.": ":count টি ONU রেকর্ড সফলভাবে ডিলিট হয়েছে।|:count টি ONU রেকর্ড সফলভাবে ডিলিট হয়েছে।"
+    ":count ONU record deleted successfully.|:count ONU records deleted successfully.": ":count টি ONU রেকর্ড সফলভাবে ডিলিট হয়েছে।|:count টি ONU রেকর্ড সফলভাবে ডিলিট হয়েছে।",
+    "Synchronize :name?": ":name সিঙ্ক করবেন?",
+    "Target": "টার্গেট",
+    "This will connect directly to :name and:": "এটি সরাসরি :name-এর সাথে সংযোগ করে:",
+    "Synchronizing :name...": ":name সিঙ্ক হচ্ছে...",
+    "Connecting to :name, pulling optical telemetry & pairing client accounts...": ":name-এর সাথে সংযোগ করে অপটিক্যাল টেলিমেন্ট্রি ও ক্লায়েন্ট অ্যাকাউন্ট পেয়ার করা হচ্ছে..."
 }
