@@ -1126,7 +1126,7 @@ function zoneManager() {
             if (!this.modal.form.reseller_id) {
                 return this.staffList.filter(s => !s.reseller_id);
             }
-            return this.staffList.filter(s => s.reseller_id === String(this.modal.form.reseller_id) || !s.reseller_id);
+            return this.staffList.filter(s => String(s.reseller_id) === String(this.modal.form.reseller_id));
         },
 
         onResellerScopeChange() {
@@ -1168,8 +1168,8 @@ function zoneManager() {
             this.modal.form = {
                 name: item.name || '',
                 code: item.code || '',
-                reseller_id: item.reseller_id || '',
-                staff_id: item.staff_id || '', staff_ids: (item.staff_ids || (item.staff_id ? [Number(item.staff_id)] : [])).map(String),
+                reseller_id: item.reseller_id ? String(item.reseller_id) : '',
+                staff_id: item.staff_id ? String(item.staff_id) : '', staff_ids: (item.staff_ids || (item.staff_id ? [Number(item.staff_id)] : [])).map(String),
                 city_upazila: item.city_upazila || '',
                 in_charge_name: item.in_charge_name || item.staff_name || '',
                 in_charge_phone: item.in_charge_phone || item.staff_phone || '',
@@ -1258,6 +1258,7 @@ function zoneManager() {
 
         async submitModal() {
             this.modal.loading = true;
+            this.modal.form.staff_id = this.modal.form.staff_ids.length > 0 ? this.modal.form.staff_ids[0] : '';
             const url = this.modal.isEdit
                 ? `{{ route($zoneRoute) }}/${this.modal.editId}`
                 : `{{ route($zoneRoute . '.store') }}`;

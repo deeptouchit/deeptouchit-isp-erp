@@ -375,17 +375,43 @@ class TenantCoverageZoneController extends Controller
             $validated['reseller_id'] = null;
         }
 
+        $hasStaffIdsKey = array_key_exists('staff_ids', $validated);
         $validated['staff_ids'] = array_values(array_unique(array_filter(array_map('intval', $validated['staff_ids'] ?? []))));
+        $targetResellerId = $validated['reseller_id'] ?? null;
+
+        if ($hasStaffIdsKey && empty($validated['staff_ids'])) {
+            $validated['staff_id'] = null;
+        }
+
         if (!empty($validated['staff_ids'])) {
-            $staffQuery = User::where('tenant_id', $tenant->id)->whereIn('id', $validated['staff_ids'])->where('status', 'active');
-            if ($isResellerUser) $staffQuery->where('reseller_id', $user->reseller_id);
+            $staffQuery = User::where('tenant_id', $tenant->id)
+                ->whereIn('id', $validated['staff_ids'])
+                ->where('status', 'active')
+                ->when(
+                    $targetResellerId !== null,
+                    fn ($q) => $q->where('reseller_id', (int) $targetResellerId),
+                    fn ($q) => $q->whereNull('reseller_id')
+                );
             $staffIds = $staffQuery->pluck('id')->map(fn ($id) => (int) $id)->all();
-            abort_unless(count($staffIds) === count($validated['staff_ids']), 422, __('One or more selected staff members are not available.'));
+            abort_unless(
+                count($staffIds) === count($validated['staff_ids']),
+                422,
+                $targetResellerId !== null
+                    ? __("Reseller areas can only be assigned to that reseller's own staff.")
+                    : __('ISP direct areas can only be assigned to ISP direct staff.')
+            );
+            $validated['staff_ids'] = $staffIds;
             $validated['staff_id'] = $staffIds[0];
         }
+
         if (!empty($validated['staff_id'])) {
             $assignedStaff = User::where('tenant_id', $tenant->id)
-                ->when($isResellerUser, fn ($staff) => $staff->where('reseller_id', $user->reseller_id)->where('status', 'active'))
+                ->where('status', 'active')
+                ->when(
+                    $targetResellerId !== null,
+                    fn ($q) => $q->where('reseller_id', (int) $targetResellerId),
+                    fn ($q) => $q->whereNull('reseller_id')
+                )
                 ->find($validated['staff_id']);
             if ($assignedStaff) {
                 $validated['staff_id'] = $assignedStaff->id;
@@ -394,7 +420,12 @@ class TenantCoverageZoneController extends Controller
                     $validated['in_charge_phone'] = $assignedStaff->phone;
                 }
             } else {
-                $validated['staff_id'] = null;
+                abort(
+                    422,
+                    $targetResellerId !== null
+                        ? __("Reseller areas can only be assigned to that reseller's own staff.")
+                        : __('ISP direct areas can only be assigned to ISP direct staff.')
+                );
             }
         } else {
             $validated['staff_id'] = null;
@@ -571,11 +602,36 @@ class TenantCoverageZoneController extends Controller
         $zones = TenantCoverageZone::where('tenant_id', $tenant->id)->whereIn('id', $validated['zone_ids'])
             ->when($isResellerUser, fn ($query) => $query->where('reseller_id', $user->reseller_id))->get();
         abort_unless($zones->count() === count($validated['zone_ids']), 422, __('One or more selected areas are not available.'));
+
+        if ($staffMembers->isNotEmpty()) {
+            foreach ($zones as $zone) {
+                $zoneResellerId = $zone->reseller_id !== null ? (int) $zone->reseller_id : null;
+                $mismatched = $staffMembers->contains(function (User $staff) use ($zoneResellerId) {
+                    $staffResellerId = $staff->reseller_id !== null ? (int) $staff->reseller_id : null;
+                    return $staffResellerId !== $zoneResellerId;
+                });
+                if ($mismatched) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $zoneResellerId !== null
+                            ? __("Reseller areas can only be assigned to that reseller's own staff.")
+                            : __('ISP direct areas can only be assigned to ISP direct staff.'),
+                    ], 422);
+                }
+            }
+        }
+
         $primaryStaff = $staffMembers->first();
-        DB::transaction(fn () => $zones->each(fn (TenantCoverageZone $zone) => $zone->update([
-            'staff_id' => $primaryStaff?->id, 'in_charge_name' => $primaryStaff?->name, 'in_charge_phone' => $primaryStaff?->phone,
-        ])));
-        $zones->each(fn (TenantCoverageZone $zone) => $zone->assignedStaffMembers()->sync($staffIds));
+        DB::transaction(function () use ($zones, $primaryStaff, $staffIds) {
+            foreach ($zones as $zone) {
+                $zone->update([
+                    'staff_id' => $primaryStaff?->id,
+                    'in_charge_name' => $primaryStaff?->name,
+                    'in_charge_phone' => $primaryStaff?->phone,
+                ]);
+                $zone->assignedStaffMembers()->sync($staffIds);
+            }
+        });
         $message = $staffMembers->isNotEmpty() ? __(':count area(s) assigned to :staff staff member(s).', ['count' => $zones->count(), 'staff' => $staffMembers->count()]) : __(':count area(s) unassigned successfully.', ['count' => $zones->count()]);
         return response()->json(['success' => true, 'message' => $message]);
     }
