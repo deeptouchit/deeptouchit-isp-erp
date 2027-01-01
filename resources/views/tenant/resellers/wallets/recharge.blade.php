@@ -20,9 +20,29 @@
 
         @php
             $isResellerPortal = $isResellerPortal ?? (auth()->user()?->isResellerUser() || !empty(auth()->user()?->reseller_id));
+            $canCreateRecharge = !$isResellerPortal && auth()->user()->hasPermission('resellers.recharge_create');
+            $canExportRecharge = auth()->user()->hasPermission('resellers.recharge_export');
+            $canPrintRecharge = auth()->user()->hasPermission('resellers.recharge_print');
+            $headerBtns = ($canCreateRecharge ? 1 : 0) + ($isResellerPortal ? 1 : 0) + ($canExportRecharge ? 1 : 0) + ($canPrintRecharge ? 1 : 0);
+            $headerGrid = $headerBtns >= 3 ? 'grid-cols-3' : ($headerBtns === 2 ? 'grid-cols-2' : 'grid-cols-1');
         @endphp
-        <div class="flex items-center gap-1.5 sm:gap-2">
-            @if(!$isResellerPortal && auth()->user()->hasPermission('resellers.recharge_create'))
+        @if($headerBtns > 0)
+        <div class="grid {{ $headerGrid }} sm:flex sm:items-center gap-1.5 sm:gap-2">
+            @if($canExportRecharge)
+            <a href="{{ route('tenant.resellers.recharge.export', request()->query()) }}"
+               class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-file-excel text-emerald-600 text-[11px]"></i>
+                <span class="truncate">{{ __('Export CSV') }}</span>
+            </a>
+            @endif
+            @if($canPrintRecharge)
+            <a href="{{ route('tenant.resellers.recharge.print', request()->query()) }}" target="_blank" rel="noopener"
+               class="h-[32px] sm:h-[34px] py-0 px-2.5 sm:px-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-xs font-semibold shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-print text-cyan-600 text-[11px]"></i>
+                <span class="truncate">{{ __('Print') }}</span>
+            </a>
+            @endif
+            @if($canCreateRecharge)
             <button type="button" 
                     @click="openNewRechargeModal()"
                     class="h-[32px] sm:h-[34px] py-0 px-2 sm:px-3.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-[11px] sm:text-xs font-semibold shadow-xs transition flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
@@ -38,6 +58,7 @@
             </a>
             @endif
         </div>
+        @endif
     </div>
 
     {{-- 2. KPI Summary Strip (Strictly 6 Cards - AGENTS.md Rule 2.B) --}}
@@ -174,6 +195,8 @@
                         <th class="text-center font-semibold">{{ __('Bonus') }}</th>
                         <th class="text-center font-semibold">{{ __('Total Credited') }}</th>
                         <th class="text-center font-semibold">{{ __('Method') }}</th>
+                        <th class="text-center font-semibold">{{ __('Account') }}</th>
+                        <th class="text-center font-semibold">{{ __('TrxID') }}</th>
                         <th class="text-center font-semibold">{{ __('Status') }}</th>
                         <th class="w-10 text-center font-semibold no-sort">{{ __('Action') }}</th>
                     </tr>
@@ -228,6 +251,24 @@
                                 </span>
                             </td>
 
+                            <!-- 8b. Payer / Sender Account -->
+                            <td class="text-center font-mono text-xs whitespace-nowrap">
+                                @if(!empty($r->payer_account))
+                                    <span class="text-slate-700 font-medium">{{ $r->payer_account }}</span>
+                                @else
+                                    <span class="text-slate-400">--</span>
+                                @endif
+                            </td>
+
+                            <!-- 8c. Gateway TrxID -->
+                            <td class="text-center font-mono text-xs whitespace-nowrap">
+                                @if(!empty($r->gateway_trx_id))
+                                    <span class="text-slate-700">{{ $r->gateway_trx_id }}</span>
+                                @else
+                                    <span class="text-slate-400">--</span>
+                                @endif
+                            </td>
+
                             <!-- 9. Status -->
                             <td class="text-center whitespace-nowrap">
                                 @if($r->status === 'APPROVED')
@@ -260,7 +301,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="text-center py-10 text-slate-400">
+                            <td colspan="12" class="text-center py-10 text-slate-400">
                                 <div class="max-w-md mx-auto space-y-2.5">
                                     <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 mx-auto flex items-center justify-center text-base border border-purple-100 shadow-2xs">
                                         <i class="fas fa-receipt"></i>
@@ -293,11 +334,11 @@
 
         {{-- Pagination --}}
         @if($recharges->hasPages())
-            <div class="px-3.5 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-                <div>
+            <div class="px-3.5 py-2.5 bg-slate-50/80 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-600">
+                <div class="text-center sm:text-left">
                     {{ __('Showing :first to :last of :total entries', ['first' => $recharges->firstItem() ?? 0, 'last' => $recharges->lastItem() ?? 0, 'total' => $recharges->total()]) }}
                 </div>
-                <div>
+                <div class="flex justify-center sm:justify-end flex-wrap">
                     {{ $recharges->links() }}
                 </div>
             </div>
@@ -330,16 +371,20 @@
                 <i class="fas fa-print text-cyan-600 w-3.5 text-[11px]"></i>
                 <span>{{ __('Print Receipt') }}</span>
             </button>
+            @if(!$isResellerPortal && auth()->user()->hasPermission('resellers.view'))
             <a :href="`/admin/resellers/${activeMenu?.reseller_id}`" 
                class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
                 <i class="fas fa-user-gear text-slate-500 w-3.5 text-[11px]"></i>
                 <span>{{ __('Reseller Profile') }}</span>
             </a>
+            @endif
+            @if(!$isResellerPortal && auth()->user()->hasPermission('resellers.wallet_access'))
             <a href="{{ route('tenant.resellers.wallets') }}" 
                class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 transition cursor-pointer">
                 <i class="fas fa-wallet text-purple-600 w-3.5 text-[11px]"></i>
                 <span>{{ __('Wallets & Credit') }}</span>
             </a>
+            @endif
         </div>
 
         @if(auth()->user()->hasPermission('resellers.recharge_approve'))

@@ -112,6 +112,7 @@ class ResellerRechargeController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('recharge_no', 'like', "%{$search}%")
                   ->orWhere('gateway_trx_id', 'like', "%{$search}%")
+                  ->orWhere('payer_account', 'like', "%{$search}%")
                   ->orWhere('bank_name', 'like', "%{$search}%")
                   ->orWhere('notes', 'like', "%{$search}%")
                   ->orWhereHas('reseller', function ($rq) use ($search) {
@@ -184,7 +185,7 @@ class ResellerRechargeController extends Controller
         $pendingAmount = (float) $pendingQuery->sum('amount');
 
         $onlinePgwCount = (clone $approvedQuery)
-            ->whereIn('payment_method', ['BKASH', 'NAGAD', 'ROCKET', 'UPAY', 'SSLCOMMERZ', 'ONLINE_GATEWAY', 'ONLINE', 'CARD'])
+            ->whereIn('payment_method', ['BKASH', 'BKASH_MERCHANT', 'NAGAD', 'NAGAD_MERCHANT', 'ROCKET', 'ROCKET_MERCHANT', 'UPAY', 'UPAY_MERCHANT', 'SHURJOPAY', 'AAMARPAY', 'SSLCOMMERZ', 'ONLINE_GATEWAY', 'ONLINE', 'CARD'])
             ->count();
 
         $bankAndCashCount = (clone $approvedQuery)
@@ -570,6 +571,7 @@ class ResellerRechargeController extends Controller
                 'total_credited' => (float) $recharge->total_credited,
                 'payment_method' => $recharge->payment_method_badge['label'],
                 'gateway_trx_id' => $recharge->gateway_trx_id,
+                'payer_account' => $recharge->payer_account,
                 'bank_details' => $recharge->bank_name ? "{$recharge->bank_name} ({$recharge->bank_branch})" : null,
                 'status' => $recharge->status,
                 'status_badge' => $recharge->status_badge,
@@ -588,20 +590,18 @@ class ResellerRechargeController extends Controller
      */
     public function printReceipt(int $id): View
     {
-        $tenant = Auth::user()?->tenant;
-        if (!$tenant) {
-            abort(403, __('Unauthorized.'));
-        }
-
-        $query = TenantResellerRecharge::where('tenant_id', $tenant->id)
-            ->with(['reseller', 'approver', 'creator', 'tenant']);
-
         if ($this->isResellerPortal()) {
-            $reseller = $this->resolvePortalReseller();
-            if (!$reseller) {
+            [$authUser, $reseller, $tenant] = $this->getResellerData();
+            $query = TenantResellerRecharge::where('tenant_id', $tenant->id)
+                ->where('reseller_id', $reseller->id)
+                ->with(['reseller', 'approver', 'creator', 'tenant']);
+        } else {
+            $tenant = Auth::user()?->tenant;
+            if (!$tenant) {
                 abort(403, __('Unauthorized.'));
             }
-            $query->where('reseller_id', $reseller->id);
+            $query = TenantResellerRecharge::where('tenant_id', $tenant->id)
+                ->with(['reseller', 'approver', 'creator', 'tenant']);
         }
 
         $recharge = $query->findOrFail($id);
@@ -853,7 +853,7 @@ class ResellerRechargeController extends Controller
 
         $onlinePgwCount = (int) TenantResellerRecharge::where('tenant_id', $tenantId)
             ->where('reseller_id', $resellerId)
-            ->whereIn('payment_method', ['BKASH', 'NAGAD', 'SSLCOMMERZ', 'ROCKET', 'UPAY', 'ONLINE'])
+            ->whereIn('payment_method', ['BKASH', 'BKASH_MERCHANT', 'NAGAD', 'NAGAD_MERCHANT', 'SSLCOMMERZ', 'ROCKET', 'ROCKET_MERCHANT', 'UPAY', 'UPAY_MERCHANT', 'SHURJOPAY', 'AAMARPAY', 'ONLINE_GATEWAY', 'ONLINE', 'CARD'])
             ->count();
         $bankAndCashCount = (int) TenantResellerRecharge::where('tenant_id', $tenantId)
             ->where('reseller_id', $resellerId)
@@ -981,7 +981,8 @@ class ResellerRechargeController extends Controller
             // Non-blocking notification fallback
         }
 
-        $successMsg = "Recharge request #{$rechargeNo} for ৳" . number_format($amount, 2) . ' submitted successfully! Please allow some time for approval.';
+        $currencySymbol = $tenant->currency_symbol ?? '৳';
+        $successMsg = "Recharge request #{$rechargeNo} for {$currencySymbol}" . number_format($amount, 2) . ' submitted successfully! Please allow some time for approval.';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -1015,6 +1016,7 @@ class ResellerRechargeController extends Controller
                 'payment_method_label' => $recharge->payment_method_badge['label'] ?? $recharge->payment_method,
                 'payment_method_badge' => $recharge->payment_method_badge,
                 'gateway_trx_id' => $recharge->gateway_trx_id,
+                'payer_account' => $recharge->payer_account,
                 'bank_name' => $recharge->bank_name,
                 'bank_branch' => $recharge->bank_branch,
                 'bank_account_no' => $recharge->bank_account_no,
@@ -1048,12 +1050,23 @@ class ResellerRechargeController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('recharge_no', 'like', "%{$search}%")
                       ->orWhere('gateway_trx_id', 'like', "%{$search}%")
+                      ->orWhere('payer_account', 'like', "%{$search}%")
                       ->orWhere('payment_method', 'like', "%{$search}%")
                       ->orWhereHas('reseller', fn ($rq) => $rq->where('name', 'like', "%{$search}%"));
                 });
             }
+            if (($resellerId = $request->input('reseller_id')) && ctype_digit((string) $resellerId)) {
+                $query->where('reseller_id', (int) $resellerId);
+            }
+            if ($paymentMethod = strtoupper(trim((string) $request->input('payment_method', '')))) {
+                if ($paymentMethod !== 'ALL') {
+                    $query->where('payment_method', $paymentMethod);
+                }
+            }
             if ($status = $request->input('status')) {
-                $query->where('status', strtoupper($status));
+                if (strtoupper($status) !== 'ALL') {
+                    $query->where('status', strtoupper($status));
+                }
             }
             if ($dateFrom = $request->input('date_from')) {
                 $query->whereDate('created_at', '>=', $dateFrom);
@@ -1068,13 +1081,14 @@ class ResellerRechargeController extends Controller
 
         return response()->streamDownload(function () use ($recharges) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['#', 'Recharge No', 'Method', 'Transaction ID / Cheque', 'Bank / Branch', 'Amount', 'Bonus', 'Total Credited', 'Status', 'Deposit Date', 'Approved At', 'Requested At', 'Notes']);
+            fputcsv($handle, ['#', 'Recharge No', 'Method', 'Transaction ID / Cheque', 'Payer Account', 'Bank / Branch', 'Amount', 'Bonus', 'Total Credited', 'Status', 'Deposit Date', 'Approved At', 'Requested At', 'Notes']);
             foreach ($recharges as $idx => $r) {
                 fputcsv($handle, [
                     $idx + 1,
                     $r->recharge_no,
                     $r->payment_method,
                     $r->gateway_trx_id ?? 'N/A',
+                    $r->payer_account ?? 'N/A',
                     $r->bank_name ? ($r->bank_name . ' (' . $r->bank_branch . ')') : 'N/A',
                     $r->amount,
                     $r->bonus_amount,
@@ -1111,8 +1125,16 @@ class ResellerRechargeController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('recharge_no', 'like', "%{$search}%")
                       ->orWhere('gateway_trx_id', 'like', "%{$search}%")
-                      ->orWhere('payment_method', 'like', "%{$search}%");
+                      ->orWhere('payer_account', 'like', "%{$search}%")
+                      ->orWhere('payment_method', 'like', "%{$search}%")
+                      ->orWhereHas('reseller', fn ($rq) => $rq->where('name', 'like', "%{$search}%"));
                 });
+            }
+            if (($resellerId = $request->input('reseller_id')) && ctype_digit((string) $resellerId)) {
+                $query->where('reseller_id', (int) $resellerId);
+            }
+            if ($method && strtoupper($method) !== 'ALL') {
+                $query->where('payment_method', strtoupper($method));
             }
             if ($status && $status !== 'all') {
                 $query->where('status', strtoupper($status));
@@ -1286,7 +1308,8 @@ class ResellerRechargeController extends Controller
             if (empty($result['already_processed']) && !empty($result['recharge']?->id)) {
                 SendResellerRechargeSmsJob::dispatch((int) $tenant->id, (int) $result['recharge']->id);
             }
-            return redirect()->route('tenant.resellers.recharge')->with('success', "Payment successful! Wallet credited with ৳{$amount} via bKash. Voucher #{$rechargeNo} generated (TrxID: {$trxId}). Updated Balance: ৳{$newBalance}");
+            $currencySymbol = $tenant->currency_symbol ?? '৳';
+            return redirect()->route('tenant.resellers.recharge')->with('success', "Payment successful! Wallet credited with {$currencySymbol}{$amount} via bKash. Voucher #{$rechargeNo} generated (TrxID: {$trxId}). Updated Balance: {$currencySymbol}{$newBalance}");
         }
 
         return redirect()->route('tenant.resellers.recharge')->with('error', $result['message'] ?? 'Failed to complete bKash payment.');

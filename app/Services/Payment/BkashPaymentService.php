@@ -419,7 +419,20 @@ class BkashPaymentService
         $walletCreditAmount = (float) ($metadata['wallet_credit_amount'] ?? $amount);
         $gatewayFee = (float) ($metadata['gateway_fee'] ?? 0.0);
 
-        return DB::transaction(function () use ($session, $tenantId, $resellerId, $amount, $walletCreditAmount, $gatewayFee, $finalTrxId, $paymentId, $createdBy) {
+        $payerAccount = null;
+        foreach (['customerMsisdn', 'customer_msisdn', 'payerAccount', 'payer_account', 'payerReference', 'payer_reference'] as $payerKey) {
+            $candidate = trim((string) ($data[$payerKey] ?? ''));
+            if ($candidate !== '') {
+                $payerAccount = $candidate;
+                break;
+            }
+        }
+
+        $sanitizedGatewayData = array_filter($data, static function ($key) {
+            return ! in_array(strtolower((string) $key), ['id_token', 'refresh_token', 'password', 'app_secret', 'app_key', 'secret', 'token', 'authorization'], true);
+        }, ARRAY_FILTER_USE_KEY);
+
+        return DB::transaction(function () use ($session, $tenantId, $resellerId, $amount, $walletCreditAmount, $gatewayFee, $finalTrxId, $paymentId, $createdBy, $payerAccount, $sanitizedGatewayData) {
             Tenant::whereKey($tenantId)->lockForUpdate()->firstOrFail();
             $session = PaymentTransaction::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($session->id);
             $reseller = TenantReseller::where('tenant_id', $tenantId)->lockForUpdate()->findOrFail($resellerId);
@@ -444,6 +457,7 @@ class BkashPaymentService
                 'total_credited' => $walletCreditAmount,
                 'payment_method' => 'BKASH_MERCHANT',
                 'gateway_trx_id' => $finalTrxId,
+                'payer_account' => $payerAccount,
                 'deposit_date' => now()->toDateString(),
                 'status' => 'APPROVED',
                 'approved_by' => $createdBy,
@@ -457,7 +471,7 @@ class BkashPaymentService
             $reseller->increment('wallet_balance', $walletCreditAmount);
             $balanceAfter = (float) $reseller->fresh()->wallet_balance;
 
-            // Record in Wallet Transaction Ledger
+            // Record in Wallet Transaction Ledger (with explicit recharge reference linkage)
             $wtxId = TenantResellerWalletTransaction::generateTrxId($tenantId);
             TenantResellerWalletTransaction::create([
                 'tenant_id' => $tenantId,
@@ -469,6 +483,8 @@ class BkashPaymentService
                 'balance_after' => $balanceAfter,
                 'payment_method' => 'BKASH_MERCHANT',
                 'reference_no' => $rechargeNo,
+                'reference_id' => $recharge->id,
+                'reference_type' => 'recharge',
                 'description' => "bKash Merchant API Online Recharge (TrxID: {$finalTrxId})",
                 'created_by' => $createdBy,
             ]);
@@ -479,10 +495,12 @@ class BkashPaymentService
                 'gateway_response' => array_merge($session->gateway_response ?? [], [
                     'recharge_id' => $recharge->id,
                     'trx_id' => $finalTrxId,
+                    'payer_account' => $payerAccount,
+                    'bkash_response' => $sanitizedGatewayData,
                 ]),
             ]);
 
-            // Record in Central Online Gateway Transactions
+            // Record in Central Online Gateway Transactions (real payer_account only, never fake reseller phone)
             try {
                 \App\Models\TenantGatewayTransaction::updateOrCreate(
                     [
@@ -498,13 +516,14 @@ class BkashPaymentService
                         'user_id' => $createdBy,
                         'reference_id' => $rechargeNo,
                         'amount' => $amount,
-                        'fee_amount' => 0.00,
-                        'net_amount' => $amount,
+                        'fee_amount' => $gatewayFee,
+                        'net_amount' => $walletCreditAmount,
                         'currency' => 'BDT',
-                        'payer_account' => $reseller->phone,
+                        'payer_account' => $payerAccount,
                         'payer_name' => $reseller->name,
                         'status' => 'SUCCESS',
                         'status_message' => 'Instant bKash API Checkout Clearance',
+                        'gateway_payload' => $sanitizedGatewayData,
                         'initiated_at' => now(),
                         'completed_at' => now(),
                     ]

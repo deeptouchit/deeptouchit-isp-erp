@@ -21,6 +21,7 @@ class TenantResellerRecharge extends Model
         'total_credited',
         'payment_method',
         'gateway_trx_id',
+        'payer_account',
         'bank_name',
         'bank_branch',
         'bank_account_no',
