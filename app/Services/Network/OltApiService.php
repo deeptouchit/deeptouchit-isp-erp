@@ -645,29 +645,67 @@ class OltApiService
             "onu_optical_list_get&PonId={$ponId}",
         ];
 
+        $isTokenInvalid = static function ($response, $json): bool {
+            $desc = is_array($json) ? strtolower((string) ($json['description'] ?? '')) : '';
+            $descInvalid = $desc !== '' && (
+                str_contains($desc, 'token is not valid') ||
+                str_contains($desc, 'token expired') ||
+                str_contains($desc, 'illegal token')
+            );
+            return $response->status() === 401
+                || $response->status() === 403
+                || $descInvalid
+                || (is_array($json) && isset($json['code']) && in_array($json['code'], [1, 2], true));
+        };
+
+        $fetchJson = function (string $module, string &$token, string &$proto) use ($ip, $port, $username, $password, $isTokenInvalid) {
+            $url = "{$proto}://{$ip}:{$port}/cgi-bin/h.cgi?module={$module}";
+            $response = Http::withoutVerifying()
+                ->timeout($this->timeout)
+                ->withHeaders(['token' => $token, 'Accept' => 'application/json'])
+                ->get($url);
+
+            $json = $response->json();
+            if ($isTokenInvalid($response, $json)) {
+                $freshToken = $this->getToken($ip, $port, $username, $password, true);
+                if ($freshToken) {
+                    $token = $freshToken;
+                    $proto = Cache::get("olt_proto_{$ip}_{$port}") ?: 'http';
+                    $url = "{$proto}://{$ip}:{$port}/cgi-bin/h.cgi?module={$module}";
+                    $response = Http::withoutVerifying()
+                        ->timeout($this->timeout)
+                        ->withHeaders(['token' => $token, 'Accept' => 'application/json'])
+                        ->get($url);
+                    $json = $response->json();
+                }
+            }
+
+            return [$response, $json];
+        };
+
         foreach ($endpoints as $ep) {
-            $url = "{$proto}://{$ip}:{$port}/cgi-bin/h.cgi?module={$ep}";
             try {
-                $response = Http::withoutVerifying()
-                    ->timeout($this->timeout)
-                    ->withHeaders(['token' => $token])
-                    ->get($url);
+                [$response, $data] = $fetchJson($ep, $token, $proto);
 
                 if ($response->successful()) {
-                    $data = $response->json();
                     $payload = is_array($data['data'] ?? null) ? $data['data'] : $data;
                     $firstPage = is_array($payload['list'] ?? null) ? $payload['list'] : [];
                     if ($firstPage !== []) {
                         $allRows = $firstPage;
-                        $pageSize = max(1, (int) ($payload['PageSize'] ?? count($firstPage)));
+                        $reportedPageSize = (int) ($payload['PageSize'] ?? 0);
                         $pageTotal = (int) ($payload['PageTotal'] ?? count($firstPage));
-                        $pageCount = (int) ceil($pageTotal / $pageSize);
-                        for ($page = 2; $page <= $pageCount; $page++) {
-                            $pageUrl = "{$proto}://{$ip}:{$port}/cgi-bin/h.cgi?module={$ep}&PageNumber={$page}";
-                            $pageResponse = Http::withoutVerifying()->timeout($this->timeout)->withHeaders(['token' => $token])->get($pageUrl);
-                            $pageData = $pageResponse->json();
-                            $pagePayload = is_array($pageData['data'] ?? null) ? $pageData['data'] : $pageData;
-                            if (is_array($pagePayload['list'] ?? null)) $allRows = array_merge($allRows, $pagePayload['list']);
+                        if ($pageTotal > count($allRows)) {
+                            $pageSize = $reportedPageSize > 0 ? $reportedPageSize : max(1, count($firstPage));
+                            $pageCount = (int) ceil($pageTotal / $pageSize);
+                            for ($page = 2; $page <= $pageCount; $page++) {
+                                [$pageResponse, $pageData] = $fetchJson("{$ep}&PageNumber={$page}", $token, $proto);
+                                if (!$pageResponse->successful()) break;
+                                $pagePayload = is_array($pageData['data'] ?? null) ? $pageData['data'] : $pageData;
+                                $pageRows = is_array($pagePayload['list'] ?? null) ? $pagePayload['list'] : [];
+                                if ($pageRows === []) break;
+                                $allRows = array_merge($allRows, $pageRows);
+                                if (count($allRows) >= $pageTotal) break;
+                            }
                         }
                         return $allRows;
                     }
