@@ -50,6 +50,8 @@
                             $svcCharge = (float) ($inv->service_charge ?? 0);
                             $billedUsers = (int) ($inv->billed_users_count ?? 0);
                             $billedSms = (int) ($inv->billed_sms_count ?? 0);
+                            $subtotalAmt = (float) ($inv->subtotal ?? 0);
+                            $discountAmt = (float) ($inv->discount ?? 0);
                             $paidAmt = (float) ($inv->paid_amount ?? 0);
                             $dueAmt = (float) $inv->due_amount;
                             $dueDateLabel = $inv->due_date
@@ -95,6 +97,16 @@
                                     <div class="px-4 py-2.5 flex items-center justify-between gap-3">
                                         <span class="text-slate-700">{{ __('Service Charge') }}</span>
                                         <span class="font-mono font-semibold text-slate-900 whitespace-nowrap">@currency($svcCharge)</span>
+                                    </div>
+                                @endif
+                                @if($discountAmt > 0)
+                                    <div class="px-4 py-2.5 flex items-center justify-between gap-3 bg-slate-50/40">
+                                        <span class="text-slate-600 font-medium">{{ __('Subtotal') }}</span>
+                                        <span class="font-mono font-semibold text-slate-700 whitespace-nowrap">@currency($subtotalAmt > 0 ? $subtotalAmt : ($swCharge + $smsCharge + $svcCharge))</span>
+                                    </div>
+                                    <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                                        <span class="text-emerald-700 font-medium">{{ __('Discount') }}</span>
+                                        <span class="font-mono font-semibold text-emerald-700 whitespace-nowrap">-@currency($discountAmt)</span>
                                     </div>
                                 @endif
                                 @if($paidAmt > 0)

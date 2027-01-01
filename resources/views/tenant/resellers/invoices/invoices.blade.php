@@ -185,6 +185,7 @@
                         <th class="w-28 text-center font-semibold">{{ __('Invoice No') }}</th>
                         <th class="text-center font-semibold">{{ __('Reseller Partner') }}</th>
                         <th class="w-24 text-center font-semibold">{{ __('Billing Month') }}</th>
+                        <th class="w-24 text-center font-semibold">{{ __('Discount') }}</th>
                         <th class="w-28 text-center font-semibold">{{ __('Total Amount') }}</th>
                         <th class="w-28 text-center font-semibold">{{ __('Paid Amount') }}</th>
                         <th class="w-28 text-center font-semibold">{{ __('Due Amount') }}</th>
@@ -274,7 +275,16 @@
                                 {{ $inv->billing_month ? \Carbon\Carbon::parse($inv->billing_month)->format('M Y') : '—' }}
                             </td>
 
-                            <!-- 6. Total Amount (Right Align, Mono) -->
+                            <!-- 6. Discount (Right Align, Mono) -->
+                            <td class="text-right font-mono font-semibold whitespace-nowrap {{ (float) ($inv->discount ?? 0) > 0 ? 'text-emerald-700' : 'text-slate-400' }}">
+                                @if((float) ($inv->discount ?? 0) > 0)
+                                    -@currency((float) $inv->discount)
+                                @else
+                                    @currency(0)
+                                @endif
+                            </td>
+
+                            <!-- 7. Total Amount (Right Align, Mono) -->
                             <td class="text-right font-mono font-bold text-slate-900 whitespace-nowrap">
                                 @currency($inv->amount)
                             </td>
@@ -324,7 +334,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="p-8 text-center">
+                            <td colspan="11" class="p-8 text-center">
                                 <div class="max-w-md mx-auto space-y-2">
                                     <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 mx-auto flex items-center justify-center text-base border border-cyan-100">
                                         <i class="fas fa-file-invoice"></i>
