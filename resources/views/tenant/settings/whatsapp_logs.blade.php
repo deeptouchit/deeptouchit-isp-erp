@@ -65,33 +65,87 @@
         </div>
     </div>
 
-    {{-- 3. Shared Filter Toolbar (4 filters <= 4, so no More Filters drawer per AGENTS.md §5) --}}
+    {{-- 3. Shared Filter Toolbar (6 controls > 4: search + status + event_type + per_page, secondary: date_from + date_to) --}}
+    @php
+        $waActiveMoreCount = (request()->filled('date_from') ? 1 : 0) + (request()->filled('date_to') ? 1 : 0);
+    @endphp
     <x-owner.filter-toolbar
         :action="route('tenant.settings.whatsapp-logs')"
         :reset-url="route('tenant.settings.whatsapp-logs')"
         form-id="tenant-whatsapp-logs-filter"
-        :show-more-button="false"
-        :search-placeholder="__('Search phone, event or message...')"
+        :show-more-button="true"
+        :show-more-open="$waActiveMoreCount > 0"
+        :active-more-count="$waActiveMoreCount"
         :search-value="request('search', '')"
-        :per-page="$perPage"
-        :per-page-options="[10, 20, 50, 100]"
     >
         <x-slot:primary>
-            <select name="status" aria-label="{{ __('Status') }}" class="w-full md:w-32 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            <div class="relative flex-1 min-w-0 md:min-w-[220px]">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none transition-colors"
+                   :class="searchQuery ? 'text-cyan-600' : 'text-slate-400'" aria-hidden="true"></i>
+                <input type="text"
+                       name="search"
+                       x-model="searchQuery"
+                       aria-label="{{ __('Search phone, event or message') }}"
+                       placeholder="{{ __('Search phone, event or message...') }}"
+                       class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition placeholder:text-slate-400"
+                       autocomplete="off">
+                <button type="button"
+                        x-show="searchQuery && searchQuery.length > 0"
+                        x-cloak
+                        @click="searchQuery = ''; $nextTick(() => $el.closest('form').submit())"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-0.5 text-xs transition cursor-pointer"
+                        aria-label="{{ __('Clear Search') }}">
+                    <i class="fas fa-times-circle" aria-hidden="true"></i>
+                </button>
+            </div>
+            <select name="status"
+                    aria-label="{{ __('Status') }}"
+                    onchange="this.form.submit()"
+                    class="w-full md:w-32 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition cursor-pointer">
                 <option value="">{{ __('All Status') }}</option>
                 @foreach(['sent', 'failed', 'skipped', 'queued'] as $st)
                     <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
                 @endforeach
             </select>
-            <select name="event_type" aria-label="{{ __('Event Type') }}" class="w-full md:w-40 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            <select name="event_type"
+                    aria-label="{{ __('Event Type') }}"
+                    onchange="this.form.submit()"
+                    class="w-full md:w-44 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition cursor-pointer">
                 <option value="">{{ __('All Events') }}</option>
                 @foreach($eventTypes as $ev)
                     <option value="{{ $ev }}" {{ request('event_type') === $ev ? 'selected' : '' }}>{{ ucwords(str_replace('_', ' ', (string) $ev)) }}</option>
                 @endforeach
             </select>
-            <input type="date" name="date_from" value="{{ request('date_from') }}" aria-label="{{ __('From Date') }}" title="{{ __('From Date') }}" class="w-full md:w-34 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
-            <input type="date" name="date_to" value="{{ request('date_to') }}" aria-label="{{ __('To Date') }}" title="{{ __('To Date') }}" class="w-full md:w-34 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2.5 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+            <select name="per_page"
+                    aria-label="{{ __('Per page') }}"
+                    onchange="this.form.submit()"
+                    class="w-full md:w-24 h-[34px] bg-slate-50 border border-slate-200 rounded-md text-xs px-2 focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition cursor-pointer">
+                @foreach([10, 20, 50, 100] as $pp)
+                    <option value="{{ $pp }}" {{ (int) $perPage === $pp ? 'selected' : '' }}>{{ __(':count / page', ['count' => $pp]) }}</option>
+                @endforeach
+            </select>
         </x-slot:primary>
+
+        <x-slot:secondary>
+            <div class="w-full sm:w-40 relative">
+                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-bold text-slate-400 pointer-events-none">{{ __('From') }}</span>
+                <input type="date"
+                       name="date_from"
+                       value="{{ request('date_from') }}"
+                       aria-label="{{ __('From Date') }}"
+                       title="{{ __('From Date') }}"
+                       class="w-full h-[34px] pl-11 pr-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition">
+            </div>
+            <div class="w-full sm:w-40 relative">
+                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-bold text-slate-400 pointer-events-none">{{ __('To') }}</span>
+                <input type="date"
+                       name="date_to"
+                       value="{{ request('date_to') }}"
+                       aria-label="{{ __('To Date') }}"
+                       title="{{ __('To Date') }}"
+                       class="w-full h-[34px] pl-8 pr-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-mono focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition">
+            </div>
+        </x-slot:secondary>
     </x-owner.filter-toolbar>
 
     {{-- 4. Standard Master Table --}}
