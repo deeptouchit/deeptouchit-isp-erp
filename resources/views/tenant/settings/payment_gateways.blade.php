@@ -717,12 +717,9 @@ function paymentGatewayManager() {
                 console.error('Toggle failed', err);
             }
         },
-        searchQuery: '{{ addslashes($search) }}',
         showBkashSecret: false,
         showBkashPass: false,
         isTestingBkash: false,
-        txDetailsModalOpen: false,
-        activeTx: null,
         currencySymbol: @js($currencySymbol ?? '৳'),
         i18n: {
             webhookUrl: @js(__('Webhook URL')),
