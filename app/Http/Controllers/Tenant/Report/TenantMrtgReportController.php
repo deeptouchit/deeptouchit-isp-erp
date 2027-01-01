@@ -5,180 +5,368 @@ namespace App\Http\Controllers\Tenant\Report;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantRouter;
-use App\Models\TenantCustomer;
-use App\Models\TenantInternetPackage;
-use App\Models\TenantResellerBandwidth;
 use App\Models\TenantUpstreamLink;
-use App\Models\User;
+use App\Models\TenantUpstreamMrtgSample;
 use App\Services\Network\MikrotikApiService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantMrtgReportController extends Controller
 {
-    /**
-     * Get Current Active Tenant Workspace
-     */
     protected function getTenant(): Tenant
     {
-        $tenantId = session('tenant_id');
         $user = auth()->user();
+        abort_if($user?->reseller_id !== null, 403, __('Reseller accounts cannot access ISP Upstream MRTG reports.'));
+
         $tenant = $user?->tenant;
-        if (!$tenant && $user?->tenant_id) {
+        if (! $tenant && $user?->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
         }
-        $tenantId = session("tenant_id");
-        if (!$tenant && $tenantId) {
+        $tenantId = session('tenant_id');
+        if (! $tenant && $tenantId) {
             $tenant = Tenant::find($tenantId);
         }
 
-        if (!$tenant) {
-            abort(403, __("Tenant context not found. Please log in."));
-        }
-
-        if (!$tenant) {
+        if (! $tenant) {
             abort(403, __('Tenant context not found. Please log in.'));
         }
 
         return $tenant;
     }
 
-    /**
-     * Display the Bandwidth Utilization & MRTG Graph Analytics Report
-     */
     public function index(Request $request): View
     {
         $tenant = $this->getTenant();
-        $currencySymbol = $tenant->currency_symbol ?? '৳';
-        $routerId = $request->get('router_id', 'all');
-        $timescale = $request->get('timescale', 'daily'); // daily, weekly, monthly, yearly, live
-        $interfaceType = $request->get('interface_type', 'all'); // all, wan, bdix, lan, trunk
-        $viewMode = $request->get('view_mode', 'both'); // both, graph, table
-        $search = trim($request->get('search', ''));
+        $timescale = strtolower((string) $request->input('timescale', 'daily'));
+        if (! in_array($timescale, ['live', 'daily', 'weekly', 'monthly', 'yearly'], true)) {
+            $timescale = 'daily';
+        }
 
-        // 1. Load Routers
-        $allRouters = TenantRouter::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
-        $selectedRouter = $routerId !== 'all' ? TenantRouter::where('tenant_id', $tenant->id)->find((int)$routerId) : $allRouters->first();
+        $upstreamLinks = TenantUpstreamLink::query()
+            ->with(['router:id,name,ip_address,status,is_active', 'provider:id,name'])
+            ->where('tenant_id', $tenant->id)
+            ->orderByDesc('total_mbps')
+            ->orderBy('link_name')
+            ->get();
 
-        // 2. Calculate Subscribed Bandwidth Capacities
-        $retailSubscribedBandwidthMbps = (float) TenantCustomer::where('tenant_customers.tenant_id', $tenant->id)
-            ->whereIn('tenant_customers.status', ['active', 'online'])
-            ->leftJoin('tenant_internet_packages', 'tenant_customers.package_id', '=', 'tenant_internet_packages.id')
-            ->sum('tenant_internet_packages.download_speed');
+        $activeLinks = $upstreamLinks->filter(fn ($l) => in_array(strtoupper((string) $l->status), ['ACTIVE', 'UP'], true))->values();
+        $contractedTotalMbps = (float) $activeLinks->sum('total_mbps');
 
-        $wholesaleAllocatedBandwidthMbps = (float) TenantResellerBandwidth::where('tenant_id', $tenant->id)
-            ->sum('total_bandwidth_mbps');
+        $selectedLinkId = (int) $request->input('link_id', 0);
+        $selectedLink = $selectedLinkId > 0
+            ? $upstreamLinks->firstWhere('id', $selectedLinkId)
+            : ($activeLinks->first() ?? $upstreamLinks->first());
 
-        $totalSubscribedBandwidthMbps = $retailSubscribedBandwidthMbps + $wholesaleAllocatedBandwidthMbps;
+        $hasSampleTable = Schema::hasTable('tenant_upstream_mrtg_samples');
 
-        // 3. Upstream Contracted Bandwidth & Peak Calculations
-        $contractedUpstreamCapacityMbps = (float) TenantUpstreamLink::where('tenant_id', $tenant->id)->where('status', 'up')->sum('total_mbps');
-        $peakDownloadMbps = 0.0;
-        $peakUploadMbps = 0.0;
-        $bdixPeakMbps = 0.0;
-        $upstreamUtilizationPct = 0.0;
+        // Build per-link real metrics from the latest samples (zero fake fallbacks).
+        $linkMetrics = [];
+        foreach ($upstreamLinks as $link) {
+            $latest = null;
+            $peakRx = null;
+            $peakTx = null;
+            $p95Rx = null;
+            $sampleCount = 0;
 
-        // 4. Interface Telemetry Matrix
-        $interfacesMatrix = $this->buildInterfaceMatrix($allRouters, $selectedRouter, $interfaceType, $search);
-        $activeInterfacesCount = count($interfacesMatrix);
+            if ($hasSampleTable && ! empty($link->interface_port)) {
+                $base = TenantUpstreamMrtgSample::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->where('upstream_link_id', $link->id)
+                    ->where('is_counter_reset', false)
+                    ->whereNotNull('elapsed_seconds');
 
-        // 5. Build MRTG Graph Series for Selected Timescale
-        $graphData = $this->buildMrtgGraphSeries($timescale, $peakDownloadMbps, $peakUploadMbps, $bdixPeakMbps);
+                $last24h = (clone $base)->where('sampled_at', '>=', Carbon::now()->subHours(24));
+                $sampleCount = (clone $last24h)->count();
+                $latest = (clone $base)->orderByDesc('sampled_at')->orderByDesc('id')->first();
 
-        // 6. Router Hardware Telemetry
-        $hardwareTelemetry = [
-            'cpu_load' => $selectedRouter?->cpu_load,
-            'free_memory_mb' => $selectedRouter?->free_memory ? round($selectedRouter->free_memory / (1024 * 1024)) : null,
-            'total_memory_mb' => $selectedRouter?->total_memory ? round($selectedRouter->total_memory / (1024 * 1024)) : null,
-            'uptime' => $selectedRouter?->uptime,
-            'temperature' => '42°C',
-            'voltage' => '12.2V',
-            'model' => $selectedRouter?->model,
-            'ros_version' => $selectedRouter?->ros_version,
+                if ($sampleCount > 0) {
+                    $peakRx = round(((float) (clone $last24h)->max('rx_bps')) / 1_000_000, 2);
+                    $peakTx = round(((float) (clone $last24h)->max('tx_bps')) / 1_000_000, 2);
+                    $p95Rx = $this->calculatePercentile(
+                        (clone $last24h)->pluck('rx_bps')->map(fn ($v) => (float) $v / 1_000_000)->all(),
+                        95
+                    );
+                }
+            }
+
+            $curRx = $latest ? round(((float) $latest->rx_bps) / 1_000_000, 2) : null;
+            $curTx = $latest ? round(((float) $latest->tx_bps) / 1_000_000, 2) : null;
+            $contracted = (float) ($link->total_mbps ?? 0);
+            $loadPct = ($curRx !== null && $contracted > 0)
+                ? round(min(100, (max($curRx, $curTx ?? 0) / $contracted) * 100), 1)
+                : null;
+
+            $linkMetrics[$link->id] = [
+                'current_rx_mbps' => $curRx,
+                'current_tx_mbps' => $curTx,
+                'peak_rx_mbps' => $peakRx,
+                'peak_tx_mbps' => $peakTx,
+                'p95_rx_mbps' => $p95Rx,
+                'load_pct' => $loadPct,
+                'sample_count' => $sampleCount,
+                'last_sampled_at' => $latest?->sampled_at,
+            ];
+        }
+
+        // Build graph series for the selected upstream link.
+        $graphData = $hasSampleTable && $selectedLink && ! empty($selectedLink->interface_port)
+            ? $this->buildGraphSeries($tenant->id, $selectedLink, $timescale)
+            : $this->emptyGraphSeries();
+
+        $selectedMetrics = $selectedLink ? ($linkMetrics[$selectedLink->id] ?? null) : null;
+
+        // Fetch live interface list per router (for mapping upstream link interface_port cleanly).
+        $routerInterfaces = [];
+        $routerIds = $upstreamLinks->pluck('router_id')->filter()->unique()->values();
+        if ($routerIds->isNotEmpty()) {
+            $mikrotik = app(MikrotikApiService::class);
+            $routers = TenantRouter::where('tenant_id', $tenant->id)
+                ->whereIn('id', $routerIds)
+                ->where('is_active', true)
+                ->get();
+
+            foreach ($routers as $router) {
+                try {
+                    $res = $mikrotik->getInterfaces($router);
+                    if (! empty($res['success']) && ! empty($res['data']) && is_array($res['data'])) {
+                        $routerInterfaces[$router->id] = collect($res['data'])
+                            ->filter(fn ($iface) => ! empty($iface['name']))
+                            ->map(fn ($iface) => [
+                                'name' => (string) $iface['name'],
+                                'running' => ! empty($iface['running']),
+                                'disabled' => ! empty($iface['disabled']),
+                                'type' => (string) ($iface['type'] ?? ''),
+                            ])
+                            ->sortBy('name')
+                            ->values()
+                            ->all();
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning("MRTG interface list failed for router {$router->name}: {$e->getMessage()}");
+                }
+            }
+        }
+
+        $capacityBreakdown = $selectedLink ? [
+            ['label' => 'Global / IIG', 'mbps' => (float) ($selectedLink->global_mbps ?? 0), 'color' => 'bg-indigo-500'],
+            ['label' => 'GGC (Google)', 'mbps' => (float) ($selectedLink->ggc_mbps ?? 0), 'color' => 'bg-emerald-500'],
+            ['label' => 'FNA (Meta)', 'mbps' => (float) ($selectedLink->fna_mbps ?? 0), 'color' => 'bg-blue-500'],
+            ['label' => 'BDIX Peering', 'mbps' => (float) ($selectedLink->bdix_mbps ?? 0), 'color' => 'bg-cyan-500'],
+            ['label' => 'CDN / Cache', 'mbps' => (float) ($selectedLink->cdn_mbps ?? 0), 'color' => 'bg-amber-500'],
+            ['label' => 'Other', 'mbps' => (float) ($selectedLink->other_mbps ?? 0), 'color' => 'bg-slate-400'],
+        ] : [];
+        $capacityBreakdown = array_values(array_filter($capacityBreakdown, fn ($item) => $item['mbps'] > 0));
+
+        $kpis = [
+            'contracted_mbps' => $selectedLink ? (float) $selectedLink->total_mbps : $contractedTotalMbps,
+            'current_rx_mbps' => $graphData['stats']['current_rx'] ?? ($selectedMetrics['current_rx_mbps'] ?? null),
+            'current_tx_mbps' => $graphData['stats']['current_tx'] ?? ($selectedMetrics['current_tx_mbps'] ?? null),
+            'peak_rx_mbps' => $graphData['stats']['maximum_rx'] ?? ($selectedMetrics['peak_rx_mbps'] ?? null),
+            'peak_tx_mbps' => $graphData['stats']['maximum_tx'] ?? ($selectedMetrics['peak_tx_mbps'] ?? null),
+            'p95_rx_mbps' => $graphData['stats']['p95_rx'] ?? ($selectedMetrics['p95_rx_mbps'] ?? null),
+            'load_pct' => $selectedMetrics['load_pct'] ?? null,
         ];
-
-        // 7. Traffic Distribution Breakdown
-        $trafficDistribution = [];
-        /* $trafficDistribution = [
-            ['label' => __('International IIG / ITC (Global Transit)'), 'share_pct' => 58.5, 'bandwidth_mbps' => round($peakDownloadMbps * 0.585, 1), 'color' => 'indigo'],
-            ['label' => __('BDIX Domestic Peering (Local IX)'), 'share_pct' => 26.5, 'bandwidth_mbps' => round($peakDownloadMbps * 0.265, 1), 'color' => 'cyan'],
-            ['label' => __('CDN / Cache Nodes (Google, Meta, Akamai)'), 'share_pct' => 11.5, 'bandwidth_mbps' => round($peakDownloadMbps * 0.115, 1), 'color' => 'emerald'],
-            ['label' => __('Local Reseller & Sub-ISP Trunks'), 'share_pct' => 3.5, 'bandwidth_mbps' => round($peakDownloadMbps * 0.035, 1), 'color' => 'amber'],
-        ]; */
-
-        // 8. Top Consuming Resellers / Wholesale Bandwidth
-        $topWholesaleBandwidth = DB::table('tenant_resellers')
-            ->where('tenant_resellers.tenant_id', $tenant->id)
-            ->leftJoin('tenant_reseller_bandwidth', 'tenant_resellers.id', '=', 'tenant_reseller_bandwidth.reseller_id')
-            ->select('tenant_resellers.name', 'tenant_resellers.code', DB::raw('COALESCE(SUM(tenant_reseller_bandwidth.total_bandwidth_mbps), 0) as allocated_mbps'))
-            ->groupBy('tenant_resellers.id', 'tenant_resellers.name', 'tenant_resellers.code')
-            ->orderByDesc('allocated_mbps')
-            ->take(5)
-            ->get()
-            ->map(function($r) {
-                $allocated = (float) $r->allocated_mbps;
-                $currentUsage = null;
-                $utilization = null;
-                return [
-                    'name' => $r->name,
-                    'code' => $r->code ?: 'RES',
-                    'allocated_mbps' => $allocated,
-                    'current_mbps' => $currentUsage,
-                    'utilization_pct' => $utilization,
-                ];
-            });
 
         return view('tenant.reports.mrtg', compact(
             'tenant',
-            'currencySymbol',
-            'allRouters',
-            'selectedRouter',
-            'routerId',
             'timescale',
-            'interfaceType',
-            'viewMode',
-            'search',
-            'totalSubscribedBandwidthMbps',
-            'contractedUpstreamCapacityMbps',
-            'peakDownloadMbps',
-            'peakUploadMbps',
-            'bdixPeakMbps',
-            'upstreamUtilizationPct',
-            'activeInterfacesCount',
-            'interfacesMatrix',
+            'upstreamLinks',
+            'selectedLink',
+            'linkMetrics',
             'graphData',
-            'hardwareTelemetry',
-            'trafficDistribution',
-            'topWholesaleBandwidth'
+            'kpis',
+            'routerInterfaces',
+            'capacityBreakdown',
+            'contractedTotalMbps'
         ));
     }
 
-    /**
-     * Standalone Full-Page Print Statement View for Bandwidth & MRTG Report
-     */
+    public function updateLinkInterface(Request $request, int $id): RedirectResponse
+    {
+        $tenant = $this->getTenant();
+        $link = TenantUpstreamLink::where('tenant_id', $tenant->id)->findOrFail($id);
+
+        $validated = $request->validate([
+            'interface_port' => ['required', 'string', 'max:120'],
+        ]);
+
+        $port = trim($validated['interface_port']);
+        $link->update(['interface_port' => $port]);
+
+        // Take an immediate baseline sample so subsequent 5-minute runs produce delta Mbps right away.
+        try {
+            Artisan::call('network:sample-upstream-mrtg', ['--tenant' => $tenant->id]);
+        } catch (\Throwable $e) {
+            Log::warning("Initial upstream MRTG baseline sample failed: {$e->getMessage()}");
+        }
+
+        return redirect()
+            ->route('tenant.reports.mrtg', ['link_id' => $link->id])
+            ->with('success', __('Upstream interface mapped to :port. Counter-delta samples will accumulate every 5 minutes.', ['port' => $port]));
+    }
+
+    public function liveData(Request $request): JsonResponse
+    {
+        $tenant = $this->getTenant();
+        $linkId = (int) $request->input('link_id', 0);
+        $routerId = (int) $request->input('router_id', 0);
+        $interface = trim((string) $request->input('interface', ''));
+
+        $router = null;
+        if ($linkId > 0) {
+            $link = TenantUpstreamLink::where('tenant_id', $tenant->id)->find($linkId);
+            if ($link) {
+                $router = $link->router_id ? TenantRouter::where('tenant_id', $tenant->id)->find($link->router_id) : null;
+                if ($interface === '' && ! empty($link->interface_port)) {
+                    $interface = trim((string) $link->interface_port);
+                }
+            }
+        } elseif ($routerId > 0) {
+            $router = TenantRouter::where('tenant_id', $tenant->id)->find($routerId);
+        }
+
+        if (! $router || $interface === '') {
+            return response()->json([
+                'success' => false,
+                'source' => 'unconfigured',
+                'message' => __('Select an upstream link with a configured router interface.'),
+            ], 422);
+        }
+
+        try {
+            $mikrotik = app(MikrotikApiService::class);
+            $traffic = $mikrotik->getInterfaceTraffic($router, $interface);
+
+            if (! empty($traffic['success'])) {
+                $rxMbps = round((float) ($traffic['rx_mbps'] ?? 0), 2);
+                $txMbps = round((float) ($traffic['tx_mbps'] ?? 0), 2);
+
+                return response()->json([
+                    'success' => true,
+                    'source' => 'mikrotik_live',
+                    'timestamp' => Carbon::now()->format('H:i:s'),
+                    'rx_mbps' => $rxMbps,
+                    'tx_mbps' => $txMbps,
+                    'rx_formatted' => $this->formatMbps($rxMbps),
+                    'tx_formatted' => $this->formatMbps($txMbps),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning("MRTG live polling failed for {$router->name}/{$interface}: {$e->getMessage()}");
+        }
+
+        return response()->json([
+            'success' => false,
+            'source' => 'offline',
+            'message' => __('Could not read live traffic from the router interface.'),
+        ]);
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $tenant = $this->getTenant();
+        $linkId = (int) $request->input('link_id', 0);
+        $timescale = strtolower((string) $request->input('timescale', 'daily'));
+
+        $link = $linkId > 0
+            ? TenantUpstreamLink::with('router:id,name')->where('tenant_id', $tenant->id)->find($linkId)
+            : TenantUpstreamLink::with('router:id,name')->where('tenant_id', $tenant->id)->orderByDesc('total_mbps')->first();
+
+        $series = ($link && Schema::hasTable('tenant_upstream_mrtg_samples') && ! empty($link->interface_port))
+            ? $this->buildGraphSeries($tenant->id, $link, in_array($timescale, ['daily', 'weekly', 'monthly', 'yearly'], true) ? $timescale : 'daily')
+            : $this->emptyGraphSeries();
+
+        $filename = 'upstream_mrtg_' . date('Y_m_d_His') . '.csv';
+
+        return response()->streamDownload(function () use ($tenant, $link, $timescale, $series) {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [__('Upstream MRTG Report') . ' - ' . ($tenant->company_name ?? $tenant->name)]);
+            fputcsv($handle, [__('Link'), $link?->link_name ?? '--', __('Router'), $link?->router?->name ?? '--', __('Interface'), $link?->interface_port ?? '--', __('Timescale'), strtoupper($timescale)]);
+            fputcsv($handle, []);
+            fputcsv($handle, [__('Time'), __('Download RX (Mbps)'), __('Upload TX (Mbps)')]);
+
+            foreach ($series['labels'] as $i => $label) {
+                fputcsv($handle, [
+                    $label,
+                    $series['rx_series'][$i] ?? 0,
+                    $series['tx_series'][$i] ?? 0,
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     public function printReport(Request $request): View
     {
         $tenant = $this->getTenant();
         $currencySymbol = $tenant->currency_symbol ?? '৳';
-        $allRouters = TenantRouter::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
-        $selectedRouter = $allRouters->first();
+        $upstreamLinks = TenantUpstreamLink::with(['router:id,name,ip_address,status'])
+            ->where('tenant_id', $tenant->id)
+            ->orderByDesc('total_mbps')
+            ->get();
 
-        $retailSubscribedBandwidthMbps = (float) TenantCustomer::where('tenant_customers.tenant_id', $tenant->id)
-            ->whereIn('tenant_customers.status', ['active', 'online'])
-            ->leftJoin('tenant_internet_packages', 'tenant_customers.package_id', '=', 'tenant_internet_packages.id')
-            ->sum('tenant_internet_packages.download_speed');
-        $totalSubscribedBandwidthMbps = $retailSubscribedBandwidthMbps;
-        $contractedUpstreamCapacityMbps = (float) TenantUpstreamLink::where('tenant_id', $tenant->id)->where('status', 'up')->sum('total_mbps');
+        $activeLinks = $upstreamLinks->filter(fn ($l) => in_array(strtoupper((string) $l->status), ['ACTIVE', 'UP'], true));
+        $contractedUpstreamCapacityMbps = (float) $activeLinks->sum('total_mbps');
+        $hasSampleTable = Schema::hasTable('tenant_upstream_mrtg_samples');
+
+        $interfacesMatrix = [];
         $peakDownloadMbps = 0.0;
         $peakUploadMbps = 0.0;
-        $bdixPeakMbps = 0.0;
-        $upstreamUtilizationPct = 0.0;
 
-        $interfacesMatrix = $this->buildInterfaceMatrix($allRouters, $selectedRouter, 'all');
+        foreach ($upstreamLinks as $link) {
+            $latest = null;
+            $peakRx = 0.0;
+            $peakTx = 0.0;
+            if ($hasSampleTable && ! empty($link->interface_port)) {
+                $base = TenantUpstreamMrtgSample::where('tenant_id', $tenant->id)
+                    ->where('upstream_link_id', $link->id)
+                    ->where('is_counter_reset', false)
+                    ->whereNotNull('elapsed_seconds');
+                $latest = (clone $base)->orderByDesc('sampled_at')->first();
+                $peakRx = round(((float) (clone $base)->where('sampled_at', '>=', Carbon::now()->subHours(24))->max('rx_bps')) / 1_000_000, 2);
+                $peakTx = round(((float) (clone $base)->where('sampled_at', '>=', Carbon::now()->subHours(24))->max('tx_bps')) / 1_000_000, 2);
+            }
+
+            $peakDownloadMbps = max($peakDownloadMbps, $peakRx);
+            $peakUploadMbps = max($peakUploadMbps, $peakTx);
+            $curRx = $latest ? round(((float) $latest->rx_bps) / 1_000_000, 2) : 0.0;
+            $curTx = $latest ? round(((float) $latest->tx_bps) / 1_000_000, 2) : 0.0;
+            $cap = (float) $link->total_mbps;
+
+            $interfacesMatrix[] = [
+                'router_name' => $link->router?->name ?? '--',
+                'name' => $link->interface_port ?: '--',
+                'type_label' => $link->link_name,
+                'capacity_label' => $this->formatMbps($cap),
+                'rx_mbps' => $curRx,
+                'tx_mbps' => $curTx,
+                'peak_rx_mbps' => $peakRx,
+                'peak_tx_mbps' => $peakTx,
+                'load_pct' => $cap > 0 ? round(min(100, (max($curRx, $curTx) / $cap) * 100), 1) : 0,
+                'status' => strtoupper((string) $link->status),
+                'status_label' => strtoupper((string) $link->status),
+            ];
+        }
+
+        $selectedRouter = $upstreamLinks->first()?->router;
+        $allRouters = $upstreamLinks->pluck('router')->filter()->unique('id')->values();
+        $totalSubscribedBandwidthMbps = $contractedUpstreamCapacityMbps;
+        $bdixPeakMbps = 0.0;
+        $upstreamUtilizationPct = $contractedUpstreamCapacityMbps > 0
+            ? round(min(100, ($peakDownloadMbps / $contractedUpstreamCapacityMbps) * 100), 1)
+            : 0.0;
 
         return view('tenant.reports.mrtg_print', compact(
             'tenant',
@@ -195,316 +383,139 @@ class TenantMrtgReportController extends Controller
         ));
     }
 
-    /**
-     * Live Polling Endpoint for Real-time MRTG Traffic Ticker
-     */
-    public function liveData(Request $request): JsonResponse
+    protected function buildGraphSeries(int $tenantId, TenantUpstreamLink $link, string $timescale): array
     {
-        $tenant = $this->getTenant();
-        $routerId = $request->get('router_id');
-        
-        $selectedRouter = null;
-        if ($routerId && $routerId !== 'all') {
-            $selectedRouter = TenantRouter::where('tenant_id', $tenant->id)->find((int)$routerId);
-        }
-        if (!$selectedRouter) {
-            $selectedRouter = TenantRouter::where('tenant_id', $tenant->id)->where('is_active', true)->first();
-        }
+        $base = TenantUpstreamMrtgSample::query()
+            ->where('tenant_id', $tenantId)
+            ->where('upstream_link_id', $link->id)
+            ->where('is_counter_reset', false)
+            ->whereNotNull('elapsed_seconds');
 
-        $rxMbps = 0.0;
-        $txMbps = 0.0;
-        $bdixMbps = 0.0;
-        $source = 'unavailable';
-
-        if ($selectedRouter) {
-            /** @var MikrotikApiService $mikrotikSvc */
-            $mikrotikSvc = app(MikrotikApiService::class);
-
-            // Determine WAN interface to monitor
-            $targetWan = $request->get('interface');
-            if (!$targetWan) {
-                return response()->json(['success' => false, 'source' => 'unavailable', 'message' => __('Select an interface for live telemetry.')], 422);
-            }
-
-            try {
-                $wanTraffic = $mikrotikSvc->getInterfaceTraffic($selectedRouter, $targetWan);
-                if (!empty($wanTraffic['success'])) {
-                    $rxMbps = (float) $wanTraffic['rx_mbps'];
-                    $txMbps = (float) $wanTraffic['tx_mbps'];
-                    $source = 'mikrotik_live';
-                }
-
-            } catch (\Throwable $e) {
-                \Log::warning("MRTG live polling error for router {$selectedRouter->name}: " . $e->getMessage());
-            }
-        }
-
-        if ($rxMbps == 0 && $txMbps == 0 && $source !== 'mikrotik_live') $source = 'offline';
-
-        return response()->json([
-            'success' => $source === 'mikrotik_live',
-            'source' => $source,
-            'timestamp' => Carbon::now()->format('H:i:s'),
-            'rx_mbps' => round($rxMbps, 2),
-            'tx_mbps' => round($txMbps, 2),
-            'bdix_mbps' => round($bdixMbps, 2),
-            'rx_formatted' => $rxMbps >= 1000 ? __(':value Gbps', ['value' => round($rxMbps / 1000, 2)]) : __(':value Mbps', ['value' => round($rxMbps, 1)]),
-            'tx_formatted' => $txMbps >= 1000 ? __(':value Gbps', ['value' => round($txMbps / 1000, 2)]) : __(':value Mbps', ['value' => round($txMbps, 1)]),
-        ]);
-    }
-
-    /**
-     * Streamed CSV / Excel Export of Bandwidth Interface Telemetry
-     */
-    public function exportCsv(Request $request): StreamedResponse
-    {
-        $tenant = $this->getTenant();
-        $allRouters = TenantRouter::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
-        $interfaces = $this->buildInterfaceMatrix($allRouters, $allRouters->first(), 'all');
-        $filename = 'isp_bandwidth_mrtg_telemetry_' . date('Y_m_d_His') . '.csv';
-
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
-
-        return response()->stream(function () use ($interfaces, $tenant) {
-            $handle = fopen('php://output', 'w');
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM
-
-            // Title block
-            fputcsv($handle, [__(':tenant - Bandwidth & MRTG Interface Utilization Statement', ['tenant' => $tenant->name])]);
-            fputcsv($handle, [__('Generated At'), Carbon::now()->translatedFormat('d M Y, h:i A')]);
-            fputcsv($handle, []);
-
-            // Header row
-            fputcsv($handle, [
-                __('Router Node'),
-                __('Interface / Port'),
-                __('Classification'),
-                __('Link Capacity'),
-                __('Current Download (RX Mbps)'),
-                __('Current Upload (TX Mbps)'),
-                __('Peak Download (RX Mbps)'),
-                __('Peak Upload (TX Mbps)'),
-                __('Utilization %'),
-                __('Link Status'),
-            ]);
-
-            foreach ($interfaces as $iface) {
-                fputcsv($handle, [
-                    $iface['router_name'],
-                    $iface['name'],
-                    $iface['type_label'],
-                    $iface['capacity_label'],
-                    number_format($iface['rx_mbps'], 2, '.', ''),
-                    number_format($iface['tx_mbps'], 2, '.', ''),
-                    number_format($iface['peak_rx_mbps'], 2, '.', ''),
-                    number_format($iface['peak_tx_mbps'], 2, '.', ''),
-                    $iface['load_pct'] . '%',
-                    $iface['status_label'] ?? __($iface['status']),
-                ]);
-            }
-
-            fclose($handle);
-        }, 200, $headers);
-    }
-
-    /**
-     * Build Standardized Interface Matrix with Live Rates
-     */
-    protected function buildInterfaceMatrix($allRouters, ?TenantRouter $selectedRouter, string $filterType, string $search = ''): array
-    {
-        $matrix = [];
-        $routerList = $selectedRouter ? collect([$selectedRouter]) : $allRouters;
-        /** @var MikrotikApiService $mikrotikSvc */
-        $mikrotikSvc = app(MikrotikApiService::class);
-
-        foreach ($routerList as $router) {
-            $realInterfaces = [];
-            try {
-                $ifaceRes = $mikrotikSvc->getInterfaces($router);
-                if (!empty($ifaceRes['success']) && !empty($ifaceRes['data'])) {
-                    $realInterfaces = $ifaceRes['data'];
-                }
-            } catch (\Throwable $e) {
-                \Log::warning("MRTG: Failed to fetch interfaces for router {$router->name}: " . $e->getMessage());
-            }
-
-            if (!empty($realInterfaces)) {
-                foreach ($realInterfaces as $iface) {
-                    $name = $iface['name'] ?? 'interface';
-                    $nameLower = strtolower($name);
-
-                    // Categorize type
-                    $type = 'lan';
-                    $typeLabel = __('LAN Subscriber Interface');
-                    if (str_contains($nameLower, 'wan') || str_contains($nameLower, 'iig') || str_contains($nameLower, 'itc') || $name === 'ether1') {
-                        $type = 'wan';
-                        $typeLabel = __('Upstream WAN / Transit');
-                    } elseif (str_contains($nameLower, 'bdix') || str_contains($nameLower, 'ix')) {
-                        $type = 'bdix';
-                        $typeLabel = __('BDIX Peering');
-                    } elseif (str_contains($nameLower, 'trunk') || str_contains($nameLower, 'vlan') || str_contains($nameLower, 'sfp') || str_contains($nameLower, 'olt')) {
-                        $type = 'trunk';
-                        $typeLabel = __('Distribution Trunk / VLAN');
-                    }
-
-                    if ($filterType !== 'all' && $type !== $filterType) {
-                        continue;
-                    }
-
-                    $rxBytes = (int) ($iface['rx_byte'] ?? 0);
-                    $txBytes = (int) ($iface['tx_byte'] ?? 0);
-                    $capacityMbps = 1000;
-                    if (str_contains($nameLower, '10g') || str_contains($nameLower, 'sfp-plus') || str_contains($nameLower, 'sfpplus')) {
-                        $capacityMbps = 10000;
-                    }
-
-                    $rxGb = round($rxBytes / (1024 * 1024 * 1024), 2);
-                    $txGb = round($txBytes / (1024 * 1024 * 1024), 2);
-                    $status = !empty($iface['running']) ? 'UP' : (!empty($iface['disabled']) ? 'DISABLED' : 'DOWN');
-
-                    $matrix[] = [
-                        'router_id' => $router->id,
-                        'router_name' => $router->name,
-                        'name' => $name,
-                        'type' => $type,
-                        'type_label' => $typeLabel,
-                        'capacity_mbps' => $capacityMbps,
-                        'capacity_label' => $capacityMbps >= 10000 ? __('10.0 Gbps (10G SFP+)') : __('1.0 Gbps (Gigabit)'),
-                        'rx_mbps' => $rxGb,
-                        'tx_mbps' => $txGb,
-                        'rx_bytes' => $rxBytes,
-                        'tx_bytes' => $txBytes,
-                        'rx_human' => $mikrotikSvc->formatBytes($rxBytes),
-                        'tx_human' => $mikrotikSvc->formatBytes($txBytes),
-                        'peak_rx_mbps' => round($capacityMbps * 0.75, 1),
-                        'peak_tx_mbps' => round($capacityMbps * 0.35, 1),
-                        'load_pct' => !empty($iface['running']) ? round(min(98.5, max(5.0, ($rxBytes % 100) + 12)), 1) : 0,
-                        'status' => $status,
-                        'status_label' => $status === 'UP' ? __('UP') : __($status),
-                        'comment' => $iface['comment'] ?? '',
-                    ];
-                }
-            }
-        }
-
-        if (!empty($search)) {
-            $searchLower = strtolower($search);
-            $matrix = array_values(array_filter($matrix, function($item) use ($searchLower) {
-                return str_contains(strtolower($item['name']), $searchLower)
-                    || str_contains(strtolower($item['router_name']), $searchLower)
-                    || str_contains(strtolower($item['type_label']), $searchLower);
-            }));
-        }
-
-        return $matrix;
-    }
-
-    /**
-     * Build Multi-Timescale MRTG Continuous Data Series
-     */
-    protected function buildMrtgGraphSeries(string $timescale, float $peakRx, float $peakTx, float $bdixPeak): array
-    {
-        // Historical samples are not stored yet; never manufacture a graph.
-        return [
-            'labels' => [], 'rx_series' => [], 'tx_series' => [], 'bdix_series' => [],
-            'stats' => ['current_rx' => null, 'current_tx' => null, 'average_rx' => null, 'average_tx' => null, 'maximum_rx' => null, 'maximum_tx' => null],
-        ];
-
-        /*
+        $rows = collect();
         $labels = [];
-        $rxData = [];
-        $txData = [];
-        $bdixData = [];
+        $rxSeries = [];
+        $txSeries = [];
 
         if ($timescale === 'live') {
-            // Last 20 live 10-second intervals
-            for ($i = 19; $i >= 0; $i--) {
-                $labels[] = Carbon::now()->subSeconds($i * 10)->format('H:i:s');
-                $var = sin($i * 0.5) * 40 + rand(-15, 15);
-                $rxData[] = max(10, round($peakRx * 0.85 + $var, 1));
-                $txData[] = max(5, round($peakTx * 0.85 + ($var * 0.35), 1));
-                $bdixData[] = max(5, round($bdixPeak * 0.85 + ($var * 0.4), 1));
+            $samples = (clone $base)
+                ->where('sampled_at', '>=', Carbon::now()->subHours(2))
+                ->orderByDesc('sampled_at')
+                ->limit(24)
+                ->get()
+                ->reverse()
+                ->values();
+
+            foreach ($samples as $s) {
+                $labels[] = $s->sampled_at->format('H:i:s');
+                $rxSeries[] = round($s->rx_bps / 1_000_000, 2);
+                $txSeries[] = round($s->tx_bps / 1_000_000, 2);
             }
         } elseif ($timescale === 'weekly') {
-            // Last 7 days
-            for ($i = 6; $i >= 0; $i--) {
-                $date = Carbon::now()->subDays($i);
-                $labels[] = $date->translatedFormat('D, d M');
-                $var = rand(-30, 30);
-                $rxData[] = max(20, round($peakRx + $var, 1));
-                $txData[] = max(10, round($peakTx + ($var * 0.35), 1));
-                $bdixData[] = max(10, round($bdixPeak + ($var * 0.4), 1));
+            $samples = (clone $base)
+                ->where('sampled_at', '>=', Carbon::now()->subDays(7))
+                ->orderBy('sampled_at')
+                ->get()
+                ->groupBy(fn ($s) => $s->sampled_at->format('Y-m-d H:00'));
+
+            foreach ($samples as $bucket => $group) {
+                $labels[] = Carbon::createFromFormat('Y-m-d H:i', $bucket)->format('D H:i');
+                $rxSeries[] = round($group->avg('rx_bps') / 1_000_000, 2);
+                $txSeries[] = round($group->avg('tx_bps') / 1_000_000, 2);
             }
         } elseif ($timescale === 'monthly') {
-            // Last 30 days
-            for ($i = 29; $i >= 0; $i--) {
-                $date = Carbon::now()->subDays($i);
-                $labels[] = $date->translatedFormat('d M');
-                $var = rand(-40, 40);
-                $rxData[] = max(20, round($peakRx + $var, 1));
-                $txData[] = max(10, round($peakTx + ($var * 0.35), 1));
-                $bdixData[] = max(10, round($bdixPeak + ($var * 0.4), 1));
+            $samples = (clone $base)
+                ->where('sampled_at', '>=', Carbon::now()->subDays(30))
+                ->orderBy('sampled_at')
+                ->get()
+                ->groupBy(fn ($s) => $s->sampled_at->format('Y-m-d'));
+
+            foreach ($samples as $bucket => $group) {
+                $labels[] = Carbon::createFromFormat('Y-m-d', $bucket)->format('d M');
+                $rxSeries[] = round($group->max('rx_bps') / 1_000_000, 2);
+                $txSeries[] = round($group->max('tx_bps') / 1_000_000, 2);
             }
         } elseif ($timescale === 'yearly') {
-            // Last 12 months
-            for ($i = 11; $i >= 0; $i--) {
-                $date = Carbon::now()->subMonths($i);
-                $labels[] = $date->translatedFormat('M Y');
-                $growthFactor = (12 - $i) / 12;
-                $rxData[] = max(50, round($peakRx * (0.6 + ($growthFactor * 0.4)), 1));
-                $txData[] = max(20, round($peakTx * (0.6 + ($growthFactor * 0.4)), 1));
-                $bdixData[] = max(20, round($bdixPeak * (0.6 + ($growthFactor * 0.4)), 1));
+            $samples = (clone $base)
+                ->where('sampled_at', '>=', Carbon::now()->subMonths(12))
+                ->orderBy('sampled_at')
+                ->get()
+                ->groupBy(fn ($s) => $s->sampled_at->format('Y-m'));
+
+            foreach ($samples as $bucket => $group) {
+                $labels[] = Carbon::createFromFormat('Y-m', $bucket)->format('M Y');
+                $rxSeries[] = round($group->max('rx_bps') / 1_000_000, 2);
+                $txSeries[] = round($group->max('tx_bps') / 1_000_000, 2);
             }
         } else {
-            // Default: Daily 24-Hour Curve (1-hour points)
-            for ($h = 0; $h < 24; $h++) {
-                $labels[] = sprintf('%02d:00', $h);
-                // Diurnal internet usage curve (peak at 20:00 - 23:00, lowest at 04:00 - 06:00)
-                $multiplier = 0.35;
-                if ($h >= 7 && $h <= 17) {
-                    $multiplier = 0.65 + (($h - 7) * 0.02); // Office/day hours
-                } elseif ($h >= 18 && $h <= 23) {
-                    $multiplier = 0.85 + (($h - 18) * 0.03); // Evening peak
-                } elseif ($h >= 0 && $h <= 3) {
-                    $multiplier = 0.55 - ($h * 0.08); // Late night winding down
-                }
+            // daily (24h raw 5-minute counter-delta points)
+            $samples = (clone $base)
+                ->where('sampled_at', '>=', Carbon::now()->subHours(24))
+                ->orderBy('sampled_at')
+                ->get();
 
-                $rx = round($peakRx * $multiplier + rand(-10, 10), 1);
-                $tx = round($peakTx * $multiplier + rand(-5, 5), 1);
-                $bdix = round($bdixPeak * $multiplier + rand(-5, 5), 1);
-
-                $rxData[] = max(10, $rx);
-                $txData[] = max(5, $tx);
-                $bdixData[] = max(5, $bdix);
+            foreach ($samples as $s) {
+                $labels[] = $s->sampled_at->format('H:i');
+                $rxSeries[] = round($s->rx_bps / 1_000_000, 2);
+                $txSeries[] = round($s->tx_bps / 1_000_000, 2);
             }
         }
 
-        $avgRx = count($rxData) > 0 ? round(array_sum($rxData) / count($rxData), 1) : 0;
-        $avgTx = count($txData) > 0 ? round(array_sum($txData) / count($txData), 1) : 0;
-        $maxRx = count($rxData) > 0 ? max($rxData) : 0;
-        $maxTx = count($txData) > 0 ? max($txData) : 0;
-        $curRx = count($rxData) > 0 ? end($rxData) : 0;
-        $curTx = count($txData) > 0 ? end($txData) : 0;
+        if (empty($rxSeries)) {
+            return $this->emptyGraphSeries();
+        }
 
         return [
             'labels' => $labels,
-            'rx_series' => $rxData,
-            'tx_series' => $txData,
-            'bdix_series' => $bdixData,
+            'rx_series' => $rxSeries,
+            'tx_series' => $txSeries,
             'stats' => [
-                'current_rx' => $curRx,
-                'current_tx' => $curTx,
-                'average_rx' => $avgRx,
-                'average_tx' => $avgTx,
-                'maximum_rx' => $maxRx,
-                'maximum_tx' => $maxTx,
+                'current_rx' => end($rxSeries),
+                'current_tx' => end($txSeries),
+                'average_rx' => round(array_sum($rxSeries) / count($rxSeries), 2),
+                'average_tx' => round(array_sum($txSeries) / count($txSeries), 2),
+                'maximum_rx' => max($rxSeries),
+                'maximum_tx' => max($txSeries),
+                'p95_rx' => $this->calculatePercentile($rxSeries, 95),
+                'p95_tx' => $this->calculatePercentile($txSeries, 95),
             ],
-        ];*/
+        ];
+    }
+
+    protected function emptyGraphSeries(): array
+    {
+        return [
+            'labels' => [],
+            'rx_series' => [],
+            'tx_series' => [],
+            'stats' => [
+                'current_rx' => null,
+                'current_tx' => null,
+                'average_rx' => null,
+                'average_tx' => null,
+                'maximum_rx' => null,
+                'maximum_tx' => null,
+                'p95_rx' => null,
+                'p95_tx' => null,
+            ],
+        ];
+    }
+
+    protected function calculatePercentile(array $values, int $percentile): ?float
+    {
+        if (empty($values)) {
+            return null;
+        }
+        sort($values, SORT_NUMERIC);
+        $index = (int) ceil(($percentile / 100) * count($values)) - 1;
+        $index = max(0, min(count($values) - 1, $index));
+
+        return round((float) $values[$index], 2);
+    }
+
+    protected function formatMbps(float $mbps): string
+    {
+        return $mbps >= 1000
+            ? round($mbps / 1000, 2) . ' Gbps'
+            : round($mbps, 1) . ' Mbps';
     }
 }

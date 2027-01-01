@@ -340,6 +340,13 @@ $applyFreq(Schedule::command('isp:auto-link-onus'), $onuFreq, $onuTime, 1, 0, '3
     ->runInBackground()
     ->onFailure(fn () => Log::error('Scheduled task failed: isp:auto-link-onus'));
 
+// Collect 5-minute counter-delta MRTG samples for configured upstream router interfaces.
+Schedule::command('network:sample-upstream-mrtg')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10)
+    ->runInBackground()
+    ->onFailure(fn () => Log::error('Scheduled task failed: network:sample-upstream-mrtg'));
+
 // Persist customer traffic inside the active monthly billing cycle.
 Schedule::command('network:sample-customer-traffic')
     ->everyFiveMinutes()

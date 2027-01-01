@@ -769,6 +769,7 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         Route::controller(TenantMrtgReportController::class)->group(function () {
             Route::get('/mrtg', 'index')->middleware('permission:reports.mrtg_access,reports.mrtg')->name('mrtg');
             Route::get('/mrtg/live', 'liveData')->middleware('permission:reports.mrtg_access,reports.mrtg')->name('mrtg.live');
+            Route::post('/mrtg/upstream-links/{id}/interface', 'updateLinkInterface')->whereNumber('id')->middleware('permission:reports.mrtg_access,reports.mrtg')->name('mrtg.link-interface');
             Route::get('/mrtg/export', 'exportCsv')->middleware('permission:reports.export,reports.mrtg_access,reports.mrtg')->name('mrtg.export');
             Route::get('/mrtg/print', 'printReport')->middleware('permission:reports.export,reports.mrtg_access,reports.mrtg')->name('mrtg.print');
         });
