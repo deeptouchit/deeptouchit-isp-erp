@@ -34,33 +34,33 @@
     $isCollector = $isCollector ?? ($authUser && $authUser->isCollector());
     $isResellerUser = $isResellerUser ?? ($authUser && ($authUser->isResellerUser() || !empty($authUser->reseller_id)));
 @endphp
-<div class="space-y-3" x-data="paymentManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null">
+<div class="space-y-3" x-data="paymentManager()" @scroll.window="activeMenu = null" @resize.window="activeMenu = null" @keydown.escape.window="activeMenu = null">
 
-    <!-- 1. Top Header Bar (Icon + Title + Action Buttons ONLY - AGENTS.md Rule 2.A) -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white p-3 rounded-md border border-slate-200 shadow-2xs">
-        <div class="flex items-center gap-2.5">
+    <!-- 1. Top Header Bar (Icon + Title + Action Buttons ONLY - AGENTS.md §3) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-[5px] sm:p-2.5 rounded-md border border-slate-200 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 rounded-md bg-cyan-50 text-cyan-600 border border-cyan-100 flex items-center justify-center text-xs flex-shrink-0">
                 <i class="fas fa-file-invoice-dollar"></i>
             </div>
-            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
+            <h1 class="text-xs sm:text-sm font-bold text-slate-900 tracking-tight truncate">
                 {{ __('Collection Report & Money Receipts') }}
             </h1>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <div class="grid {{ ($authUser && ($authUser->hasPermission('billing.collect') || $authUser->hasPermission('billing.collect_access'))) ? 'grid-cols-2' : 'grid-cols-1' }} sm:flex sm:items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <!-- Export CSV -->
             <a href="{{ route('tenant.finance.payments.export', request()->query()) }}" 
-               class="h-[34px] border border-slate-200/90 hover:bg-slate-50 text-slate-700 font-medium text-xs px-3 rounded-lg transition inline-flex items-center gap-1.5 shadow-2xs cursor-pointer">
+               class="h-[32px] sm:h-[34px] border border-slate-200/90 hover:bg-slate-50 text-slate-700 font-medium text-xs px-2.5 sm:px-3 rounded-md transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs cursor-pointer">
                 <i class="fas fa-file-csv text-emerald-600 text-xs"></i>
-                <span class="hidden sm:inline">{{ __('Export') }}</span> {{ __('CSV') }}
+                <span class="truncate">{{ __('Export CSV') }}</span>
             </a>
 
             @if($authUser && ($authUser->hasPermission('billing.collect') || $authUser->hasPermission('billing.collect_access')))
             <!-- Collect Payment (Unified POS Interface) -->
             <a href="{{ route('tenant.collector.collect-index', ['return_to' => 'payments']) }}"
-               class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-3.5 rounded-lg transition inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
+               class="h-[32px] sm:h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-2.5 sm:px-3.5 rounded-md transition flex sm:inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer">
                 <i class="fas fa-plus text-xs"></i>
-                <span>{{ __('+ Collect Payment') }}</span>
+                <span class="truncate">{{ __('Collect Payment') }}</span>
             </a>
             @endif
         </div>
@@ -159,25 +159,26 @@
         ])->filter()->count();
         $isMoreOpen = $activeMoreCount > 0;
     @endphp
-    <div class="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5"
+    <div class="bg-white p-2.5 rounded-md border border-slate-200/90 shadow-2xs space-y-2.5"
          x-data="{ 
              showMoreFilters: {{ $isMoreOpen ? 'true' : 'false' }}, 
              searchQuery: '{{ addslashes($search ?? '') }}'
          }">
         <form method="GET" action="{{ route('tenant.finance.payments') }}" id="paymentsFilterForm" class="space-y-2.5">
             
-            {{-- Tier 1: Primary Filter Bar (Strictly 1 Single Row on md+ screens - AGENTS.md Rule 2.C) --}}
+            {{-- Tier 1: Primary Filter Bar (Mobile: Search + [More Filters][Filter][Reset]; md+: single row) --}}
             <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
                 
                 {{-- Intelligent Live Search Box --}}
-                <div class="relative flex-1 min-w-[200px]">
+                <div class="relative flex-1 min-w-0 md:min-w-[200px]">
                     <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none transition-colors"
                        :class="searchQuery ? 'text-cyan-600 font-bold' : 'text-slate-400'"></i>
                     <input type="text" 
                            name="search" 
                            x-model="searchQuery"
+                           aria-label="{{ __('Search payments') }}"
                            placeholder="{{ __('Search Receipt No, Name, Username, Phone, Trx ID...') }}" 
-                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition placeholder:text-slate-400 font-medium"
+                           class="w-full h-[34px] pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition placeholder:text-slate-400 font-medium"
                            autocomplete="off">
                     <button type="button" 
                             x-show="searchQuery && searchQuery.length > 0" 
@@ -189,76 +190,103 @@
                     </button>
                 </div>
 
-                {{-- Primary Dropdown 1: Collector / Staff Filter (Crucial for কালেক্টর-ভিত্তিক আদায়) --}}
-                @if(!$isCollector)
-                <div class="w-full md:w-48 flex-shrink-0">
-                    <select name="collector_id" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-semibold text-slate-800 cursor-pointer">
-                        <option value="all">👤 {{ __('All Collectors / Staff') }}</option>
-                        @foreach($allCollectors ?? [] as $col)
-                            <option value="{{ $col->id }}" {{ (string)$collectorFilter === (string)$col->id ? 'selected' : '' }}>
-                                {{ $col->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                @endif
-
-                {{-- Primary Dropdown 2: Period Preset --}}
-                <div class="w-full md:w-36 flex-shrink-0">
-                    <select name="period" 
-                            x-model="filterPeriod"
-                            @change="if (filterPeriod === 'custom') { showMoreFilters = true; } else { handlePeriodChange(filterPeriod); $nextTick(() => $el.closest('form').submit()); }"
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-semibold text-slate-800 cursor-pointer">
-                        <option value="today">📅 {{ __('Today') }}</option>
-                        <option value="yesterday">⏳ {{ __('Yesterday') }}</option>
-                        <option value="this_week">📆 {{ __('This Week') }}</option>
-                        <option value="this_month">🗓️ {{ __('This Month') }}</option>
-                        <option value="last_month">📊 {{ __('Last Month') }}</option>
-                        <option value="custom">📅 {{ __('Custom Date...') }}</option>
-                        <option value="all">🌐 {{ __('All Time') }}</option>
-                    </select>
-                </div>
-
-                {{-- Pagination Per-Page Selector --}}
-                <div class="w-full md:w-24 flex-shrink-0">
-                    <select name="per_page" 
-                            onchange="this.form.submit()"
-                            class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
-                        @foreach([15, 20, 30, 50, 100, 250, 500] as $pp)
-                            <option value="{{ $pp }}" {{ $perPage == $pp ? 'selected' : '' }}>{{ __(':count / page', ['count' => $pp]) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- More Filters Accordion Toggle Button --}}
-                <button type="button" 
-                        @click="showMoreFilters = !showMoreFilters" 
-                        :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 text-cyan-700 border-cyan-300 ring-1 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'"
-                        class="h-[34px] py-0 px-2.5 rounded-lg border text-xs font-medium transition flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer shadow-2xs"
-                        title="{{ __('Toggle Date Range, Method, Partner & Status Filters') }}">
-                    <i class="fas fa-sliders-h text-[10px]"></i>
-                    <span>{{ __('More Filters') }}</span>
-                    @if($activeMoreCount > 0)
-                        <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-cyan-600 text-white leading-none">
-                            {{ $activeMoreCount }}
-                        </span>
+                {{-- Primary Dropdowns (hidden on < md unless More Filters is open) --}}
+                <div class="flex-col md:flex-row gap-2 md:flex" :class="showMoreFilters ? 'flex' : 'hidden md:flex'">
+                    @if(!$isCollector)
+                    <div class="w-full md:w-48 flex-shrink-0">
+                        <select name="collector_id" 
+                                aria-label="{{ __('All Collectors / Staff') }}"
+                                onchange="this.form.submit()"
+                                class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition font-semibold text-slate-800 cursor-pointer">
+                            <option value="all">{{ __('All Collectors / Staff') }}</option>
+                            @foreach($allCollectors ?? [] as $col)
+                                <option value="{{ $col->id }}" {{ (string)$collectorFilter === (string)$col->id ? 'selected' : '' }}>
+                                    {{ $col->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                     @endif
-                    <i class="fas text-[9px] transition-transform duration-200" 
-                       :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
-                </button>
 
-                {{-- Strict Filter & Reset Button Sequence (Rule 2.C - Far Right on md+) --}}
+                    <div class="w-full md:w-36 flex-shrink-0">
+                        <select name="period" 
+                                aria-label="{{ __('Period') }}"
+                                x-model="filterPeriod"
+                                @change="if (filterPeriod === 'custom') { showMoreFilters = true; } else { handlePeriodChange(filterPeriod); $nextTick(() => $el.closest('form').submit()); }"
+                                class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition font-semibold text-slate-800 cursor-pointer">
+                            <option value="today">{{ __('Today') }}</option>
+                            <option value="yesterday">{{ __('Yesterday') }}</option>
+                            <option value="this_week">{{ __('This Week') }}</option>
+                            <option value="this_month">{{ __('This Month') }}</option>
+                            <option value="last_month">{{ __('Last Month') }}</option>
+                            <option value="custom">{{ __('Custom Date...') }}</option>
+                            <option value="all">{{ __('All Time') }}</option>
+                        </select>
+                    </div>
+
+                    <div class="w-full md:w-24 flex-shrink-0">
+                        <select name="per_page" 
+                                aria-label="{{ __('Per page') }}"
+                                onchange="this.form.submit()"
+                                class="w-full h-[34px] px-2 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/20 transition font-medium text-slate-700 cursor-pointer">
+                            @foreach([15, 20, 30, 50, 100, 250, 500] as $pp)
+                                <option value="{{ $pp }}" {{ $perPage == $pp ? 'selected' : '' }}>{{ __(':count / page', ['count' => $pp]) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                {{-- Mobile Tier 2 Drawer (appears ABOVE action buttons on < md) --}}
+                <div id="paymentsMoreFiltersMobile"
+                     x-show="showMoreFilters" 
+                     x-cloak 
+                     class="md:hidden pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+                    <div class="relative">
+                        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-bold text-slate-400 pointer-events-none">{{ __('From') }}</span>
+                        <input type="date" 
+                               aria-label="{{ __('From date') }}"
+                               x-model="filterDateFrom" 
+                               @input="filterPeriod = 'custom'"
+                               class="w-full h-[34px] pl-11 pr-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-bold text-slate-400 pointer-events-none">{{ __('To') }}</span>
+                        <input type="date" 
+                               aria-label="{{ __('To date') }}"
+                               x-model="filterDateTo" 
+                               @input="filterPeriod = 'custom'"
+                               class="w-full h-[34px] pl-8 pr-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                    </div>
+                </div>
+
+                {{-- Action Buttons Row (Mobile: [More Filters] [Filter] [Reset] on one line; md+: inline right) --}}
                 <div class="flex items-center gap-1.5 flex-shrink-0 md:ml-auto">
+                    <button type="button" 
+                            @click="showMoreFilters = !showMoreFilters" 
+                            :aria-expanded="showMoreFilters.toString()"
+                            aria-controls="paymentsMoreFilters"
+                            :class="showMoreFilters || {{ $activeMoreCount }} > 0 ? 'bg-cyan-50 text-cyan-700 border-cyan-300 ring-1 ring-cyan-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'"
+                            class="flex-1 md:flex-none h-[34px] py-0 px-2.5 rounded-md border text-xs font-medium transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer shadow-2xs"
+                            title="{{ __('Toggle Date Range, Method, Partner & Status Filters') }}">
+                        <i class="fas fa-sliders-h text-[10px]"></i>
+                        <span>{{ __('More Filters') }}</span>
+                        @if($activeMoreCount > 0)
+                            <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-cyan-600 text-white leading-none">
+                                {{ $activeMoreCount }}
+                            </span>
+                        @endif
+                        <i class="fas text-[9px] transition-transform duration-200" 
+                           :class="showMoreFilters ? 'fa-chevron-up text-cyan-600' : 'fa-chevron-down text-slate-400'"></i>
+                    </button>
+
                     <button type="submit" 
-                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" 
+                            class="h-[34px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs py-0 px-3 rounded-md shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer" 
                             title="{{ __('Apply Filters') }}">
                         <i class="fas fa-filter text-[10px]"></i>
                         <span>{{ __('Filter') }}</span>
                     </button>
                     <a href="{{ route('tenant.finance.payments') }}" 
-                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-lg border border-slate-200/80 transition flex items-center justify-center gap-1 cursor-pointer" 
+                       class="h-[34px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-0 px-2.5 rounded-md border border-slate-200/80 transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer" 
                        title="{{ __('Reset Filters') }}">
                         <i class="fas fa-rotate-left text-[10px]"></i>
                         <span>{{ __('Reset') }}</span>
@@ -267,7 +295,8 @@
             </div>
 
             {{-- Tier 2: Secondary Filters Drawer --}}
-            <div x-show="showMoreFilters" 
+            <div id="paymentsMoreFilters"
+                 x-show="showMoreFilters" 
                  x-cloak 
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 -translate-y-2"
@@ -275,47 +304,51 @@
                  class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
                 
                 {{-- Date From (Custom Range) --}}
-                <div class="w-full sm:w-40 flex-shrink-0 relative">
+                <div class="hidden md:block w-full sm:w-40 flex-shrink-0 relative">
                     <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-bold text-slate-400 pointer-events-none">{{ __('From') }}</span>
                     <input type="date" 
                            name="date_from" 
+                           aria-label="{{ __('From date') }}"
                            x-model="filterDateFrom" 
                            @input="filterPeriod = 'custom'"
-                           class="w-full h-[34px] pl-11 pr-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                           class="w-full h-[34px] pl-11 pr-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 </div>
 
                 {{-- Date To (Custom Range) --}}
-                <div class="w-full sm:w-40 flex-shrink-0 relative">
+                <div class="hidden md:block w-full sm:w-40 flex-shrink-0 relative">
                     <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[9px] uppercase font-bold text-slate-400 pointer-events-none">{{ __('To') }}</span>
                     <input type="date" 
                            name="date_to" 
+                           aria-label="{{ __('To date') }}"
                            x-model="filterDateTo" 
                            @input="filterPeriod = 'custom'"
-                           class="w-full h-[34px] pl-8 pr-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
+                           class="w-full h-[34px] pl-8 pr-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-mono text-slate-800 focus:bg-white focus:border-cyan-500 focus:outline-hidden transition">
                 </div>
 
                 {{-- Payment Method --}}
                 <div class="w-full sm:w-40 flex-shrink-0">
                     <select name="method" 
+                            aria-label="{{ __('All Payment Methods') }}"
                             onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
                         <option value="all">{{ __('All Payment Methods') }}</option>
-                        <option value="cash" {{ $methodFilter === 'cash' ? 'selected' : '' }}>💵 {{ __('Cash in Hand') }}</option>
-                        <option value="bkash" {{ $methodFilter === 'bkash' ? 'selected' : '' }}>📱 {{ __('bKash') }}</option>
-                        <option value="nagad" {{ $methodFilter === 'nagad' ? 'selected' : '' }}>📱 {{ __('Nagad') }}</option>
-                        <option value="rocket" {{ $methodFilter === 'rocket' ? 'selected' : '' }}>📱 {{ __('Rocket') }}</option>
-                        <option value="bangla_qr" {{ $methodFilter === 'bangla_qr' ? 'selected' : '' }}>🔲 {{ __('Bangla QR') }}</option>
-                        <option value="bank" {{ in_array($methodFilter, ['bank', 'bank_transfer'], true) ? 'selected' : '' }}>🏦 {{ __('Bank Transfer') }}</option>
-                        <option value="pos" {{ $methodFilter === 'pos' ? 'selected' : '' }}>💳 {{ __('Card / POS') }}</option>
-                        <option value="online" {{ $methodFilter === 'online' ? 'selected' : '' }}>🌐 {{ __('Online Gateway') }}</option>
+                        <option value="cash" {{ $methodFilter === 'cash' ? 'selected' : '' }}>{{ __('Cash in Hand') }}</option>
+                        <option value="bkash" {{ $methodFilter === 'bkash' ? 'selected' : '' }}>{{ __('bKash') }}</option>
+                        <option value="nagad" {{ $methodFilter === 'nagad' ? 'selected' : '' }}>{{ __('Nagad') }}</option>
+                        <option value="rocket" {{ $methodFilter === 'rocket' ? 'selected' : '' }}>{{ __('Rocket') }}</option>
+                        <option value="bangla_qr" {{ $methodFilter === 'bangla_qr' ? 'selected' : '' }}>{{ __('Bangla QR') }}</option>
+                        <option value="bank" {{ in_array($methodFilter, ['bank', 'bank_transfer'], true) ? 'selected' : '' }}>{{ __('Bank Transfer') }}</option>
+                        <option value="pos" {{ $methodFilter === 'pos' ? 'selected' : '' }}>{{ __('Card / POS') }}</option>
+                        <option value="online" {{ $methodFilter === 'online' ? 'selected' : '' }}>{{ __('Online Gateway') }}</option>
                     </select>
                 </div>
 
                 {{-- Billing Month --}}
                 <div class="w-full sm:w-36 flex-shrink-0">
                     <select name="month" 
+                            aria-label="{{ __('All Billing Months') }}"
                             onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
                         <option value="all">{{ __('All Billing Months') }}</option>
                         @foreach($availableMonths as $m)
                             <option value="{{ $m }}" {{ (string)$selectedMonth === (string)$m ? 'selected' : '' }}>
@@ -328,8 +361,9 @@
                 {{-- Status Filter --}}
                 <div class="w-full sm:w-36 flex-shrink-0">
                     <select name="status" 
+                            aria-label="{{ __('All Status') }}"
                             onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
                         <option value="all" {{ ($statusFilter ?? 'all') === 'all' ? 'selected' : '' }}>{{ __('All Status') }}</option>
                         <option value="paid" {{ ($statusFilter ?? '') === 'paid' ? 'selected' : '' }}>{{ __('Paid / Settled') }}</option>
                         <option value="pending" {{ ($statusFilter ?? '') === 'pending' ? 'selected' : '' }}>{{ __('Pending Approval') }}</option>
@@ -341,8 +375,9 @@
                 @if(!$isResellerUser && !$isCollector)
                 <div class="w-full sm:w-44 flex-shrink-0">
                     <select name="reseller_id" 
+                            aria-label="{{ __('All Network Scope') }}"
                             onchange="this.form.submit()" 
-                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
+                            class="w-full h-[34px] px-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:border-cyan-500 focus:outline-hidden transition font-medium text-slate-700 cursor-pointer">
                         <option value="all" {{ $selectedResellerId === 'all' ? 'selected' : '' }}>{{ __('All Network Scope') }}</option>
                         <option value="isp" {{ $selectedResellerId === 'isp' ? 'selected' : '' }}>{{ __('Direct HQ') }}</option>
                         @foreach($allResellers ?? [] as $r)
@@ -358,9 +393,9 @@
         </form>
     </div>
 
-    <!-- 4. Master Compact Table (.saas-table Pure CSS System - AGENTS.md Rule 2.D) -->
-    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+    <!-- 4. Master Compact Table (.saas-table Pure CSS System - AGENTS.md §6) -->
+    <div class="bg-white rounded-md border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="m-[3px] overflow-x-auto">
             <table class="saas-table">
                 <thead>
                     <tr>
@@ -467,15 +502,12 @@
                             @endif
 
                             <!-- 10. Collected By -->
-                            <td class="whitespace-nowrap text-slate-700">
-                                <div class="flex items-center gap-1.5">
-                                    <i class="fas fa-user-check text-[10px] text-slate-400"></i>
-                                    <span class="font-medium text-xs">{{ $p->collector_display_name }}</span>
-                                </div>
+                            <td class="text-left whitespace-nowrap text-slate-700">
+                                <span class="font-medium text-xs">{{ $p->collector_display_name }}</span>
                             </td>
 
                             <!-- 11. Payment Method -->
-                            <td class="whitespace-nowrap">
+                            <td class="text-center whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1.5 text-slate-700 text-xs">
                                     <i class="{{ $p->method_icon }} text-[11px] text-slate-500"></i>
                                     <span>{{ $p->payment_method_name }}</span>
@@ -494,7 +526,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="13" class="text-center py-10 text-slate-400">
+                            <td colspan="{{ $canViewCommissionNet ? 13 : 11 }}" class="text-center py-10 text-slate-400">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-base">
                                         <i class="fas fa-receipt"></i>
@@ -516,17 +548,8 @@
 
         <!-- Pagination Footer -->
         @if($payments->hasPages())
-            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/90 flex items-center justify-between text-xs text-slate-600">
-                <div>
-                    {!! __('Showing :from to :to of :total payments', [
-                        'from' => '<span class="font-semibold">' . ($payments->firstItem() ?? 0) . '</span>',
-                        'to' => '<span class="font-semibold">' . ($payments->lastItem() ?? 0) . '</span>',
-                        'total' => '<span class="font-semibold">' . $payments->total() . '</span>',
-                    ]) !!}
-                </div>
-                <div>
-                    {{ $payments->links() }}
-                </div>
+            <div class="px-3 py-2 bg-slate-50/80 border-t border-slate-200/90">
+                {{ $payments->links() }}
             </div>
         @endif
     </div>
@@ -535,7 +558,7 @@
     <div x-show="activeMenu" 
          x-cloak 
          @click.away="activeMenu = null"
-         class="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl w-52 py-1 text-xs divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100"
+         class="fixed z-50 bg-white border border-slate-200 rounded-md shadow-xl w-52 py-1 text-xs divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100"
          :style="`top: ${menuPos.top}; bottom: ${menuPos.bottom}; right: ${menuPos.right}; left: ${menuPos.left};`"
          style="display: none;">
         
