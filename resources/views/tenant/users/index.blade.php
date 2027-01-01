@@ -180,6 +180,7 @@
                 <thead>
                     <tr>
                         <th class="w-10 text-center font-semibold">#</th>
+                        <th class="w-12 text-center font-semibold no-sort">{{ __('Photo') }}</th>
                         <th class="text-center font-semibold">{{ __('User Name') }}</th>
                         <th class="text-center font-semibold">{{ __('Email / Login ID') }}</th>
                         <th class="text-center font-semibold">{{ __('Phone') }}</th>
@@ -200,14 +201,18 @@
                                 {{ $users->firstItem() + $index }}
                             </td>
 
+                            {{-- Photo (Center) --}}
+                            <td class="text-center whitespace-nowrap">
+                                @if(!empty($u->avatar_url))
+                                    <img src="{{ $u->avatar_url }}" alt="{{ $u->name }}" loading="lazy" class="w-6 h-6 rounded-full object-cover border border-slate-200 inline-block align-middle">
+                                @else
+                                    <span class="w-6 h-6 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-bold inline-flex items-center justify-center align-middle">{{ strtoupper(mb_substr($u->name, 0, 1)) }}</span>
+                                @endif
+                            </td>
+
                             {{-- User Name (Left-aligned, Single-line) --}}
                             <td class="text-left font-semibold text-slate-800 whitespace-nowrap">
-                                <a href="javascript:void(0)" @click="viewUserDetails({{ $u->id }})" class="hover:text-cyan-700 hover:underline inline-flex items-center gap-1.5">
-                                    <div class="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold flex items-center justify-center flex-shrink-0">
-                                        {{ strtoupper(substr($u->name, 0, 1)) }}
-                                    </div>
-                                    <span>{{ $u->name }}</span>
-                                </a>
+                                <a href="javascript:void(0)" @click="viewUserDetails({{ $u->id }})" class="hover:text-cyan-700 hover:underline">{{ $u->name }}</a>
                             </td>
 
                             {{-- Email / Login ID (Left-aligned) --}}
@@ -248,7 +253,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-10 text-slate-400">
+                            <td colspan="8" class="text-center py-10 text-slate-400">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-sm">
                                         <i class="fas fa-users-slash"></i>
