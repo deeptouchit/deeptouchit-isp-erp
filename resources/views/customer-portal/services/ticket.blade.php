@@ -162,7 +162,8 @@
                                 <a href="{{ route('customer.portal.ticket.attachment', ['ticket' => $ticket->id, 'attachment' => $att->id]) }}"
                                    class="tktc-att"
                                    target="_blank"
-                                   rel="noopener">
+                                   rel="noopener"
+                                   onclick="if (window.AppBridge && window.AppBridge.isNative()) { event.preventDefault(); window.AppBridge.download(this.href, @json($att->file_name)); }">
                                     <i class="fas fa-paperclip" style="font-size: 11px; flex-shrink: 0;"></i>
                                     <span class="tktc-att-name">{{ $att->file_name }}</span>
                                     <span class="tktc-att-size">({{ $att->formatted_size }})</span>

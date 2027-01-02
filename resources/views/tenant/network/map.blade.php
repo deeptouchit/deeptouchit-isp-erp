@@ -1172,9 +1172,13 @@ function networkMapManager() {
                     (pos) => {
                         if (this.mapInitialized) this.map.setView([pos.coords.latitude, pos.coords.longitude], 16);
                     },
-                    () => {},
+                    () => {
+                        this.showToast('{{ __('Location permission denied or unavailable. Please tap on the map manually.') }}', 'warning');
+                    },
                     { timeout: 4000 }
                 );
+            } else {
+                this.showToast('{{ __('Geolocation is not supported on this device. Please tap on the map manually.') }}', 'warning');
             }
         },
 

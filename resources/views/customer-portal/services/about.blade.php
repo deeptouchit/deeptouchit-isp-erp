@@ -284,7 +284,7 @@
             </div>
             <div class="cpab-app-tile">
                 <p style="margin: 0; font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">{{ __('ডেভেলপার') }}</p>
-                <a href="{{ $developerUrl }}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin-top: 2px; font-size: 12.5px; font-weight: 800; color: #0369a1; text-decoration: none;">
+                <a href="{{ $developerUrl }}" target="_blank" rel="noopener noreferrer" data-external-link="true" style="display: inline-block; margin-top: 2px; font-size: 12.5px; font-weight: 800; color: #0369a1; text-decoration: none;">
                     {{ $developedBy }}
                 </a>
             </div>
@@ -294,4 +294,18 @@
         </p>
     </div>
 </section>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.cpab-social-btn, [data-external-link="true"]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            if (window.AppBridge && window.AppBridge.isNative()) {
+                e.preventDefault();
+                window.AppBridge.openExternal(link.href);
+            }
+        });
+    });
+});
+</script>
+@endpush
 @endsection
