@@ -67,15 +67,52 @@ $requireHostTenant = static function (Request $request) use ($resolveHostTenant)
 Route::name('customer.portal.')->group(function () use ($resolveHostTenant, $requireHostTenant) {
     Route::get('/manifest.webmanifest', function (Request $request) use ($requireHostTenant) {
         $tenant = $requireHostTenant($request);
+        $portal = $tenant->portalSetting ?? null;
+        $iconPath = trim((string) ($portal?->portal_logo ?? ''));
+        $fallbackLogo = trim((string) ($tenant->logo ?? ''));
+        $iconUrl = null;
+        if ($iconPath !== '') {
+            $iconUrl = asset('storage/' . ltrim($iconPath, '/'));
+        } elseif ($fallbackLogo !== '') {
+            $iconUrl = str_starts_with($fallbackLogo, 'http')
+                ? $fallbackLogo
+                : asset('storage/' . ltrim($fallbackLogo, '/'));
+        } else {
+            $iconUrl = asset('images/blue-network-globe-logo.png');
+        }
+        $iconExt = strtolower((string) pathinfo((string) parse_url($iconUrl, PHP_URL_PATH), PATHINFO_EXTENSION));
+        $iconMime = match ($iconExt) {
+            'svg' => 'image/svg+xml',
+            'webp' => 'image/webp',
+            'jpg', 'jpeg' => 'image/jpeg',
+            default => 'image/png',
+        };
+        $brandName = trim((string) ($portal?->brand_name_bn ?? '')) ?: ($tenant->company_name ?? $tenant->name);
+        $rawAccent = trim((string) ($portal?->accent_color ?? ''));
+        $themeColor = preg_match('/^#[0-9a-fA-F]{3,8}$/', $rawAccent) ? $rawAccent : '#0b2c52';
+
         return response()->json([
-            'name' => ($tenant->company_name ?? $tenant->name) . ' Customer Portal',
-            'short_name' => $tenant->name,
+            'name' => $brandName . ' Customer Portal',
+            'short_name' => mb_substr($brandName, 0, 12, 'UTF-8'),
             'start_url' => route('customer.portal.dashboard'),
             'scope' => '/customer/',
             'display' => 'standalone',
-            'background_color' => '#f1f5f9',
-            'theme_color' => '#0891b2',
-            'icons' => [],
+            'background_color' => '#eef3f8',
+            'theme_color' => $themeColor,
+            'icons' => [
+                [
+                    'src' => $iconUrl,
+                    'sizes' => '192x192',
+                    'type' => $iconMime,
+                    'purpose' => 'any',
+                ],
+                [
+                    'src' => $iconUrl,
+                    'sizes' => '512x512',
+                    'type' => $iconMime,
+                    'purpose' => 'any maskable',
+                ],
+            ],
         ])->header('Cache-Control', 'public, max-age=3600');
     })->name('manifest');
 

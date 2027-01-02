@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0b2c52">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -686,6 +686,17 @@
         })();
     </script>
     <script>
+        function resetLockedForms() {
+            document.querySelectorAll('form[data-loading="true"]').forEach((form) => {
+                delete form.dataset.loading;
+                form.removeAttribute('aria-busy');
+                form.querySelectorAll('button[type="submit"], button:not([type])').forEach((button) => {
+                    button.disabled = false;
+                    button.style.opacity = '';
+                });
+            });
+        }
+        window.addEventListener('pageshow', resetLockedForms);
         document.addEventListener('submit', (event) => {
             const form = event.target;
             if (!(form instanceof HTMLFormElement) || form.dataset.loading === 'true' || form.dataset.noGlobalLoading === 'true') return;
