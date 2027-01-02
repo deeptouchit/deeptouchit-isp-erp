@@ -284,9 +284,15 @@ class ResellerInvoiceController extends Controller
             return redirect()->route('tenant.resellers.renew')->with('error', __('The checkout was cancelled or failed. Please try again.'));
         }
 
-        $exec = \App\Services\Payment\BkashPaymentService::forTenant($tenant->id)->executePayment($paymentId);
+        $exec = \App\Services\Payment\BkashPaymentService::forTenant($tenant->id)->executeTokenizedPayment($paymentId);
         if (!($exec['success'] ?? false)) {
             return redirect()->route('tenant.resellers.renew')->with('error', $exec['message'] ?? __('bKash payment verification failed.'));
+        }
+
+        $executedAmount = round((float) ($exec['amount'] ?? 0), 2);
+        $expectedAmount = round((float) $session->amount, 2);
+        if ($executedAmount > 0 && abs($executedAmount - $expectedAmount) > 0.01) {
+            return redirect()->route('tenant.resellers.renew')->with('error', __('bKash payment amount mismatch. Please contact the ISP administrator.'));
         }
 
         $reactivated = false;
