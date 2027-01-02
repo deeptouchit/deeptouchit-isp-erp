@@ -1168,7 +1168,12 @@ function bulkPaymentManager() {
             if (this.selectedIds.length > 0 && this.selectedIds.length < this.tableRows.length) {
                 url.searchParams.set('ids', this.selectedIds.join(','));
             }
-            window.open(url.toString(), '_blank');
+            const targetUrl = url.toString();
+            if (window.AppBridge && typeof window.AppBridge.openExternal === 'function') {
+                window.AppBridge.openExternal(targetUrl);
+            } else {
+                window.open(targetUrl, '_blank');
+            }
         },
 
         // Confirm & Execute Bulk Payment
@@ -1182,7 +1187,7 @@ function bulkPaymentManager() {
                         confirmButtonColor: '#0891b2'
                     });
                 } else {
-                    alert('Please select at least one subscriber.');
+                    window.AppBridge?.notify('Please select at least one subscriber.', 'warning');
                 }
                 return;
             }
@@ -1196,7 +1201,7 @@ function bulkPaymentManager() {
                         confirmButtonColor: '#e11d48'
                     });
                 } else {
-                    alert('Insufficient Wallet Balance.');
+                    window.AppBridge?.notify('Insufficient Wallet Balance.', 'error');
                 }
                 return;
             }
@@ -1270,7 +1275,7 @@ function bulkPaymentManager() {
                             confirmButtonColor: '#0891b2'
                         });
                     } else {
-                        alert(data.message);
+                        window.AppBridge?.notify(data.message, 'success');
                     }
                     window.location.reload();
                 } else {
@@ -1282,7 +1287,7 @@ function bulkPaymentManager() {
                             confirmButtonColor: '#e11d48'
                         });
                     } else {
-                        alert(data.message || 'An error occurred.');
+                        window.AppBridge?.notify(data.message || 'An error occurred.', 'error');
                     }
                 }
             } catch (err) {
@@ -1295,7 +1300,7 @@ function bulkPaymentManager() {
                         confirmButtonColor: '#e11d48'
                     });
                 } else {
-                    alert('Network error occurred.');
+                    window.AppBridge?.notify('Network error occurred.', 'error');
                 }
             } finally {
                 this.loading = false;
@@ -1549,7 +1554,12 @@ function bulkPaymentManager() {
             if (targetIds && targetIds.length > 0) {
                 url.searchParams.set('ids', targetIds.join(','));
             }
-            window.open(url.toString(), '_blank');
+            const targetUrl = url.toString();
+            if (window.AppBridge && typeof window.AppBridge.openExternal === 'function') {
+                window.AppBridge.openExternal(targetUrl);
+            } else {
+                window.open(targetUrl, '_blank');
+            }
         },
 
         async confirmAndExecuteBulkPayment() {

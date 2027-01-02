@@ -295,7 +295,7 @@
             <i class="fas fa-arrow-left" style="font-size: 12px;"></i>
             <span>{{ __('সব বিল') }}</span>
         </a>
-        <button type="button" onclick="window.print()" class="invd-btn invd-btn-primary">
+        <button type="button" onclick="window.AppBridge ? window.AppBridge.print() : window.print()" class="invd-btn invd-btn-primary">
             <i class="fas fa-print" style="font-size: 13px;"></i>
             <span>{{ __('প্রিন্ট করুন') }}</span>
         </button>

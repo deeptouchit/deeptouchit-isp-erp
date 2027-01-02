@@ -286,7 +286,7 @@
         <a href="{{ route('customer.portal.payments') }}" class="cprcp-btn cprcp-btn-outline">
             <span>← {{ __('সব পেমেন্ট') }}</span>
         </a>
-        <button type="button" onclick="window.print()" class="cprcp-btn cprcp-btn-primary">
+        <button type="button" onclick="window.AppBridge ? window.AppBridge.print() : window.print()" class="cprcp-btn cprcp-btn-primary">
             <i class="fas fa-print"></i>
             <span>{{ __('প্রিন্ট রিসিট') }}</span>
         </button>

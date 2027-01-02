@@ -226,7 +226,7 @@ Flutter অ্যাপ তৈরির সময় WebView-তে অবশ্য
 ## ৫. স্ট্যাটাস ট্র্যাকিং
 
 - [x] **ধাপ ১:** Critical Blockers ও Core WebView Bug Fixes
-- [ ] **ধাপ ২:** WebView Bridge Contract ও Native Dialog/Clipboard/Print Cleanup
+- [x] **ধাপ ২:** WebView Bridge Contract ও Native Dialog/Clipboard/Print Cleanup
 - [ ] **ধাপ ৩:** PDF Receipt ও App Store / Play Store Compliance
 - [ ] **ধাপ ৪:** Push Notification ও Reusable Backend API
 - [ ] **ধাপ ৫:** External CDN অপ্টিমাইজেশন ও পরবর্তী Polish

@@ -538,7 +538,7 @@
             </button>
             <!-- Print Invoice (New Tab) -->
             <button type="button"
-                    @click="const item = activeMenu; activeMenu = null; window.open(`{{ url('/admin/finance/invoices') }}/${item.id}/print`, '_blank', 'noopener')"
+                    @click="const item = activeMenu; activeMenu = null; const printUrl = `{{ url('/admin/finance/invoices') }}/${item.id}/print`; window.AppBridge ? window.AppBridge.openExternal(printUrl) : window.open(printUrl, '_blank', 'noopener')"
                     class="w-full px-3 py-1.5 hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition text-left cursor-pointer">
                 <i class="fas fa-print text-cyan-600 w-3.5 text-center text-[11px]"></i>
                 <span>{{ __('Print Invoice') }}</span>
@@ -627,7 +627,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" 
-                            @click="if(viewModal.invoice?.id) window.open(`{{ url('/admin/finance/invoices') }}/${viewModal.invoice.id}/print`, '_blank', 'noopener')"
+                            @click="if(viewModal.invoice?.id) { const printUrl = `{{ url('/admin/finance/invoices') }}/${viewModal.invoice.id}/print`; window.AppBridge ? window.AppBridge.openExternal(printUrl) : window.open(printUrl, '_blank', 'noopener'); }"
                             class="px-2.5 py-1 rounded-md bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-medium shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
                         <i class="fas fa-print text-[10px]"></i>
                         <span>{{ __('Print Invoice') }}</span>
@@ -756,7 +756,7 @@
                 </button>
 
                 <button type="button"
-                        @click="if(viewModal.invoice?.id) window.open(`{{ url('/admin/finance/invoices') }}/${viewModal.invoice.id}/print`, '_blank', 'noopener')"
+                        @click="if(viewModal.invoice?.id) { const printUrl = `{{ url('/admin/finance/invoices') }}/${viewModal.invoice.id}/print`; window.AppBridge ? window.AppBridge.openExternal(printUrl) : window.open(printUrl, '_blank', 'noopener'); }"
                         class="h-[36px] bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs px-4 rounded-lg transition inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                     <i class="fas fa-print text-[11px]"></i>
                     <span>{{ __('Print Bill') }}</span>

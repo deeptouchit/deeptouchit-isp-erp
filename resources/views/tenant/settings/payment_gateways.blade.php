@@ -755,7 +755,7 @@ function paymentGatewayManager() {
                         showConfirmButton: false
                     });
                 } else {
-                    alert(this.i18n.copiedAlert.replace(':label', label).replace(':text', text));
+                    window.AppBridge?.notify(this.i18n.copiedAlert.replace(':label', label).replace(':text', text), 'success');
                 }
             }).catch(err => {
                 console.error("Copy failed", err);
@@ -803,7 +803,7 @@ function paymentGatewayManager() {
                             confirmButtonColor: '#ec4899',
                         });
                     } else {
-                        alert(data.message);
+                        window.AppBridge?.notify(data.message, 'success');
                     }
                 } else {
                     if (window.Swal) {
@@ -814,12 +814,12 @@ function paymentGatewayManager() {
                             confirmButtonColor: '#e11d48',
                         });
                     } else {
-                        alert(data.message);
+                        window.AppBridge?.notify(data.message, 'error');
                     }
                 }
             } catch (err) {
                 console.error("bKash test error", err);
-                alert(this.i18n.bkashNetworkError);
+                window.AppBridge?.notify(this.i18n.bkashNetworkError, 'error');
             } finally {
                 this.isTestingBkash = false;
             }
@@ -855,7 +855,7 @@ function paymentGatewayManager() {
                             confirmButtonColor: '#ea580c',
                         });
                     } else {
-                        alert(data.message);
+                        window.AppBridge?.notify(data.message, 'success');
                     }
                 } else {
                     if (window.Swal) {
@@ -866,12 +866,12 @@ function paymentGatewayManager() {
                             confirmButtonColor: '#e11d48',
                         });
                     } else {
-                        alert(data.message);
+                        window.AppBridge?.notify(data.message, 'error');
                     }
                 }
             } catch (err) {
                 console.error("Nagad test error", err);
-                alert(this.i18n.nagadNetworkError);
+                window.AppBridge?.notify(this.i18n.nagadNetworkError, 'error');
             }
         }
     }

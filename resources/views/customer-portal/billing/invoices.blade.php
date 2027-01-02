@@ -622,11 +622,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.location.href = data.checkout_url;
                     return;
                 }
-                alert((data && data.message) ? data.message : @json(__('পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')));
+                const errMsg = (data && data.message) ? data.message : @json(__('পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'));
+                if (window.AppBridge && typeof window.AppBridge.notify === 'function') {
+                    window.AppBridge.notify(errMsg, 'error');
+                }
                 btn.disabled = false;
             })
             .catch(() => {
-                alert(@json(__('পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')));
+                const errMsg = @json(__('পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'));
+                if (window.AppBridge && typeof window.AppBridge.notify === 'function') {
+                    window.AppBridge.notify(errMsg, 'error');
+                }
                 btn.disabled = false;
             });
         });
@@ -682,11 +688,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.location.href = data.checkout_url;
                     return;
                 }
-                alert((data && data.message) ? data.message : @json(__('অ্যাডভান্স পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')));
+                const errMsg = (data && data.message) ? data.message : @json(__('অ্যাডভান্স পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'));
+                if (window.AppBridge && typeof window.AppBridge.notify === 'function') {
+                    window.AppBridge.notify(errMsg, 'error');
+                }
                 advPayBtn.disabled = false;
             })
             .catch(() => {
-                alert(@json(__('অ্যাডভান্স পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।')));
+                const errMsg = @json(__('অ্যাডভান্স পেমেন্ট শুরু করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'));
+                if (window.AppBridge && typeof window.AppBridge.notify === 'function') {
+                    window.AppBridge.notify(errMsg, 'error');
+                }
                 advPayBtn.disabled = false;
             });
         });

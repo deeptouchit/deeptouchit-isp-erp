@@ -351,9 +351,23 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             localStorage.setItem(storageKey, clean);
             setGateway(clean, @json(__('কাস্টম গেটওয়ে সংরক্ষিত হয়েছে।')));
-            window.open('http://' + clean, '_blank', 'noopener,noreferrer');
+            const targetUrl = 'http://' + clean;
+            if (window.AppBridge && typeof window.AppBridge.openExternal === 'function') {
+                window.AppBridge.openExternal(targetUrl);
+            } else {
+                window.open(targetUrl, '_blank', 'noopener,noreferrer');
+            }
         });
     }
+
+    document.querySelectorAll('#open-router-btn, .cpr-gw-tile').forEach((link) => {
+        link.addEventListener('click', (e) => {
+            if (window.AppBridge && window.AppBridge.isNative()) {
+                e.preventDefault();
+                window.AppBridge.openExternal(link.href);
+            }
+        });
+    });
 
     scanGateways();
 });
