@@ -181,7 +181,36 @@
                     detail: { token: cleanToken, platform: platform || '', deviceName: deviceName || '' },
                 }));
             } catch (e) {}
-            return Promise.resolve({ ok: true, token: cleanToken });
+
+            const path = window.location.pathname || '';
+            const endpoint = path.startsWith('/admin')
+                ? '/admin/device-tokens'
+                : (path.startsWith('/customer') ? '/customer/device-tokens' : '');
+
+            if (!endpoint) {
+                return Promise.resolve({ ok: true, token: cleanToken, skipped: true });
+            }
+
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            return fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({
+                    fcm_token: cleanToken,
+                    platform: platform || 'android',
+                    device_name: deviceName || null,
+                }),
+            }).then(function (res) {
+                return res.json().then(function (data) {
+                    return { ok: res.ok, data: data };
+                });
+            }).catch(function () {
+                return { ok: false };
+            });
         },
     };
 

@@ -182,6 +182,8 @@ Route::name('customer.portal.')->group(function () use ($resolveHostTenant, $req
         Route::get('/offers', fn (Request $r, CustomerPortalServicesController $c) => $c->offers($requireHostTenant($r)))->name('offers');
         Route::post('/notifications/read-all', fn (Request $r, CustomerPortalNotificationController $c) => $c->readAll($r, $requireHostTenant($r)))->name('notifications.read-all');
         Route::post('/notifications/{id}/read', fn (Request $r, string $id, CustomerPortalNotificationController $c) => $c->read($r, $requireHostTenant($r), $id))->name('notifications.read');
+        Route::post('/device-tokens', [\App\Http\Controllers\Api\DeviceTokenController::class, 'store'])->middleware('throttle:20,1')->name('device-tokens.store');
+        Route::delete('/device-tokens', [\App\Http\Controllers\Api\DeviceTokenController::class, 'destroy'])->middleware('throttle:20,1')->name('device-tokens.destroy');
         Route::get('/router-login', fn (Request $r, CustomerPortalServicesController $c) => $c->routerLogin($requireHostTenant($r)))->name('router-login');
         Route::get('/about', fn (Request $r, CustomerPortalServicesController $c) => $c->about($requireHostTenant($r)))->name('about');
     });

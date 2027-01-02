@@ -1101,6 +1101,10 @@ Route::middleware(['auth', EnsureTenantUser::class])->prefix('admin')->name('ten
         });
     });
 
+    // Mobile App / WebView FCM Push Device Tokens (Admin / Staff / Reseller)
+    Route::post('/device-tokens', [\App\Http\Controllers\Api\DeviceTokenController::class, 'store'])->middleware('throttle:20,1')->name('device-tokens.store');
+    Route::delete('/device-tokens', [\App\Http\Controllers\Api\DeviceTokenController::class, 'destroy'])->middleware('throttle:20,1')->name('device-tokens.destroy');
+
 });
 
 

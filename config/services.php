@@ -41,4 +41,10 @@ return [
         'timeout' => (int) env('WA_GATEWAY_TIMEOUT', 12),
     ],
 
+    'fcm' => [
+        'enabled' => (bool) env('FCM_ENABLED', false),
+        'project_id' => env('FCM_PROJECT_ID', ''),
+        'credentials_path' => env('FCM_CREDENTIALS_PATH', ''),
+    ],
+
 ];
