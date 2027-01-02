@@ -227,6 +227,6 @@ Flutter অ্যাপ তৈরির সময় WebView-তে অবশ্য
 
 - [x] **ধাপ ১:** Critical Blockers ও Core WebView Bug Fixes
 - [x] **ধাপ ২:** WebView Bridge Contract ও Native Dialog/Clipboard/Print Cleanup
-- [ ] **ধাপ ৩:** PDF Receipt ও App Store / Play Store Compliance
+- [x] **ধাপ ৩:** App Store / Play Store Compliance ও `100dvh` উন্নতি *(নোট: সার্ভার-সাইড PDF লাইব্রেরি `mpdf`/`dompdf` এখনো ইনস্টল করা হয়নি; কনফার্মেশন পেলে যোগ করা যাবে)*
 - [ ] **ধাপ ৪:** Push Notification ও Reusable Backend API
 - [ ] **ধাপ ৫:** External CDN অপ্টিমাইজেশন ও পরবর্তী Polish

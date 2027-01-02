@@ -6,6 +6,11 @@ use Illuminate\Support\Facades\Route;
 // - On tenant custom domains/subdomains: Customer Portal Login
 // - On base/owner domain: Redirects to ISP Admin Login (/admin/login)
 
+// Global Public Legal & App Store Compliance Pages (Privacy Policy, Terms, Account Deletion)
+Route::view('/privacy-policy', 'public.legal', ['page' => 'privacy', 'title' => 'Privacy Policy'])->name('legal.privacy');
+Route::view('/terms', 'public.legal', ['page' => 'terms', 'title' => 'Terms & Conditions'])->name('legal.terms');
+Route::view('/account-deletion', 'public.legal', ['page' => 'deletion', 'title' => 'Account Deletion'])->name('legal.account-deletion');
+
 // Global Language / Locale Switcher Route
 Route::get('/locale/{lang}', function (string $lang) {
     if (in_array($lang, ['bn', 'en'])) {

@@ -94,7 +94,7 @@
         : 0;
 @endphp
 
-<div class="owner-panel min-h-screen flex flex-col bg-slate-100/70 text-slate-800 text-xs antialiased"
+<div class="owner-panel min-h-screen min-h-[100dvh] flex flex-col bg-slate-100/70 text-slate-800 text-xs antialiased"
      x-data="{ 
         mobileSidebar: false, 
         filterQuery: '' 
@@ -104,7 +104,7 @@
     @include('owner.layouts.partials.sidebar')
 
     <!-- Main Content Wrapper (Offset with 60 on Desktop) -->
-    <div class="lg:pl-60 flex flex-col flex-1 min-h-screen">
+    <div class="lg:pl-60 flex flex-col flex-1 min-h-screen min-h-[100dvh]">
         
         <!-- Professional Sticky Topbar Partial -->
         @include('owner.layouts.partials.topbar')

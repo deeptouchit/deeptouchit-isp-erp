@@ -31,7 +31,7 @@
 @endphp
 
 {{-- Application Container with Alpine.js Reactive State --}}
-<div class="min-h-screen flex flex-col bg-slate-100/70 text-slate-800 text-xs antialiased selection:bg-blue-600 selection:text-white" 
+<div class="min-h-screen min-h-[100dvh] flex flex-col bg-slate-100/70 text-slate-800 text-xs antialiased selection:bg-blue-600 selection:text-white"
      x-data="{ 
         mobileSidebar: false, 
         sidebarCollapsed: document.documentElement.classList.contains('sidebar-collapsed'),
@@ -50,7 +50,7 @@
     @include('tenant.layouts.partials.sidebar')
 
     {{-- Main Workspace Viewport (Offset on Desktop for Fixed Sidebar) --}}
-    <div class="main-viewport flex flex-col flex-1 min-h-screen">
+    <div class="main-viewport flex flex-col flex-1 min-h-screen min-h-[100dvh]">
         
         {{-- Professional Sticky Topbar --}}
         @include('tenant.layouts.partials.topbar')

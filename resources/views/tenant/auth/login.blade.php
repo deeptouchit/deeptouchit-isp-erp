@@ -3,8 +3,8 @@
 @section('title', (($isTenantSpecific ?? false) && $tenant?->company_name ? $tenant->company_name : ($globalSettings['app_name'] ?? 'ISP Management System')) . ' | Portal Login')
 
 @section('body')
-<div class="min-h-screen bg-[#eef8ff] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
-    <div class="min-h-screen flex items-center justify-center p-3 sm:p-6 lg:p-8 relative overflow-hidden">
+<div class="min-h-screen min-h-[100dvh] bg-[#eef8ff] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
+    <div class="min-h-screen min-h-[100dvh] flex items-center justify-center p-3 sm:p-6 lg:p-8 relative overflow-hidden">
         <div class="absolute inset-0 hidden bg-cover bg-center lg:block" style="background-image: url('{{ asset('images/login-hero-reference.png.png') }}');"></div>
         <div class="absolute inset-0 bg-cover bg-center lg:hidden" style="background-image: url('{{ asset('images/mobile-login.png') }}');"></div>
         <div class="absolute inset-0 bg-white/10"></div>

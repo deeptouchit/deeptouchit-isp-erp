@@ -6,7 +6,7 @@
 <style>
     .owner-login-page{
         --owner-pink:#e50076; --owner-deep:#7b0055; --owner-rose:#c50067;
-        min-height:100vh; background:#fbf7fb; overflow-x:hidden;
+        min-height:100vh; min-height:100dvh; background:#fbf7fb; overflow-x:hidden;
     }
     .owner-login-left{
         background-image:url('{{ asset('images/owner/login_lp.png') }}?v={{ @filemtime(public_path('images/owner/login_lp.png')) ?: 3 }}');
@@ -58,7 +58,7 @@
             height:100%; overflow:hidden !important;
         }
         .owner-login-page{
-            height:100vh; min-height:100vh; max-height:100vh; overflow:hidden;
+            height:100vh; height:100dvh; min-height:100vh; min-height:100dvh; max-height:100vh; max-height:100dvh; overflow:hidden;
         }
     }
     @media(max-width:1023px){
